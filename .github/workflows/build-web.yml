@@ -3,7 +3,8 @@ name: Build Flutter Web
 
 on:
 push:
-branches: [main]
+branches:
+- main
 workflow_dispatch:
 
 
@@ -39,5 +40,7 @@ uses: actions/checkout@v4
     with:
       name: english-master-ai-web
       path: build/web
+
+
 
 
