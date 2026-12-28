@@ -1,85 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
+  <!--
+    If you are serving your Flutter app from a subpath, update the base href
+    to match the path configured in the GitHub Actions workflow.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
   <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1565C0">
-  <meta name="description" content="Learn English step by step with Master AI.">
+  <meta name="description" content="Learn English step by step with English Master AI.">
+
   <title>English Master AI</title>
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f2f6ff;
-      color: #17345c;
-      text-align: center;
-    }
-    header {
-      background: #1565c0;
-      color: white;
-      padding: 22px;
-      font-size: 24px;
-      font-weight: bold;
-    }
-    main {
-      max-width: 600px;
-      margin: 65px auto;
-      padding: 25px;
-    }
-    .logo {
-      font-size: 75px;
-    }
-    h1 {
-      color: #1565c0;
-    }
-    button {
-      background: #1565c0;
-      color: white;
-      border: 0;
-      border-radius: 12px;
-      padding: 14px 30px;
-      font-size: 17px;
-      margin: 8px;
-    }
-    .levels {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 20px;
-    }
-    .level {
-      background: white;
-      color: #1565c0;
-      border: 1px solid #1565c0;
-      border-radius: 9px;
-      padding: 10px 17px;
-      cursor: pointer;
-    }
-  </style>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="favicon.png"/>
 </head>
 <body>
-  <header>English Master AI</header>
-
-  <main>
-    <div class="logo">🎓</div>
-    <h1>Welcome to English Master AI</h1>
-    <p>Learn English step by step with Master AI.</p>
-
-    <button onclick="alert('Welcome! Your learning journey starts soon.')">
-      Start Learning
-    </button>
-
-    <h3>سطح خود را انتخاب کنید</h3>
-
-    <div class="levels">
-      <button class="level">A1</button>
-      <button class="level">A2</button>
-      <button class="level">B1</button>
-      <button class="level">B2</button>
-      <button class="level">C1</button>
-      <button class="level">C2</button>
-    </div>
-  </main>
+  <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
