@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 void main() {
@@ -41,11 +42,7 @@ class HomePage extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.school,
-                size: 85,
-                color: Colors.blue,
-              ),
+              const Icon(Icons.school, size: 85, color: Colors.blue),
               const SizedBox(height: 20),
               const Text(
                 'Welcome to English Master AI',
@@ -63,24 +60,15 @@ class HomePage extends StatelessWidget {
               ),
               const SizedBox(height: 30),
               ElevatedButton(
-                onPressed: () {},
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const LevelPage(),
+                    ),
+                  );
+                },
                 child: const Text('Start Learning'),
-              ),
-              const SizedBox(height: 12),
-              const Text('سطح خود را انتخاب کنید'),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                children: [
-                  'A1',
-                  'A2',
-                  'B1',
-                  'B2',
-                  'C1',
-                  'C2',
-                ].map((level) {
-                  return Chip(label: Text(level));
-                }).toList(),
               ),
             ],
           ),
@@ -89,3 +77,49 @@ class HomePage extends StatelessWidget {
     );
   }
 }
+
+class LevelPage extends StatelessWidget {
+  const LevelPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Choose Your Level'),
+        backgroundColor: Colors.blue,
+        foregroundColor: Colors.white,
+      ),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text(
+              'سطح خود را انتخاب کنید',
+              style: TextStyle(fontSize: 22),
+            ),
+            const SizedBox(height: 20),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: levels.map((level) {
+                return ElevatedButton(
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('سطح $level انتخاب شد'),
+                      ),
+                    );
+                  },
+                  child: Text(level),
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
