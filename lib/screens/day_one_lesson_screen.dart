@@ -264,13 +264,13 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                if (widget.activityId == 'listening' || widget.activityId == 'speaking') ...[
+                if (widget.activityId == 'listening' || widget.activityId == 'speaking' || widget.activityId == 'vocabulary') ...[
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: _isPlayingAudio ? _stopLessonAudio : () => _playLessonAudio(lesson),
                       icon: Icon(_isPlayingAudio ? Icons.stop_circle_outlined : Icons.volume_up_rounded),
-                      label: Text(_isPlayingAudio ? 'Stop audio' : widget.activityId == 'listening' ? 'Play listening audio' : 'Hear an example'),
+                      label: Text(_isPlayingAudio ? 'Stop audio' : widget.activityId == 'listening' ? 'Play listening audio' : widget.activityId == 'vocabulary' ? 'Hear vocabulary' : 'Hear an example'),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -409,6 +409,13 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
 
 
   String _spokenLessonText(_Lesson lesson) {
+    if (widget.activityId == 'vocabulary') {
+      return lesson.explanation
+          .split('•')
+          .map((entry) => entry.split('=').first.trim())
+          .where((word) => word.isNotEmpty)
+          .join(', ');
+    }
     final quoted = RegExp("[“\\\"]([^”\\\"]+)[”\\\"]").firstMatch(lesson.explanation);
     if (quoted != null) return quoted.group(1)!.replaceAll('___', 'your name');
     return lesson.explanation
