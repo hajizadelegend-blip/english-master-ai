@@ -144,3 +144,10 @@ This is backend groundwork only. Flutter still uses local XP and wallet values; 
 The opt-in cloud dashboard now reads `getMyGamification` and `getMyWallet` when `ENABLE_CLOUD_LEARNING_PROGRESS=true`. In that mode, displayed XP/level and daily quest progress come from the callable gamification endpoint; heart and gem balances come from the callable wallet endpoint. The daily quest button calls `claimMyDailyQuest`, then refreshes both server snapshots. Callable response parsing is covered by Flutter unit tests. If cloud reward reads fail, the dashboard shows a warning and falls back to device-local display values; a cloud claim still goes through the server and can fail safely.
 
 The dashboard does not yet migrate legacy local XP, hearts, gems, streaks, story rewards, or placement results. It also does not yet expose cloud heart spending or the 20-gem heart purchase in the shop UI. Cloud mode remains opt-in and requires deployed Functions plus successful emulator/integration tests before production use.
+
+
+## One-time legacy progress import
+
+The opt-in cloud dashboard now exposes an explicit **Import device progress** action in Settings. It displays a consent dialog before sending the local XP, completed-activity count, hearts, and gems to `importMyLegacyProgress`. The callable requires authentication, validates strict bounds (5,000 XP, 500 completed activities, 5 hearts, and 500 gems), and transactionally creates both the wallet and gamification documents only when both are absent. If either cloud document already exists, the import is rejected without merging or overwriting values. A successful import therefore cannot be repeated.
+
+Legacy SharedPreferences values are not cryptographically verifiable; the import is a user-consented, bounded convenience transfer, not proof of earned rewards. Streaks, story rewards, placement results, mistake history, and daily quest claims are deliberately excluded. No automatic migration occurs. The callable and UI are committed but still require Functions deployment and emulator/integration testing before cloud mode is used in production.
