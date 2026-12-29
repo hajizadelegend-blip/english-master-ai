@@ -46,7 +46,18 @@ Never commit or send in chat:
 
 Client configuration files are not equivalent to server secrets, but should still be handled carefully and committed only when appropriate for the repository's deployment model.
 
-## 5. What is still needed before implementation can be completed
+## 5. Firestore rules baseline
+
+The repository now includes `firestore.rules` and a `firebase.json` pointer for Firebase CLI deployment. The rules are deliberately restrictive:
+
+- A signed-in user can read only their own user profile and progress documents.
+- Client writes to profiles and progress are denied.
+- All other paths are denied by default.
+- Trusted backend functions using the Firebase Admin SDK must validate and write progress after verifying the caller identity. Admin SDK access bypasses Firestore Security Rules, so backend authorization is mandatory.
+
+After creating the Firebase project and selecting it locally, review the rules and deploy them with `firebase deploy --only firestore:rules`. Before production, add Firebase Emulator Suite tests for signed-out access, cross-user reads, denied client writes, and authorized backend function behavior. Do not loosen client write rules merely to make the UI appear connected.
+
+## 6. What is still needed before implementation can be completed
 
 - Confirm the target platforms (Android, iOS, Web).
 - Register the app IDs and generate Firebase client configuration.
