@@ -30,6 +30,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('I would like a book, please.'), 180, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('I would like a book, please.'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Check answer'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Continue'));
@@ -39,6 +41,8 @@ void main() {
 
     await tester.tap(find.text('A dictionary, please.'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Check answer'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Continue'));
@@ -47,6 +51,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('It is five dollars.'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Check answer'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
@@ -71,6 +77,8 @@ void main() {
 
     await tester.tap(find.text('Tea, please.'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Check answer'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Continue'));
@@ -79,6 +87,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sugar, please.'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Check answer'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Continue'));
@@ -86,6 +96,8 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Nothing else, thank you.'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Check answer'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
@@ -105,6 +117,8 @@ void main() {
 
     await tester.tap(find.text('Here you are.'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Check answer'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Continue'));
@@ -113,6 +127,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('I have one bag.'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Check answer'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Continue'));
@@ -120,6 +136,8 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Thank you very much.'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Check answer'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
@@ -143,6 +161,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('I am from Herat.'), 180, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('I am from Herat.'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Check answer'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Continue'));
@@ -152,6 +172,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('A storybook, please.'), 180, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('A storybook, please.'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Check answer'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Continue'));
@@ -159,6 +181,8 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('It is very hungry.'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Check answer'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
@@ -189,6 +213,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('I would like a book, please.'), 180, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('I would like a book, please.'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Check answer'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Continue'));
@@ -197,6 +223,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('A dictionary, please.'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Check answer'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Continue'));
@@ -204,6 +232,8 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('It is five dollars.'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Check answer'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
