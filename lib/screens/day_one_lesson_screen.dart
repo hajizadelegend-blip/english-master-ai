@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
+import '../models/learning_rules.dart';
 import '../services/learning_progress_store.dart';
 import '../services/gamification_store.dart';
 
