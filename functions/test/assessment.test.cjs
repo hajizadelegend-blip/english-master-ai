@@ -35,11 +35,11 @@ test("rejects missing, extra and invalid answers", () => {
 });
 
 test("rejects days that are not yet in the trusted bank", () => {
-  assert.throws(() => getAssessmentQuestions(6), (error) => error.code === "failed-precondition");
-  assert.throws(() => gradeDailyAssessment(28, {}), (error) => error.code === "failed-precondition");
+  assert.throws(() => getAssessmentQuestions(29), (error) => error.code === "failed-precondition");
+  assert.throws(() => gradeDailyAssessment(29, {}), (error) => error.code === "failed-precondition");
 });
 test("every currently supported day has six unique questions totaling 100 points", () => {
-  for (let day = 1; day <= 5; day++) {
+  for (let day = 1; day <= 28; day++) {
     const questions = getAssessmentQuestions(day);
     assert.equal(questions.length, 6, `day ${day} question count`);
     assert.equal(new Set(questions.map((question) => question.id)).size, 6);
