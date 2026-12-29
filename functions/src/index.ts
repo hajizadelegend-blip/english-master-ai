@@ -58,7 +58,8 @@ export const getMyProgress = onCall(async (request) => {
       ...(Array.isArray(data.lastReplies) && data.lastReplies.length === 3 &&
           data.lastReplies.every((reply) => typeof reply === "string")
         ? { lastReplies: data.lastReplies } : {}),
-      ...(data.updatedAt ? { updatedAt: data.updatedAt.toDate().toISOString() } : {}),
+      ...(data.updatedAt && typeof data.updatedAt.toDate === "function"
+        ? { updatedAt: data.updatedAt.toDate().toISOString() } : {}),
     };
   }
   return {
