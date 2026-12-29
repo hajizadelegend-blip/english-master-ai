@@ -31,6 +31,23 @@ void main() {
     expect(store.completedActivities(1), contains('vocabulary'));
   });
 
+  testWidgets('writing lesson accepts a complete learner-written sentence', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MaterialApp(
+      home: DayOneLessonScreen(userKey: 'writing-user', activityId: 'writing'),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your turn to write'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'I am learning English.');
+    await tester.ensureVisible(find.text('Check answer and complete lesson'));
+    await tester.tap(find.text('Check answer and complete lesson'));
+    await tester.pumpAndSettle();
+
+    final store = await LearningProgressStore.open(userKey: 'writing-user');
+    expect(store.completedActivities(1), contains('writing'));
+  });
+
   testWidgets('incorrect answer does not save activity completion', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MaterialApp(
