@@ -168,3 +168,10 @@ The streak and daily activity counters use UTC dates on the server; this can dif
 
 
 The one-time legacy import also carries the device streak count (bounded to 3,650 days) and its last-study date. The server validates the date shape and calendar validity, requires a date when a nonzero streak is supplied, and stores these fields in the cloud gamification record. Imported streaks remain unverified device claims and are not treated as independently verified activity history.
+
+
+## Cloud mistake review history
+
+When cloud learning progress is enabled, incorrect lesson answers are sent to the authenticated `recordMyMistake` callable. The server validates the skill/activity pairing, day range, and text lengths, then writes the answer record and increments a per-skill counter in a Firestore transaction. `getMyProgress` returns the per-skill totals and the latest 50 records; the dashboard's existing Mistake review card reads those values through the cloud progress repository. Successful writes also update the in-memory review cache so the current session reflects the new mistake immediately.
+
+The client cannot write these records directly because Firestore client writes remain denied by the rules. Mistake content is user-generated and should be treated as private learning data. This feature still requires Functions deployment and emulator/integration verification before cloud mode is used in production. Existing device-local mistake history is not automatically imported.
