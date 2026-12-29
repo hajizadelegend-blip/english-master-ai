@@ -76,16 +76,19 @@ Install the test tooling with `npm install`, then run `npm run test:rules` to ex
 
 The repository includes a TypeScript Cloud Functions scaffold in `functions/src/index.ts`:
 
-- `getMyProgress` requires Firebase callable authentication and derives the user UID from the verified request context.
-- `markMyActivityComplete` accepts only the six known activity IDs and days 1–28, and checks that the previous day passed inside a Firestore transaction before recording a self-reported completion.
-- `submitDailyTest` intentionally rejects requests. It does not accept a client-provided score or pass flag because a trusted question bank and server-side grader have not yet been implemented.
+- `getMyProgress` requires callable authentication and derives the UID from the verified request context.
+- `markMyActivityComplete` accepts only the six known activity IDs and days 1–28, and checks previous-day progression in a Firestore transaction. Completion is currently self-reported and is not independent proof of learning.
+- `getDailyAssessment` returns public question fields only after the six daily activities are marked complete.
+- `submitDailyTest` validates the complete answer set, grades against server-held answer keys, and stores the score/pass result in a transaction.
+- `getFinalExam` requires all 28 daily tests to have passed and returns five objective questions without answer keys.
+- `submitFinalExam` grades the five objective answers on the server and awards the writing component based on seven non-empty lines. It does not evaluate writing quality.
 
-Build locally with:
+Build and run the backend unit tests locally:
 
 ```bash
 cd functions
 npm install
-npm run build
+npm test
 ```
 
 Deploy only after configuring and reviewing the actual Firebase project and backend authorization:
@@ -94,7 +97,7 @@ Deploy only after configuring and reviewing the actual Firebase project and back
 firebase deploy --only functions
 ```
 
-The activity-completion endpoint currently records a self-report; it does not prove that the user completed the lesson. Do not treat it as high-trust evidence until lesson completion is backed by server-verifiable events or assessments. The callable functions have not been deployed or integration-tested against a live project.
+These callable functions are implemented but have not been deployed or integration-tested against a configured Firebase project/emulator. Do not describe them as active production services until deployment and integration checks are complete.
 
 ## 7. What remains before Firebase can be activated
 
@@ -118,13 +121,17 @@ For email/password accounts, enable the provider's email verification flow. The 
 
 The Flutter client includes `FirebaseCallableProgressRepository` in
 `lib/services/firebase_callable_progress_repository.dart`. It uses the
-Firebase Functions SDK, which automatically attaches the current Firebase
-Authentication context to callable requests. The adapter can read progress
-and submit activity-completion requests. It intentionally throws for daily
-and final exam score writes until server-side grading exists.
+Firebase Functions SDK and authenticated callable context to read progress
+and submit activity-completion requests. Its repository score-write methods
+intentionally throw because authoritative scoring is performed by the
+assessment callables, not by client-provided scores.
 
-Do not wire this adapter into the production dashboard yet: the app's default
-Firebase initialization remains unconfigured, and the lesson and assessment
-screens still use the local SharedPreferences store. Once Firebase project
-configuration is available, integrate the adapter consistently across those
-screens rather than mixing cloud and local progress stores.
+The dashboard can inject this repository into lesson completion and exposes
+an opt-in cloud assessment mode. In that mode, the daily-test and final-exam
+screens call the server question/grading endpoints and validate public
+question payloads with the shared parser in
+`lib/services/public_assessment_payload.dart`. Cloud mode is not enabled by
+the default app: Firebase project initialization and platform configuration
+remain pending, and the cloud callable path has not yet been integration-tested.
+Do not mix local and cloud progress stores in a production release without
+defining migration, cache, logout, and synchronization behavior.
