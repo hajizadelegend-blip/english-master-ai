@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/learning_progress_store.dart';
+import '../services/gamification_store.dart';
 
 /// Beginner Day 1 lessons. Listening and Speaking are guided text activities
 /// until real audio playback, recording and speech scoring are integrated.
@@ -219,6 +220,8 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
       final repository = widget.progressRepository ??
           await LearningProgressStore.open(userKey: widget.userKey);
       await repository.markActivityComplete(widget.day, widget.activityId);
+      final game = await GamificationStore.open(userKey: widget.userKey);
+      await game.awardActivity(day: widget.day, activityId: widget.activityId);
       if (!mounted) return;
       widget.onCompleted?.call();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${lesson.title} completed. ${lesson.note}')));
