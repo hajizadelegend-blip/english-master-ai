@@ -179,6 +179,7 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
     final missedSkills = <String>[];
     final reviewNotes = <String>[];
     late final bool passed;
+    var cloudRewardGranted = false;
     if (widget.useCloudAssessment) {
       try {
         final answers = <String, int>{};
@@ -194,6 +195,7 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
         }
         score = payload['score'] as int;
         passed = payload['passed'] as bool;
+        cloudRewardGranted = payload['rewardGranted'] == true;
       } catch (_) {
         if (mounted) setState(() { _submitting = false; _error = 'The server could not grade this test. Please try again.'; });
         return;
@@ -212,7 +214,7 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
       }
       passed = await store.saveDailyTestScore(widget.day, score);
     }
-    if (passed) {
+    if (passed && !widget.useCloudAssessment) {
       final game = await GamificationStore.open(userKey: widget.userKey);
       await game.awardDailyPass(day: widget.day);
     }
@@ -223,7 +225,9 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
       builder: (context) => AlertDialog(
         title: Text(passed ? 'Daily test passed!' : 'Keep practising'),
         content: Text(passed
-            ? 'Your score is $score/100. You passed and the next day is unlocked.'
+            ? (widget.useCloudAssessment
+                ? 'Your server-verified score is $score/100. You passed and the next day is unlocked. ${cloudRewardGranted ? 'You earned 50 XP and 5 gems!' : 'Your first-pass reward was already claimed.'}'
+                : 'Your score is $score/100. You passed and the next day is unlocked.')
             : widget.useCloudAssessment ? 'Your server-verified score is $score/100. You need at least 70/100. Review the lessons and try again. The next day remains locked.' : 'Your score is $score/100. You need at least 70/100. Review these areas: ${missedSkills.toSet().join(', ')}.\n\nAnswer review:\n${reviewNotes.join('\n')}\n\nRead the matching lesson again, practise making your own example, then retake the test. The next day remains locked.'),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Continue'))],
       ),
