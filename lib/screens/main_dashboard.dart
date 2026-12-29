@@ -36,8 +36,8 @@ class _MainDashboardState extends State<MainDashboard> {
   bool _progressLoading = false;
   int get _currentDay => _completedDays < 28 ? _completedDays + 1 : 28;
   bool _darkMode = false;
-  static const _blue = Color(0xFF153A6B);
-  static const _navy = Color(0xFF102B4E);
+  static const _blue = Color(0xFFC88918);
+  static const _navy = Color(0xFF49351F);
 
   @override
   void initState() {
@@ -109,10 +109,10 @@ class _MainDashboardState extends State<MainDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final background = _darkMode ? const Color(0xFF0B1220) : const Color(0xFFF4F7FC);
-    final surface = _darkMode ? const Color(0xFF172238) : Colors.white;
+    final background = _darkMode ? const Color(0xFF211A12) : const Color(0xFFFFF8E8);
+    final surface = _darkMode ? const Color(0xFF332719) : const Color(0xFFFFFEFA);
     final foreground = _darkMode ? Colors.white : _navy;
-    final muted = _darkMode ? Colors.white70 : const Color(0xFF68758B);
+    final muted = _darkMode ? Colors.white70 : const Color(0xFF8B765B);
     final isWide = MediaQuery.sizeOf(context).width >= 900;
     final pages = IndexedStack(index: _tab, children: [
       _home(surface, foreground, muted),
@@ -125,7 +125,10 @@ class _MainDashboardState extends State<MainDashboard> {
       data: ThemeData(
         brightness: _darkMode ? Brightness.dark : Brightness.light,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: _blue,
+          seedColor: const Color(0xFFE2A52B),
+          primary: _blue,
+          secondary: const Color(0xFF80552B),
+          surface: surface,
           brightness: _darkMode ? Brightness.dark : Brightness.light,
         ),
         useMaterial3: true,
@@ -271,10 +274,10 @@ class _MainDashboardState extends State<MainDashboard> {
         crossAxisCount: columns, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
         mainAxisSpacing: 13, crossAxisSpacing: 13, childAspectRatio: constraints.maxWidth >= 820 ? 1.15 : 1.32,
         children: [
-          _skillCard(surface, foreground, muted, 'Speaking', 'Talk with confidence', Icons.record_voice_over_rounded, const Color(0xFF6B7CFF)),
-          _skillCard(surface, foreground, muted, 'Listening', 'Train your ears', Icons.headphones_rounded, const Color(0xFF18A999)),
-          _skillCard(surface, foreground, muted, 'Writing', 'Write more clearly', Icons.edit_note_rounded, const Color(0xFFEC9B3B)),
-          _skillCard(surface, foreground, muted, 'Reading', 'Understand more', Icons.auto_stories_rounded, const Color(0xFFB06CE8)),
+          _skillCard(surface, foreground, muted, 'Speaking', 'Talk with confidence', Icons.record_voice_over_rounded, const Color(0xFFB87927)),
+          _skillCard(surface, foreground, muted, 'Listening', 'Train your ears', Icons.headphones_rounded, const Color(0xFF71834A)),
+          _skillCard(surface, foreground, muted, 'Writing', 'Write more clearly', Icons.edit_note_rounded, const Color(0xFFE2A52B)),
+          _skillCard(surface, foreground, muted, 'Reading', 'Understand more', Icons.auto_stories_rounded, const Color(0xFF9A6845)),
         ],
       );
       }),
@@ -385,7 +388,7 @@ class _MainDashboardState extends State<MainDashboard> {
   Widget _progressCard() => Container(
     padding: const EdgeInsets.all(19),
     decoration: BoxDecoration(
-      gradient: const LinearGradient(colors: [Color(0xFF236BFA), Color(0xFF1646B8)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+      gradient: const LinearGradient(colors: [Color(0xFFE9B943), Color(0xFFC88918)], begin: Alignment.topLeft, end: Alignment.bottomRight),
       borderRadius: BorderRadius.circular(23),
       boxShadow: [BoxShadow(color: _blue.withValues(alpha: .22), blurRadius: 18, offset: const Offset(0, 8))],
     ),
@@ -398,7 +401,7 @@ class _MainDashboardState extends State<MainDashboard> {
         Padding(padding: EdgeInsets.only(bottom: 6), child: Text('completed today', style: TextStyle(color: Colors.white70, fontSize: 12))),
       ]),
       const SizedBox(height: 10),
-      ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: _todayProgress, minHeight: 8, backgroundColor: const Color(0x665C8CF5), valueColor: const AlwaysStoppedAnimation<Color>(Colors.white))),
+      ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: _todayProgress, minHeight: 8, backgroundColor: const Color(0x66FFF1C9), valueColor: const AlwaysStoppedAnimation<Color>(Colors.white))),
       const SizedBox(height: 12),
       Text(_progressLoading ? 'Loading your progress…' : '$_completedDays of 28 days completed', style: const TextStyle(color: Colors.white, fontSize: 12)),
     ]),
