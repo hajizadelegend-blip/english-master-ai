@@ -164,7 +164,11 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
         }
       }
     } catch (_) {
-      setState(() { _error = 'Could not load your learning progress.'; _loading = false; });
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load your learning progress.';
+        _loading = false;
+      });
     }
   }
 
