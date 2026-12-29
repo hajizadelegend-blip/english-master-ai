@@ -50,6 +50,7 @@ class _FakeAuthService implements AuthService {
   String? resetEmail;
   bool verifyEmailCalled = false;
   bool failVerificationEmail = false;
+  bool failSignOut = false;
   bool returnUnverifiedUser = false;
   bool returnUnverifiedEmailSignIn = false;
   bool returnUnverifiedGoogleUser = false;
@@ -112,6 +113,7 @@ class _FakeAuthService implements AuthService {
 
   @override
   Future<void> signOut() async {
+    if (failSignOut) throw Exception('provider sign-out failed');
     signedInUser = null;
   }
 }
@@ -192,6 +194,32 @@ void authServiceIntegrationTests() {
 
     expect(service.verifyEmailCalled, isTrue);
     expect(service.signedInUser, isNull);
+    expect(received, isNull);
+    expect(find.text('ایمیل تأیید ارسال نشد. کمی بعد دوباره تلاش کن.'), findsOneWidget);
+  });
+
+  testWidgets('unverified registration remains denied when provider sign-out fails',
+      (tester) async {
+    final service = _FakeAuthService()
+      ..returnUnverifiedUser = true
+      ..failVerificationEmail = true
+      ..failSignOut = true;
+    AuthenticatedUser? received;
+    await tester.pumpWidget(MaterialApp(
+      home: AuthScreen(
+        authService: service,
+        onAuthenticated: (user) => received = user,
+      ),
+    ));
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Sara');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Ahmadi');
+    await tester.enterText(find.byType(TextFormField).at(2), 'sara@example.com');
+    await tester.enterText(find.byType(TextFormField).at(3), 'secure-pass-123');
+    await tester.ensureVisible(find.text('ساخت حساب').last);
+    await tester.tap(find.text('ساخت حساب').last);
+    await tester.pumpAndSettle();
+
     expect(received, isNull);
     expect(find.text('ایمیل تأیید ارسال نشد. کمی بعد دوباره تلاش کن.'), findsOneWidget);
   });
