@@ -26,8 +26,9 @@ void main() {
   group('UnconfiguredAuthService', () {
     const service = UnconfiguredAuthService();
 
-    test('does not expose a current session', () {
+    test('does not expose a current session or emit a fake session', () async {
       expect(service.currentUser, isNull);
+      await expectLater(service.authStateChanges, emitsDone);
     });
 
     test('fails closed for email registration and sign in', () async {
