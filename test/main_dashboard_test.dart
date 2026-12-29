@@ -31,7 +31,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('grammar mistakes'), findsOneWidget);
-    expect(find.text('speaking mistakes'), findsOneWidget);
+    expect(find.text('Speaking mistakes'), findsOneWidget);
     expect(find.text('1'), findsNWidgets(2));
   });
 
