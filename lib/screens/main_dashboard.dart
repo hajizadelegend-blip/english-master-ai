@@ -38,7 +38,6 @@ class _MainDashboardState extends State<MainDashboard> {
   GamificationProfile? _gameProfile;
   GamificationStore? _gameStore;
   bool _progressLoading = false;
-  bool _conversationHistoryLoading = false;
   String? _conversationHistoryError;
   Map<String, Map<String, dynamic>> _conversationHistory = {};
   int get _currentDay => _completedDays < 28 ? _completedDays + 1 : 28;
@@ -106,7 +105,6 @@ class _MainDashboardState extends State<MainDashboard> {
         _todayProgress = store.dailyCompletion(currentDay);
         _conversationHistory = conversationHistory;
         _conversationHistoryError = conversationHistoryError;
-        _conversationHistoryLoading = false;
         _progressLoading = false;
       });
     } catch (_) {
