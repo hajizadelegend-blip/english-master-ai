@@ -23,7 +23,7 @@ export function parseLegacyProgressImport(value: unknown): LegacyProgressImport 
   const streakDays = integerInRange(data.streakDays ?? 0, 0, 3650);
   const lastStudyDate = data.lastStudyDate ?? "";
   if (typeof lastStudyDate !== "string" ||
-      (lastStudyDate !== "" && !/^\\d{4}-\\d{2}-\\d{2}$/.test(lastStudyDate)) ||
+      (lastStudyDate !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(lastStudyDate)) ||
       (streakDays > 0 && lastStudyDate === "")) {
     throw new Error("Legacy streak data is invalid.");
   }
