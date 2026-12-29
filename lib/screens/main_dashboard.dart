@@ -977,6 +977,8 @@ class _MainDashboardState extends State<MainDashboard> {
     ),
     const SizedBox(height: 10),
     _settingsTile(surface, foreground, 'Shop', 'Spend gems to restore hearts', Icons.storefront_rounded, onTap: _openShop),
+    if (widget.useCloudAssessment)
+      _settingsTile(surface, foreground, 'Import device progress', 'One-time transfer to your cloud account', Icons.cloud_upload_rounded, onTap: _importLegacyProgress),
     _settingsTile(surface, foreground, 'AI voice speed', 'Normal', Icons.speed_rounded),
     _settingsTile(surface, foreground, 'App language', 'English / فارسی', Icons.language_rounded),
     _settingsTile(surface, foreground, 'Sign out', 'Account options', Icons.logout_rounded, onTap: widget.onSignOut),
@@ -1009,6 +1011,54 @@ class _MainDashboardState extends State<MainDashboard> {
     child: ListTile(leading: Icon(icon, color: _blue), title: Text(title, style: TextStyle(color: foreground, fontWeight: FontWeight.w700)), subtitle: Text(subtitle), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => _showInfo(title, 'The feature needs its community backend and moderation rules.')),
   );
 
+
+  Future<void> _importLegacyProgress() async {
+    final game = _gameStore;
+    if (game == null) {
+      _showInfo('Import unavailable', 'Load your local learner profile before importing.');
+      return;
+    }
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Import device progress?'),
+        content: const Text(
+          'This sends your current device XP, completed activity count, hearts and gems to your signed-in cloud account. It can only initialize an empty cloud wallet and progress record, and can be attempted only once. Since device data cannot be independently verified, imported rewards are capped (5,000 XP and 500 gems).',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Import once')),
+        ],
+      ),
+    );
+    if (approved != true || !mounted) return;
+    try {
+      final profile = game.profile;
+      final imported = await FirebaseGamificationRepository.open().importLegacyProgress(
+        xp: profile.xp,
+        completedActivityCount: profile.completedActivities,
+        hearts: profile.hearts,
+        gems: profile.gems,
+      );
+      if (!mounted) return;
+      if (imported) {
+        await _loadProgress();
+        if (!mounted) return;
+        _showInfo('Import complete', 'Your capped device progress was imported to your cloud account.');
+      }
+    } on FirebaseFunctionsException catch (error) {
+      if (!mounted) return;
+      _showInfo(
+        'Import not available',
+        error.code == 'already-exists'
+            ? 'Cloud progress already exists. Your local data was not changed or added again.'
+            : 'The import could not be completed. Your local data remains available on this device.',
+      );
+    } catch (_) {
+      if (!mounted) return;
+      _showInfo('Import failed', 'Your local data remains available on this device. Please try again later.');
+    }
+  }
 
   Future<void> _openShop() async {
     final game = _gameStore;
