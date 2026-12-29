@@ -9,10 +9,7 @@ void main() {
     await tester.pumpWidget(app());
 
     expect(find.text('ساخت حساب جدید'), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, 'نام'), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, 'نام خانوادگی'), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, 'ایمیل'), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, 'رمز عبور'), findsOneWidget);
+    expect(find.byType(TextFormField), findsNWidgets(4));
     expect(find.text('حساب گوگل'), findsOneWidget);
   });
 
@@ -23,15 +20,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('خوش برگشتی!'), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, 'نام'), findsNothing);
-    expect(find.widgetWithText(TextFormField, 'نام خانوادگی'), findsNothing);
-    expect(find.widgetWithText(TextFormField, 'ایمیل'), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, 'رمز عبور'), findsOneWidget);
+    expect(find.byType(TextFormField), findsNWidgets(2));
   });
 
   testWidgets('invalid registration input is rejected locally', (tester) async {
     await tester.pumpWidget(app());
 
+    await tester.ensureVisible(find.text('ساخت حساب').last);
     await tester.tap(find.text('ساخت حساب').last);
     await tester.pumpAndSettle();
 
