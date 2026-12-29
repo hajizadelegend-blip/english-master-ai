@@ -52,6 +52,9 @@ class _FakeAuthService implements AuthService {
   AuthenticatedUser? get currentUser => signedInUser;
 
   @override
+  Stream<AuthenticatedUser?> get authStateChanges => Stream.value(signedInUser);
+
+  @override
   Future<AuthenticatedUser> registerWithEmail({
     required String email,
     required String password,
