@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { parseDay, parseActivityId } = require("../lib/validation");
+const { parseDay, parseActivityId, normalizeCompletedActivities } = require("../lib/validation");
 
 test("accepts only integer days from 1 through 28", () => {
   assert.equal(parseDay(1), 1);
@@ -17,4 +17,15 @@ test("accepts only the six supported activity identifiers", () => {
   for (const value of ["", "Vocabulary", "admin", null, 4, {}, undefined]) {
     assert.throws(() => parseActivityId(value), (error) => error.code === "invalid-argument");
   }
+});
+
+test("normalizes stored activity data to unique allow-listed identifiers", () => {
+  assert.deepEqual(
+    normalizeCompletedActivities([
+      "writing", "admin", "grammar", "writing", 42, null, "Speaking", "vocabulary",
+    ]),
+    ["grammar", "vocabulary", "writing"],
+  );
+  assert.deepEqual(normalizeCompletedActivities(null), []);
+  assert.deepEqual(normalizeCompletedActivities("grammar"), []);
 });
