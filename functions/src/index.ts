@@ -45,7 +45,14 @@ export const getMyProgress = onCall(async (request) => {
       ...(data.passed === true ? { passed: true } : {}),
     };
   }
-  return { days };
+  const finalExam = await db.doc(`users/${uid}/assessments/final-level-exam`).get();
+  return {
+    days,
+    finalExam: {
+      ...(typeof finalExam.get('score') === 'number' ? { score: finalExam.get('score') } : {}),
+      ...(finalExam.get('passed') === true ? { passed: true } : {}),
+    },
+  };
 });
 
 /**
