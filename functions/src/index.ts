@@ -457,6 +457,62 @@ export const importMyLegacyProgress = onCall(async (request) => {
   return { imported: importedSuccessfully };
 });
 
+/**
+ * One-time import of the device's recent mistake history. A marker document
+ * makes retries idempotent; the caller identity always comes from auth.
+ */
+export const importMyLegacyMistakes = onCall(async (request) => {
+  const uid = requireUid(request);
+  const raw = (request.data as { mistakes?: unknown } | null)?.mistakes;
+  if (!Array.isArray(raw) || raw.length > 100) {
+    throw new HttpsError("invalid-argument", "Mistake history must contain at most 100 records.");
+  }
+  const allowedSkills = new Set(["grammar", "vocabulary", "listening", "reading", "speaking", "writing"]);
+  const entries = raw.map((item) => {
+    if (!item || typeof item !== "object") throw new HttpsError("invalid-argument", "Invalid mistake record.");
+    const value = item as Record<string, unknown>;
+    if (typeof value.skill !== "string" || !allowedSkills.has(value.skill) ||
+        typeof value.day !== "number" || !Number.isInteger(value.day) || value.day < 1 || value.day > 28 ||
+        value.activityId !== value.skill ||
+        !["prompt", "selectedAnswer", "correctAnswer", "recordedAt"].every((key) =>
+          typeof value[key] === "string" && (value[key] as string).trim().length > 0 && (value[key] as string).length <= 500)) {
+      throw new HttpsError("invalid-argument", "Mistake record fields are invalid.");
+    }
+    return {
+      skill: value.skill, day: value.day, activityId: value.activityId,
+      prompt: value.prompt, selectedAnswer: value.selectedAnswer,
+      correctAnswer: value.correctAnswer, recordedAt: value.recordedAt,
+    };
+  });
+  const userRef = db.collection("users").doc(uid);
+  const markerRef = userRef.collection("migrations").doc("mistakes-v1");
+  const statsRef = userRef.collection("mistakeStats").doc("main");
+  const mistakeRefs = entries.map(() => userRef.collection("mistakes").doc());
+  await db.runTransaction(async (transaction) => {
+    const marker = await transaction.get(markerRef);
+    if (marker.exists) throw new HttpsError("already-exists", "Device mistake history was already imported.");
+    const statsSnapshot = await transaction.get(statsRef);
+    const stats = statsSnapshot.data() ?? {};
+    const increments: Record<string, number> = {};
+    for (const entry of entries) increments[entry.skill as string] = (increments[entry.skill as string] ?? 0) + 1;
+    for (let index = 0; index < entries.length; index++) {
+      transaction.create(mistakeRefs[index], {
+        ...entries[index],
+        recordedAt: Timestamp.fromDate(new Date(entries[index].recordedAt as string)),
+        importedFromDevice: true,
+      });
+    }
+    const nextStats: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp() };
+    for (const [skill, amount] of Object.entries(increments)) {
+      const previous = stats[skill];
+      nextStats[skill] = (typeof previous === "number" && Number.isSafeInteger(previous) && previous >= 0 ? previous : 0) + amount;
+    }
+    transaction.set(statsRef, nextStats, { merge: true });
+    transaction.create(markerRef, { importedCount: entries.length, importedAt: FieldValue.serverTimestamp() });
+  });
+  return { imported: true, count: entries.length };
+});
+
 /** Grades a story with server-owned answer keys and grants its first reward once. */
 export const completeMyStory = onCall(async (request) => {
   const uid = requireUid(request);
