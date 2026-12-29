@@ -16,7 +16,7 @@ void main() {
     await store.markActivityComplete(1, 'vocabulary');
     await store.markActivityComplete(1, 'grammar');
     await store.markActivityComplete(1, 'listening');
-    await store.recordMistake(LearningSkill.grammar);
+    await store.recordWrongAnswer(skill: LearningSkill.grammar, day: 1, activityId: 'grammar', prompt: 'Choose the correct sentence.', selectedAnswer: 'She are happy.', correctAnswer: 'She is happy.');
     await store.recordMistake(LearningSkill.speaking);
 
     await tester.pumpWidget(
@@ -33,6 +33,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Mistake review'), findsOneWidget);
+    expect(find.text('Recent incorrect answers'), findsOneWidget);
+    expect(find.text('Choose the correct sentence.'), findsOneWidget);
+    expect(find.text('Your answer: She are happy.'), findsOneWidget);
+    expect(find.text('Correct answer: She is happy.'), findsOneWidget);
     expect(find.text('Grammar'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Speaking'), 250);
     expect(find.text('Speaking'), findsOneWidget);
