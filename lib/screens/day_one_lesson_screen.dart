@@ -100,6 +100,30 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     28: _makeDay('Review and real-life communication', 'review = مرور • confident = بااعتمادبه‌نفس • fluent = روان • explain = توضیح دادن • communicate = ارتباط برقرار کردن', 'Mixed grammar review', 'Review present, past, future, questions and connectors. Choose the tense that matches the time and meaning.', 'A full-day conversation', '“Yesterday I studied. Today I am practising. Tomorrow I will speak with a new friend.”', 'What will the speaker do tomorrow?', ['Study yesterday', 'Speak with a friend', 'Buy a ticket'], 1, 'Write a short personal paragraph', 'Write three connected sentences about yesterday, today and tomorrow.', 'Which sentence is correct?', ['Yesterday I go. Today I practise. Tomorrow I will speak.', 'Yesterday I went. Today I am practising. Tomorrow I will speak.', 'Yesterday I going. Today I practised tomorrow.'], 1, 'Read a learning reflection', '“I have learned new words, improved my grammar and practised speaking every day.”', 'What has the learner improved?', ['Grammar', 'Cooking', 'Driving'], 0, 'Give a short self-introduction', 'Say: “I am learning English. I can ___, and next I want to ___.”'),
   };
 
+  static _Lesson _vocabularyLesson(String title, String vocabulary) {
+    final entries = vocabulary.split(' • ');
+    final parsed = entries.map((entry) {
+      final parts = entry.split(' = ');
+      return parts.length == 2 ? (word: parts[0].trim(), meaning: parts[1].trim()) : (word: entry.trim(), meaning: '');
+    }).toList();
+    final valid = parsed.where((entry) => entry.meaning.isNotEmpty).toList();
+    final correct = valid.isEmpty ? 'review' : valid.first.word;
+    final meaning = valid.isEmpty ? 'today’s vocabulary' : valid.first.meaning;
+    final choices = <String>[correct, ...valid.skip(1).take(2).map((entry) => entry.word)];
+    while (choices.length < 3) {
+      choices.add('another word');
+    }
+    return _Lesson(
+      title,
+      'Learn and use today’s key words.',
+      vocabulary,
+      'Which English word means «$meaning»?',
+      choices,
+      0,
+      'Review the words and make your own examples.',
+    );
+  }
+
   static Map<String, _Lesson> _makeDay(
     String vocabularyTitle, String vocabulary, String grammarTitle, String grammar,
     String listeningTitle, String listeningText, String listeningPrompt,
@@ -110,8 +134,8 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     List<String> readingChoices, int readingCorrect,
     String speakingTitle, String speakingText,
   ) => {
-    'vocabulary': _Lesson(vocabularyTitle, 'Learn and use today’s key words.', vocabulary, 'Which skill helps you use these words in daily life?', ['Vocabulary practice', 'Ignore new words', 'Stop reading'], 0, 'Review the words and make your own examples.'),
-    'grammar': _Lesson(grammarTitle, 'Learn today’s grammar point and apply it.', grammar, 'Which statement best matches today’s grammar?', ['The rule shown in the lesson', 'Use any form randomly', 'Grammar has no patterns'], 0, 'Use the rule in your own sentence.'),
+    'vocabulary': _vocabularyLesson(vocabularyTitle, vocabulary),
+    'grammar': _Lesson(grammarTitle, 'Learn today’s grammar point and apply it.', grammar, 'Which statement best describes $grammarTitle?', [grammar, 'Use any verb form randomly.', 'Grammar has no patterns.'], 0, 'Use the rule in your own sentence.'),
     'listening': _Lesson(listeningTitle, 'Read the listening script carefully and answer.', 'Listening script (audio playback is not connected yet): $listeningText', listeningPrompt, listeningChoices, listeningCorrect, 'Listen for the key detail. Audio playback will be integrated with speech services.'),
     'writing': _Lesson(writingTitle, 'Practise writing with today’s language.', writingText, writingPrompt, writingChoices, writingCorrect, 'Write your own sentence using today’s pattern.'),
     'reading': _Lesson(readingTitle, 'Read and find the requested information.', readingText, readingPrompt, readingChoices, readingCorrect, 'Find the answer in the reading passage.'),
