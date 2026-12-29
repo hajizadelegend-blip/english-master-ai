@@ -7,6 +7,7 @@ import 'day_one_lesson_screen.dart';
 import 'daily_test_screen.dart';
 import 'level_final_exam_screen.dart';
 import 'story_practice_screen.dart';
+import 'conversation_practice_screen.dart';
 
 /// Main English Master AI dashboard UI foundation.
 /// Kept separate from main.dart to avoid replacing existing app flows.
@@ -285,6 +286,8 @@ class _MainDashboardState extends State<MainDashboard> {
       _achievementsCard(surface, foreground, muted),
       const SizedBox(height: 12),
       _storyCard(surface, foreground, muted),
+      const SizedBox(height: 12),
+      _conversationCard(surface, foreground, muted),
       const SizedBox(height: 24),
       _sectionTitle('Improve your skills', 'Practice one skill at a time', foreground, muted),
       const SizedBox(height: 13),
@@ -455,6 +458,42 @@ class _MainDashboardState extends State<MainDashboard> {
       ]),
     );
   }
+  Widget _conversationCard(Color surface, Color foreground, Color muted) {
+    return Material(
+      color: surface,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
+          builder: (_) => const ConversationPracticeScreen(),
+        )),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: _blue.withValues(alpha: .18)),
+          ),
+          child: Row(children: [
+            Container(
+              width: 48, height: 48,
+              decoration: BoxDecoration(color: _blue.withValues(alpha: .12), borderRadius: BorderRadius.circular(15)),
+              child: const Center(child: Icon(Icons.chat_bubble_outline_rounded, color: _blue, size: 25)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Conversation practice', style: TextStyle(color: foreground, fontWeight: FontWeight.w900, fontSize: 15)),
+              const SizedBox(height: 3),
+              Text('Role-play at a café · Write your own replies', style: TextStyle(color: muted, fontSize: 11)),
+              const SizedBox(height: 5),
+              Text('Scripted practice · No live AI yet', style: TextStyle(color: _blue, fontWeight: FontWeight.w800, fontSize: 10)),
+            ])),
+            Icon(Icons.arrow_forward_ios_rounded, size: 16, color: muted),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Widget _storyCard(Color surface, Color foreground, Color muted) {
     return Material(
       color: surface,
