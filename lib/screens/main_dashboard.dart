@@ -486,6 +486,10 @@ class _MainDashboardState extends State<MainDashboard> {
         ),
         const SizedBox(height: 6),
         Text('$intoLevel/100 XP to next level • 10 XP per lesson', style: TextStyle(color: muted, fontSize: 11)),
+        if (_cloudGameError != null) ...[
+          const SizedBox(height: 8),
+          Text(_cloudGameError!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 11)),
+        ],
       ]),
     );
   }
