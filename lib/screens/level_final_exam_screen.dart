@@ -35,11 +35,11 @@ class _LevelFinalExamScreenState extends State<LevelFinalExamScreen> {
     // of the 28-day curriculum. The exam gate guarantees every selected
     // lesson was completed and its daily test was passed.
     const sourceDays = <String, int>{
-      'Grammar': 1,
-      'Vocabulary': 6,
-      'Listening': 11,
-      'Reading': 16,
-      'Speaking': 21,
+      'Grammar': 6,
+      'Vocabulary': 10,
+      'Listening': 14,
+      'Reading': 18,
+      'Speaking': 22,
     };
     _questions = sourceDays.entries.map((entry) {
       final dayQuestions = DayOneLessonScreen.dailyQuestionsForDay(entry.value);
