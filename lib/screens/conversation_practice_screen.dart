@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 
 /// Scripted text role-play. Replies are checked with simple keyword rules;
 /// this is not a live AI conversation or a grammar model.
+typedef ConversationCompleted = Future<void> Function(String scenario, List<String> replies);
+
 class ConversationPracticeScreen extends StatefulWidget {
-  const ConversationPracticeScreen({super.key});
+  const ConversationPracticeScreen({super.key, this.onCompleted});
+
+  final ConversationCompleted? onCompleted;
 
   @override
   State<ConversationPracticeScreen> createState() => _ConversationPracticeScreenState();
@@ -34,6 +38,35 @@ class _ConversationPracticeScreenState extends State<ConversationPracticeScreen>
   int _step = 0;
   String? _feedback;
   bool _finished = false;
+  bool _saving = false;
+  String? _saveMessage;
+
+  Future<void> _saveCompletedConversation() async {
+    final callback = widget.onCompleted;
+    if (callback == null || _saving) return;
+    setState(() {
+      _saving = true;
+      _saveMessage = null;
+    });
+    try {
+      final replies = _history
+          .where((entry) => entry.startsWith('You: '))
+          .map((entry) => entry.substring(5))
+          .toList(growable: false);
+      await callback(['cafe', 'airport', 'hotel'][_scenarioIndex], replies);
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _saveMessage = 'Saved to your account.';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _saveMessage = 'Could not sync this conversation. Try again later.';
+      });
+    }
+  }
 
   void _submit() {
     final answer = _controller.text.trim();
@@ -51,14 +84,16 @@ class _ConversationPracticeScreenState extends State<ConversationPracticeScreen>
 
   void _continue() {
     if (_feedback == null) return;
+    final completes = _step == _turns.length - 1;
     setState(() {
       _feedback = null;
-      if (_step == _turns.length - 1) {
+      if (completes) {
         _finished = true;
       } else {
         _step++;
       }
     });
+    if (completes) _saveCompletedConversation();
   }
 
   @override
@@ -107,13 +142,20 @@ class _ConversationPracticeScreenState extends State<ConversationPracticeScreen>
             ] else ...[
               const Text('🦁', textAlign: TextAlign.center, style: TextStyle(fontSize: 58)),
               const Text('You completed the $_scenarioName role-play. Practise again to make your replies more natural.', textAlign: TextAlign.center, style: TextStyle(color: brown, height: 1.5)),
+              const SizedBox(height: 12),
+              if (_saving) const Center(child: CircularProgressIndicator()),
+              if (_saveMessage != null)
+                Text(_saveMessage!, textAlign: TextAlign.center,
+                    style: const TextStyle(color: brown, fontWeight: FontWeight.w700)),
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: () => setState(() {
+                onPressed: _saving ? null : () => setState(() {
                   _step = 0;
                   _history.clear();
                   _feedback = null;
                   _finished = false;
+                  _saving = false;
+                  _saveMessage = null;
                   _controller.clear();
                 }),
                 child: const Text('Practise again'),
