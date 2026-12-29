@@ -47,6 +47,7 @@ class _FakeAuthService implements AuthService {
   AuthenticatedUser? signedInUser;
   String? lastEmail;
   bool googleCalled = false;
+  String? resetEmail;
 
   @override
   AuthenticatedUser? get currentUser => signedInUser;
@@ -94,6 +95,11 @@ class _FakeAuthService implements AuthService {
   }
 
   @override
+  Future<void> sendPasswordResetEmail({required String email}) async {
+    resetEmail = email;
+  }
+
+  @override
   Future<void> signOut() async {
     signedInUser = null;
   }
@@ -122,6 +128,26 @@ void authServiceIntegrationTests() {
     expect(service.lastEmail, 'sara@example.com');
     expect(received?.uid, 'test-user-1');
     expect(received?.displayName, 'Sara Ahmadi');
+  });
+
+  testWidgets('forgot password sends reset request to provider', (tester) async {
+    final service = _FakeAuthService();
+    await tester.pumpWidget(MaterialApp(
+      home: AuthScreen(authService: service),
+    ));
+
+    await tester.tap(find.text('ورود').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'sara@example.com');
+    await tester.ensureVisible(find.text('رمز عبور را فراموش کرده‌ای؟'));
+    await tester.tap(find.text('رمز عبور را فراموش کرده‌ای؟'));
+    await tester.pumpAndSettle();
+
+    expect(service.resetEmail, 'sara@example.com');
+    expect(
+      find.text('اگر حسابی با این ایمیل وجود داشته باشد، دستور بازیابی ارسال می‌شود.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Google button calls injected provider', (tester) async {
