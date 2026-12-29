@@ -8,7 +8,8 @@ class PasswordAttemptState {
     this.failedAttempts = 0,
     this.lockedUntil,
     this.ownerAlertRequired = false,
-  });
+  }) : assert(failedAttempts >= 0),
+       assert(!ownerAlertRequired || failedAttempts >= lockThreshold);
 
   final int failedAttempts;
   final DateTime? lockedUntil;
@@ -16,8 +17,18 @@ class PasswordAttemptState {
 
   static const int lockThreshold = 15;
 
+  /// Number of consecutive failures remaining before the next lock.
+  int get remainingAttempts =>
+      failedAttempts >= lockThreshold ? 0 : lockThreshold - failedAttempts;
+
   bool isLockedAt(DateTime now) =>
       lockedUntil != null && now.isBefore(lockedUntil!);
+
+  /// Remaining lock time, or zero when the account is not currently locked.
+  Duration lockRemainingAt(DateTime now) {
+    if (!isLockedAt(now)) return Duration.zero;
+    return lockedUntil!.difference(now);
+  }
 
   PasswordAttemptState recordFailure({
     required DateTime now,
