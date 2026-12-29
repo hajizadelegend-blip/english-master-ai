@@ -41,6 +41,31 @@ void main() {
     expect(find.text('You answered 3 of 3 questions correctly.'), findsOneWidget);
     final game = await GamificationStore.open(userKey: 'story-test-user');
     expect(game.profile.gems, 5);
+
+    await tester.tap(find.text('Try another story'));
+    await tester.pumpAndSettle();
+    expect(find.text('A morning at Sunny Café'), findsOneWidget);
+    expect(find.text('How do you politely order tea?'), findsOneWidget);
+
+    await tester.tap(find.text('Tea, please.'));
+    await tester.tap(find.text('Check answer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sugar, please.'));
+    await tester.tap(find.text('Check answer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nothing else, thank you.'));
+    await tester.tap(find.text('Check answer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finish story'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Story completed!'), findsOneWidget);
+    final afterCafe = await GamificationStore.open(userKey: 'story-test-user');
+    expect(afterCafe.profile.gems, 10);
   });
 
   testWidgets('story can be replayed without awarding duplicate gems',
