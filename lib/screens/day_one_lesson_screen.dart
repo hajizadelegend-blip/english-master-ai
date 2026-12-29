@@ -397,7 +397,9 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                 const SizedBox(height: 12),
                 RadioGroup<int>(
                   groupValue: _answer,
-                  onChanged: _saving ? null : (value) => setState(() => _answer = value),
+                  onChanged: (value) {
+                    if (!_saving) setState(() => _answer = value);
+                  },
                   child: Column(
                     children: [
                       for (var i = 0; i < lesson.choices.length; i++)
