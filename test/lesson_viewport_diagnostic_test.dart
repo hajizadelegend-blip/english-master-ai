@@ -14,7 +14,8 @@ void main() {
     final viewport = tester.renderObject<RenderBox>(list);
     expect(viewport.size.height, greaterThan(0));
     expect(find.text('Everyday greetings'), findsOneWidget);
-    expect(find.textContaining('Which phrase means'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Quick check'), 250);
+    expect(find.text('Quick check'), findsOneWidget);
     expect(find.text('Check answer and complete lesson'), findsOneWidget);
   });
 }
