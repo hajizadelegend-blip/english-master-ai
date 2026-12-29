@@ -51,6 +51,20 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
     setState(() => _user = user);
   }
 
+  Future<void> _signOut() async {
+    try {
+      await widget.authService.signOut();
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      setState(() => _user = null);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('خروج انجام نشد؛ دوباره تلاش کن.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = _user;
@@ -65,7 +79,10 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
       onStartFromZero: () {
         Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => MainDashboard(userKey: user.storageKey),
+            builder: (_) => MainDashboard(
+              userKey: user.storageKey,
+              onSignOut: _signOut,
+            ),
           ),
         );
       },
