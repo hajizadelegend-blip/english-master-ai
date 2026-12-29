@@ -439,7 +439,7 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
             height: 52,
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: _saving || (widget.activityId == 'speaking' ? _spokenWords.trim().isEmpty : widget.activityId == 'writing' ? _writingController.text.trim().isEmpty : _answer == null) ? null : () => _finish(lesson),
+              onPressed: _saving || (widget.activityId == 'speaking' ? _spokenWords.trim().isEmpty : widget.activityId == 'writing' ? false : _answer == null) ? null : () => _finish(lesson),
               icon: Icon(_saving ? Icons.hourglass_top : Icons.check_circle_outline),
               label: Text(_saving ? 'Saving…' : widget.activityId == 'speaking' ? 'Complete speaking practice' : 'Check answer and complete lesson'),
             ),
@@ -620,6 +620,10 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
   }
 
   Future<void> _finish(_Lesson lesson) async {
+    if (widget.activityId == 'writing' && !_isWritingResponseAcceptable) {
+      setState(() => _error = 'Write at least four words, start with a capital letter, and finish with punctuation.');
+      return;
+    }
     final isCorrect = widget.activityId == 'speaking'
         ? _spokenWords.trim().isNotEmpty
         : widget.activityId == 'writing'
