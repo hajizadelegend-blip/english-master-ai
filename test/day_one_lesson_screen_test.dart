@@ -78,6 +78,11 @@ void main() {
     await tester.tap(find.text('Check answer and complete lesson').first);
     await tester.pumpAndSettle();
 
+    // Verify each boundary independently before checking the rendered percentage.
+    expect(find.byType(DayOneLessonScreen), findsNothing);
+    final savedProgress = await LearningProgressStore.open(userKey: 'dashboard-lesson-user');
+    expect(savedProgress.completedActivities(1), contains('vocabulary'));
+
     // The dashboard reloads progress asynchronously after the lesson route
     // returns. Allow the SharedPreferences-backed load to finish before
     // asserting the refreshed percentage.
