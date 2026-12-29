@@ -1,4 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/authenticated_user.dart';
 import 'auth_service.dart';
@@ -90,8 +92,31 @@ class FirebaseAuthService implements AuthService {
 
   @override
   Future<AuthenticatedUser> signInWithGoogle() async {
-    final provider = GoogleAuthProvider();
-    final credential = await _auth.signInWithProvider(provider);
+    UserCredential credential;
+    if (kIsWeb) {
+      // Firebase JS SDK owns the browser popup/redirect flow.
+      credential = await _auth.signInWithPopup(GoogleAuthProvider());
+    } else {
+      // Native Android/iOS require the Google Sign-In SDK to obtain an ID
+      // token before exchanging it for a Firebase credential.
+      final googleUser = await GoogleSignIn().signIn();
+      if (googleUser == null) {
+        throw const AuthServiceException('Google sign-in was cancelled.');
+      }
+      final googleAuth = await googleUser.authentication;
+      final idToken = googleAuth.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw const AuthServiceException(
+          'Google did not return the required identity token.',
+        );
+      }
+      final googleCredential = GoogleAuthProvider.credential(
+        idToken: idToken,
+        accessToken: googleAuth.accessToken,
+      );
+      credential = await _auth.signInWithCredential(googleCredential);
+    }
+
     final user = credential.user;
     if (user == null) {
       throw const AuthServiceException(
@@ -126,7 +151,12 @@ class FirebaseAuthService implements AuthService {
       _auth.sendPasswordResetEmail(email: email.trim());
 
   @override
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() async {
+    await _auth.signOut();
+    if (!kIsWeb) {
+      await GoogleSignIn().signOut();
+    }
+  }
 }
 
 /// Raised when Firebase returns an impossible or incomplete auth result.
