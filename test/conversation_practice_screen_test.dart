@@ -31,4 +31,32 @@ void main() {
     expect(find.text('You: A sandwich please'), findsOneWidget);
     expect(find.text('You: No thank you'), findsOneWidget);
   });
+  testWidgets('airport role-play can be selected and completed', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ConversationPracticeScreen()));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Airport'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Where are you flying today?'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'I am flying to Dubai');
+    await tester.tap(find.text('Send reply'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Here you are');
+    await tester.tap(find.text('Send reply'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Yes, I have one bag');
+    await tester.tap(find.text('Send reply'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Conversation complete!'), findsOneWidget);
+    expect(find.textContaining('airport role-play'), findsOneWidget);
+  });
+
 }
