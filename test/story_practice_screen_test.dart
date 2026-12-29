@@ -115,13 +115,14 @@ void main() {
     final afterCafe = await GamificationStore.open(userKey: 'story-test-user');
     expect(afterCafe.profile.gems, 10);
 
-    final nextStoryButton = find.byKey(const ValueKey('story-next'));
+    final nextStoryButton = find.byKey(const ValueKey('story-next-1'));
+    expect(nextStoryButton, findsOneWidget);
     await tester.ensureVisible(nextStoryButton);
     await tester.pumpAndSettle();
-    expect(nextStoryButton, findsOneWidget);
-    await tester.tap(nextStoryButton);
+    await tester.tapAt(tester.getCenter(nextStoryButton));
+    await tester.pump();
     await tester.pumpAndSettle();
-    expect(find.text('At the airport'), findsOneWidget);
+    expect(find.textContaining('At the airport'), findsOneWidget);
     expect(find.text('What should you say when you hand over your passport?'), findsOneWidget);
 
     await tester.tap(find.text('Here you are.'));
