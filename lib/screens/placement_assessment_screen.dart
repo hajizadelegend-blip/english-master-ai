@@ -323,7 +323,9 @@ class _PlacementAssessmentScreenState extends State<PlacementAssessmentScreen> {
                 ),
               ],
             ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );
