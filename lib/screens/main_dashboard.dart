@@ -456,7 +456,7 @@ class _MainDashboardState extends State<MainDashboard> {
         Row(children: [
           Expanded(child: Text('$xp XP earned', style: TextStyle(color: foreground, fontWeight: FontWeight.w700))),
           Icon(Icons.local_fire_department_rounded, color: Colors.deepOrange.shade400, size: 19),
-          Text('${game?.streakDays ?? 0} day streak', style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700)),
+          Text('${cloud?.streakDays ?? game?.streakDays ?? 0} day streak', style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700)),
         ]),
         const SizedBox(height: 9),
         Row(children: [
