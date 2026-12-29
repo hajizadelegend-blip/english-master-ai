@@ -160,7 +160,8 @@ export const submitDailyTest = onCall(async (request) => {
     }
     let gameSnapshot;
     let walletSnapshot;
-    if (grade.passed) {
+    const firstPass = grade.passed && current.get("passed") !== true;
+    if (firstPass) {
       gameSnapshot = await transaction.get(gameRef);
       walletSnapshot = await transaction.get(walletRef);
     }
@@ -170,7 +171,7 @@ export const submitDailyTest = onCall(async (request) => {
       testedAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
-    if (grade.passed && gameSnapshot && walletSnapshot) {
+    if (firstPass && gameSnapshot && walletSnapshot) {
       const reward = rewardForDailyPass(gameSnapshot.data(), day);
       if (reward.newlyPassed) {
         const wallet = normalizeWallet(walletSnapshot.data());
