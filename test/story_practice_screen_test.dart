@@ -75,6 +75,11 @@ void main() {
     expect(find.textContaining('A morning at Sunny Café'), findsOneWidget);
     expect(find.text('How do you politely order tea?'), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('Tea, please.'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Tea, please.'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Check answer'));
