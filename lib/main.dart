@@ -46,7 +46,10 @@ class AppSessionRouter extends StatefulWidget {
 }
 
 class _AppSessionRouterState extends State<AppSessionRouter> {
-  late AuthenticatedUser? _user = widget.authService.currentUser;
+  late AuthenticatedUser? _user = _verifiedUser(widget.authService.currentUser);
+
+  AuthenticatedUser? _verifiedUser(AuthenticatedUser? user) =>
+      user?.emailVerified == true ? user : null;
   StreamSubscription<AuthenticatedUser?>? _authSubscription;
 
   @override
@@ -62,14 +65,17 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
 
   void _onAuthStateChanged(AuthenticatedUser? user) {
     if (!mounted) return;
-    if (user == null && _user != null) {
+    final verifiedUser = _verifiedUser(user);
+    if (verifiedUser == null && _user != null) {
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
-    setState(() => _user = user);
+    setState(() => _user = verifiedUser);
   }
 
   void _onAuthenticated(AuthenticatedUser user) {
-    setState(() => _user = user);
+    if (user.emailVerified) {
+      setState(() => _user = user);
+    }
   }
 
   Future<void> _signOut() async {
