@@ -57,11 +57,20 @@ class _AuthScreenState extends State<AuthScreen> {
             );
       if (!mounted) return;
       if (!user.emailVerified) {
-        await widget.authService.sendEmailVerification();
-        await widget.authService.signOut();
+        var verificationSent = false;
+        try {
+          await widget.authService.sendEmailVerification();
+          verificationSent = true;
+        } finally {
+          // Never leave an unverified provider session active if email
+          // delivery fails. The router also rejects unverified snapshots.
+          await widget.authService.signOut();
+        }
         if (!mounted) return;
         _showMessage(
-          'ایمیل تأیید برایت ارسال شد. ایمیلت را تأیید کن و سپس دوباره وارد شو.',
+          verificationSent
+              ? 'ایمیل تأیید برایت ارسال شد. ایمیلت را تأیید کن و سپس دوباره وارد شو.'
+              : 'ایمیل تأیید ارسال نشد. کمی بعد دوباره تلاش کن.',
         );
         return;
       }
