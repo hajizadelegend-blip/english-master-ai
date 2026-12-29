@@ -1,0 +1,63 @@
+import '../models/authenticated_user.dart';
+
+/// Contract for a real identity provider (for example Firebase Auth).
+/// Implementations must validate credentials with the provider and must never
+/// infer roles from an email address supplied by the client.
+abstract interface class AuthService {
+  AuthenticatedUser? get currentUser;
+
+  Future<AuthenticatedUser> registerWithEmail({
+    required String email,
+    required String password,
+    required String firstName,
+    required String lastName,
+  });
+
+  Future<AuthenticatedUser> signInWithEmail({
+    required String email,
+    required String password,
+  });
+
+  Future<AuthenticatedUser> signInWithGoogle();
+
+  Future<void> signOut();
+}
+
+/// Safe default until a real provider is configured for this application.
+/// It deliberately fails closed: no fake session or successful login is made.
+class UnconfiguredAuthService implements AuthService {
+  const UnconfiguredAuthService();
+
+  AuthNotConfiguredException _error() => const AuthNotConfiguredException();
+
+  @override
+  AuthenticatedUser? get currentUser => null;
+
+  @override
+  Future<AuthenticatedUser> registerWithEmail({
+    required String email,
+    required String password,
+    required String firstName,
+    required String lastName,
+  }) async => throw _error();
+
+  @override
+  Future<AuthenticatedUser> signInWithEmail({
+    required String email,
+    required String password,
+  }) async => throw _error();
+
+  @override
+  Future<AuthenticatedUser> signInWithGoogle() async => throw _error();
+
+  @override
+  Future<void> signOut() async => throw _error();
+}
+
+class AuthNotConfiguredException implements Exception {
+  const AuthNotConfiguredException();
+
+  @override
+  String toString() =>
+      'Authentication provider is not configured. No session was created.';
+}
