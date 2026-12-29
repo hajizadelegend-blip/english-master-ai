@@ -74,4 +74,34 @@ void main() {
       expect(incomplete.advancesToNextLevel, isFalse);
     });
   });
+  group('Level exam scoring', () {
+    test('adds the writing points only after seven non-empty lines', () {
+      const scores = {
+        LearningSkill.grammar: 15,
+        LearningSkill.vocabulary: 15,
+        LearningSkill.listening: 15,
+        LearningSkill.reading: 15,
+        LearningSkill.speaking: 20,
+      };
+      expect(
+        LevelExamScoring.calculate(objectiveScores: scores, paragraphLines: 6),
+        80,
+      );
+      expect(
+        LevelExamScoring.calculate(objectiveScores: scores, paragraphLines: 7),
+        100,
+      );
+    });
+
+    test('rejects incomplete objective skill scores', () {
+      expect(
+        () => LevelExamScoring.calculate(
+          objectiveScores: const {LearningSkill.grammar: 15},
+          paragraphLines: 7,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
 }
