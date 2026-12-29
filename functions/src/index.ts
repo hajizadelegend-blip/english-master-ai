@@ -1,7 +1,7 @@
 import { initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
-import { getAssessmentQuestions, gradeDailyAssessment } from "./assessment";
+import { getAssessmentQuestions, gradeDailyAssessment, getFinalExamQuestions, gradeFinalExam } from "./assessment";
 import { normalizeCompletedActivities, parseActivityId, parseDay } from "./validation";
 
 initializeApp();
@@ -129,4 +129,55 @@ export const submitDailyTest = onCall(async (request) => {
     }, { merge: true });
   });
   return { day, score: grade.score, passed: grade.passed };
+});
+
+
+async function requireAllDailyTestsPassed(uid: string): Promise<void> {
+  const refs = Array.from({ length: 28 }, (_, index) => db.doc(dayPath(uid, index + 1)));
+  const snapshots = await db.getAll(...refs);
+  if (snapshots.length !== 28 || snapshots.some((snapshot) => snapshot.get("passed") !== true)) {
+    throw new HttpsError("failed-precondition", "Pass all 28 daily tests before taking the level exam.");
+  }
+}
+
+/** Returns public level-exam questions only after all 28 daily tests are passed. */
+export const getFinalExam = onCall(async (request) => {
+  const uid = requireUid(request);
+  await requireAllDailyTestsPassed(uid);
+  const existing = await db.doc(`users/${uid}/assessments/final-level-exam`).get();
+  if (existing.get("passed") === true) {
+    throw new HttpsError("failed-precondition", "The level exam has already been passed.");
+  }
+  return { questions: getFinalExamQuestions() };
+});
+
+/** Grades and persists the final exam exclusively on the trusted server. */
+export const submitFinalExam = onCall(async (request) => {
+  const uid = requireUid(request);
+  const payload = request.data as { answers?: unknown; paragraph?: unknown };
+  const grade = gradeFinalExam(payload?.answers, payload?.paragraph);
+  const examRef = db.doc(`users/${uid}/assessments/final-level-exam`);
+  const dayRefs = Array.from({ length: 28 }, (_, index) => db.doc(dayPath(uid, index + 1)));
+
+  await db.runTransaction(async (transaction) => {
+    const daySnapshots = await Promise.all(dayRefs.map((ref) => transaction.get(ref)));
+    if (daySnapshots.some((snapshot) => snapshot.get("passed") !== true)) {
+      throw new HttpsError("failed-precondition", "Pass all 28 daily tests before taking the level exam.");
+    }
+    const existing = await transaction.get(examRef);
+    if (existing.get("passed") === true) {
+      throw new HttpsError("failed-precondition", "The level exam has already been passed.");
+    }
+    transaction.set(examRef, {
+      score: grade.score,
+      passed: grade.passed,
+      writingLines: grade.writingLines,
+      testedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    transaction.set(db.collection("users").doc(uid), {
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  });
+  return { score: grade.score, passed: grade.passed, writingLines: grade.writingLines };
 });
