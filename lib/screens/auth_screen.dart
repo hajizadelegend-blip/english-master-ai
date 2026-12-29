@@ -56,6 +56,15 @@ class _AuthScreenState extends State<AuthScreen> {
               password: _password.text,
             );
       if (!mounted) return;
+      if (!user.emailVerified) {
+        await widget.authService.sendEmailVerification();
+        await widget.authService.signOut();
+        if (!mounted) return;
+        _showMessage(
+          'ایمیل تأیید برایت ارسال شد. ایمیلت را تأیید کن و سپس دوباره وارد شو.',
+        );
+        return;
+      }
       widget.onAuthenticated?.call(user);
       if (widget.onAuthenticated == null) {
         _showMessage('ورود تأیید شد؛ صفحهٔ بعدی باید به برنامه متصل شود.');
