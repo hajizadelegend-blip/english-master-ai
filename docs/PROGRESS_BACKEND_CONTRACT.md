@@ -1,0 +1,65 @@
+# Learning progress backend contract
+
+## Purpose
+
+The learning UI now depends on the `LearningProgressRepository` interface rather than directly depending on a storage implementation. The current `LearningProgressStore` remains a device-local SharedPreferences adapter. This seam allows a trusted cloud adapter to be added without rewriting lesson and dashboard screens.
+
+## Identity and ownership
+
+- The repository must be created from the authenticated provider UID, never from a user-editable email or display name.
+- Every read and write must be scoped to that UID on the trusted backend.
+- The server must derive the caller identity from a verified authentication token. A client-supplied UID is not authorization.
+- Users may read and change only their own private learning records. Owner/Admin access must be separately authorized and audited.
+
+## Suggested record structure
+
+Store a versioned per-user progress document or normalized records containing:
+
+- schema version and provider UID;
+- daily activity completion by day (1–28);
+- daily test score, pass status, and server timestamp;
+- mistake counters by skill;
+- final level exam score, pass status, and server timestamp;
+- revision/version metadata for conflict handling.
+
+Do not store authentication tokens, passwords, or secrets in progress records.
+
+## Server-enforced learning rules
+
+The backend must validate all submitted state rather than trusting client UI:
+
+- only days 1–28 are valid;
+- a day can be opened only after the previous day passed;
+- all six daily activities are required before the daily test;
+- daily score must be 0–100 and pass threshold is 70;
+- final exam requires all 28 daily tests passed and score is 0–100;
+- final exam pass threshold is 60;
+- score calculation and pass state must be recomputed or verified server-side from trusted assessment results.
+
+Use atomic transactions to prevent concurrent requests from bypassing day gates or overwriting newer progress. A client must not be able to mark a test passed by directly submitting `passed: true`.
+
+## Offline and synchronization behavior
+
+Before cloud sync is enabled, define:
+
+- whether local progress is a cache or an authoritative source;
+- how offline lesson completions are queued;
+- how conflicting edits are resolved using server revisions/timestamps;
+- how logout and account switching clear in-memory user data;
+- how account export and deletion are handled.
+
+Do not silently merge conflicting test scores or promote a user based only on local cached data.
+
+## Security and reliability
+
+- Require HTTPS and provider-token verification.
+- Apply per-user authorization rules, request validation, rate limits, and abuse monitoring.
+- Keep audit records for score changes, resets, and administrative corrections.
+- Back up data and test restore procedures.
+- Add integration tests for cross-user access denial, forged scores, concurrent day completion, stale offline updates, and account deletion.
+
+## Current status
+
+Implemented: a Dart `LearningProgressRepository` contract, the existing local SharedPreferences adapter implementing it, and an injectable repository factory on the dashboard.
+
+Not implemented: cloud adapter, database, token-authenticated API, server-side score validation, cross-device synchronization, or production backup/security controls. The local adapter is not a secure cloud store and must not be described as one.
