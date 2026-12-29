@@ -27,6 +27,7 @@ void main() {
     expect(find.text('Choose the correct sentence.'), findsOneWidget);
     await tester.tap(find.text('There are two rooms.'));
     await tester.pump();
+    await tester.scrollUntilVisible(find.text('Check answer and complete lesson'), 350);
     await tester.tap(find.text('Check answer and complete lesson'));
     await tester.pumpAndSettle();
 
