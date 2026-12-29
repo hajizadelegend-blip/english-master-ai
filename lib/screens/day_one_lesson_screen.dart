@@ -9,11 +9,13 @@ class DayOneLessonScreen extends StatefulWidget {
     super.key,
     required this.userKey,
     required this.activityId,
+    this.day = 1,
     this.onCompleted,
   });
 
   final String userKey;
   final String activityId;
+  final int day;
   final VoidCallback? onCompleted;
 
   @override
@@ -34,14 +36,24 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     'speaking': _Lesson('Introduce yourself', 'Prepare a short spoken introduction.', 'Say aloud: “Hello. My name is ___. I am from ___. I am learning English.” Recording and pronunciation scoring are not connected yet.', 'Which is a good opening?', ['Hello, my name is ___.', 'Yesterday because blue.', 'At the under table.'], 0, 'Practice saying the sentence aloud three times. Voice feedback will be added with speech services.'),
   };
 
+  static const _dayTwoLessons = <String, _Lesson>{
+    'vocabulary': _Lesson('People and family', 'Name people close to you.', 'mother = مادر • father = پدر • sister = خواهر • brother = برادر • friend = دوست', 'What does “sister” mean?', ['برادر', 'خواهر', 'دوست'], 1, 'Sister means خواهر.'),
+    'grammar': _Lesson('This and that', 'Use this for something near and that for something farther away.', 'This is my book. That is your house. Use this for a nearby singular thing and that for a farther singular thing.', 'Choose the correct sentence for a book in your hand.', ['That are my book.', 'This is my book.', 'These is my book.'], 1, 'Use “This is” for one nearby thing.'),
+    'listening': _Lesson('Listen for personal details', 'Read a short dialogue and find a detail.', 'Text transcript (audio is not connected yet): “My friend Mina has one brother and two sisters.”', 'How many sisters does Mina have?', ['One', 'Two', 'Three'], 1, 'The transcript says Mina has two sisters.'),
+    'writing': _Lesson('Describe your family', 'Write a simple sentence about family.', 'Pattern: “I have one brother.” Use “a” before one singular countable noun when needed.', 'Which sentence is correct?', ['I has a sister.', 'I have a sister.', 'I having sister.'], 1, 'Use “I have” to talk about what you have.'),
+    'reading': _Lesson('A family profile', 'Find information in a short paragraph.', '“Laila lives with her parents. She has one brother. Her brother is a student.”', 'Who does Laila live with?', ['Her parents', 'Her teacher', 'Her friends'], 0, 'Laila lives with her parents.'),
+    'speaking': _Lesson('Talk about someone', 'Practise a short description aloud.', 'Say aloud: “This is my friend. His name is ___. He is kind.” Recording and pronunciation scoring are not connected yet.', 'Choose a clear introduction.', ['This my friend name.', 'This is my friend.', 'Friend is this my.'], 1, 'Practise the full sentence aloud three times.'),
+  };
+
   @override
   Widget build(BuildContext context) {
-    final lesson = _lessons[widget.activityId];
+    final lessons = widget.day == 1 ? _lessons : widget.day == 2 ? _dayTwoLessons : null;
+    final lesson = lessons?[widget.activityId];
     if (lesson == null) {
       return Scaffold(appBar: AppBar(title: const Text('Lesson')), body: const Center(child: Text('This lesson is not available yet.')));
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Day 1 • Beginner')),
+      appBar: AppBar(title: Text('Day ${widget.day} • Beginner')),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(20), children: [
           Text(lesson.title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
@@ -78,7 +90,7 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     setState(() { _saving = true; _error = null; });
     try {
       final store = await LearningProgressStore.open(userKey: widget.userKey);
-      await store.markActivityComplete(1, widget.activityId);
+      await store.markActivityComplete(widget.day, widget.activityId);
       if (!mounted) return;
       widget.onCompleted?.call();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${lesson.title} completed. ${lesson.note}')));
