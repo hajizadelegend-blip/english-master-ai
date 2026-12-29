@@ -187,12 +187,9 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+              children: [
                 Row(
                   children: [
                     Container(
@@ -293,21 +290,29 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                     child: Text(_error!, style: const TextStyle(color: Colors.red)),
                   ),
                 const SizedBox(height: 18),
-                SizedBox(
-                  height: 52,
-                  child: FilledButton.icon(
-                    onPressed: _answer == null || _saving ? null : () => _finish(lesson),
-                    icon: Icon(_saving ? Icons.hourglass_top : Icons.check_circle_outline),
-                    label: Text(_saving ? 'Saving…' : 'Check answer and complete lesson'),
-                  ),
-                ),
-                const SizedBox(height: 10),
                 const Text(
                   'A correct answer is required to save this activity as complete.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: Colors.grey),
                 ),
-                  ],
+              ],
+            ),
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: SizedBox(
+                height: 52,
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _answer == null || _saving ? null : () => _finish(lesson),
+                  icon: Icon(_saving ? Icons.hourglass_top : Icons.check_circle_outline),
+                  label: Text(_saving ? 'Saving…' : 'Check answer and complete lesson'),
                 ),
               ),
             ),
