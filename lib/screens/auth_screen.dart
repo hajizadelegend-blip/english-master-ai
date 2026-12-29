@@ -186,7 +186,7 @@ class _AuthScreenState extends State<AuthScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 390),
+              constraints: const BoxConstraints(maxWidth: 520),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -229,7 +229,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                   const SizedBox(height: 20),
                   Container(
-                    padding: const EdgeInsets.all(19),
+                    padding: EdgeInsets.all(MediaQuery.sizeOf(context).width >= 600 ? 26 : 19),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(23),
@@ -299,28 +299,39 @@ class _AuthScreenState extends State<AuthScreen> {
                           child: Column(
                             children: [
                               if (_isRegister) ...[
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: TextFormField(
-                                        controller: _firstName,
-                                        textDirection: TextDirection.rtl,
-                                        decoration: _decoration('نام', Icons.person_outline),
-                                        validator: (v) => _isRegister && (v == null || v.trim().isEmpty)
-                                            ? 'نام را وارد کن' : null,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 9),
-                                    Expanded(
-                                      child: TextFormField(
-                                        controller: _lastName,
-                                        textDirection: TextDirection.rtl,
-                                        decoration: _decoration('نام خانوادگی', Icons.badge_outlined),
-                                        validator: (v) => _isRegister && (v == null || v.trim().isEmpty)
-                                            ? 'نام خانوادگی را وارد کن' : null,
-                                      ),
-                                    ),
-                                  ],
+                                LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final firstNameField = TextFormField(
+                                      controller: _firstName,
+                                      textDirection: TextDirection.rtl,
+                                      decoration: _decoration('نام', Icons.person_outline),
+                                      validator: (v) => _isRegister && (v == null || v.trim().isEmpty)
+                                          ? 'نام را وارد کن' : null,
+                                    );
+                                    final lastNameField = TextFormField(
+                                      controller: _lastName,
+                                      textDirection: TextDirection.rtl,
+                                      decoration: _decoration('نام خانوادگی', Icons.badge_outlined),
+                                      validator: (v) => _isRegister && (v == null || v.trim().isEmpty)
+                                          ? 'نام خانوادگی را وارد کن' : null,
+                                    );
+                                    if (constraints.maxWidth < 360) {
+                                      return Column(
+                                        children: [
+                                          firstNameField,
+                                          const SizedBox(height: 10),
+                                          lastNameField,
+                                        ],
+                                      );
+                                    }
+                                    return Row(
+                                      children: [
+                                        Expanded(child: firstNameField),
+                                        const SizedBox(width: 9),
+                                        Expanded(child: lastNameField),
+                                      ],
+                                    );
+                                  },
                                 ),
                                 const SizedBox(height: 10),
                               ],
