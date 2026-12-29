@@ -9,11 +9,12 @@ import 'level_final_exam_screen.dart';
 /// Main English Master AI dashboard UI foundation.
 /// Kept separate from main.dart to avoid replacing existing app flows.
 class MainDashboard extends StatefulWidget {
-  const MainDashboard({super.key, this.userKey, this.onActivitySelected});
+  const MainDashboard({super.key, this.userKey, this.onActivitySelected, this.onSignOut});
 
   /// Pass a stable authenticated user ID. If omitted, progress remains in demo mode.
   final String? userKey;
   final ValueChanged<String>? onActivitySelected;
+  final VoidCallback? onSignOut;
 
   @override
   State<MainDashboard> createState() => _MainDashboardState();
@@ -334,10 +335,10 @@ class _MainDashboardState extends State<MainDashboard> {
     const SizedBox(height: 10),
     _settingsTile(surface, foreground, 'AI voice speed', 'Normal', Icons.speed_rounded),
     _settingsTile(surface, foreground, 'App language', 'English / فارسی', Icons.language_rounded),
-    _settingsTile(surface, foreground, 'Sign out', 'Account options', Icons.logout_rounded),
+    _settingsTile(surface, foreground, 'Sign out', 'Account options', Icons.logout_rounded, onTap: widget.onSignOut),
   ]);
 
-  Widget _settingsTile(Color surface, Color foreground, String title, String subtitle, IconData icon) => Card(
+  Widget _settingsTile(Color surface, Color foreground, String title, String subtitle, IconData icon, {VoidCallback? onTap}) => Card(
     color: surface, elevation: 0,
     child: ListTile(leading: Icon(icon, color: _blue), title: Text(title, style: TextStyle(color: foreground)), subtitle: Text(subtitle), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => _showInfo(title, 'This setting will be connected to account preferences.')),
   );
