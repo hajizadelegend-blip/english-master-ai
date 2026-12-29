@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 
 import '../models/learning_rules.dart';
 import '../services/learning_progress_store.dart';
@@ -11,10 +12,14 @@ class LevelFinalExamScreen extends StatefulWidget {
     super.key,
     required this.userKey,
     this.onCompleted,
+    this.useCloudExam = false,
+    this.functions,
   });
 
   final String userKey;
   final ValueChanged<int>? onCompleted;
+  final bool useCloudExam;
+  final FirebaseFunctions? functions;
 
   @override
   State<LevelFinalExamScreen> createState() => _LevelFinalExamScreenState();
@@ -26,7 +31,8 @@ class _LevelFinalExamScreenState extends State<LevelFinalExamScreen> {
   bool _loading = true;
   bool _submitting = false;
   String? _error;
-  late final List<DailyLessonQuestion> _questions;
+  late List<DailyLessonQuestion> _questions;
+  List<String> _questionIds = <String>[];
 
   @override
   void initState() {
@@ -56,6 +62,53 @@ class _LevelFinalExamScreenState extends State<LevelFinalExamScreen> {
 
   Future<void> _checkEligibility() async {
     try {
+      if (widget.useCloudExam) {
+        final client = widget.functions ?? FirebaseFunctions.instance;
+        final progressResponse = await client.httpsCallable('getMyProgress').call();
+        final progress = progressResponse.data;
+        final days = progress is Map ? progress['days'] : null;
+        final completed = days is Map
+            ? List<int>.generate(28, (index) => index + 1).where((day) {
+                final value = days['day-$day'];
+                return value is Map && value['passed'] == true;
+              }).length
+            : 0;
+        if (completed != 28) {
+          throw StateError('Complete all 28 daily tests before taking the level exam.');
+        }
+        final examResponse = await client.httpsCallable('getFinalExam').call();
+        final payload = examResponse.data;
+        if (payload is! Map || payload['questions'] is! List) {
+          throw const FormatException('Invalid final exam response.');
+        }
+        final questions = <DailyLessonQuestion>[];
+        final ids = <String>[];
+        for (final item in payload['questions'] as List) {
+          if (item is! Map || item['id'] is! String ||
+              item['category'] is! String || item['prompt'] is! String ||
+              item['options'] is! List || item['points'] is! int) {
+            throw const FormatException('Invalid final exam question.');
+          }
+          final options = (item['options'] as List).whereType<String>().toList();
+          if (options.length < 2) throw const FormatException('Invalid options.');
+          ids.add(item['id'] as String);
+          questions.add(DailyLessonQuestion(
+            category: item['category'] as String,
+            prompt: item['prompt'] as String,
+            options: options,
+            correctIndex: -1,
+            points: item['points'] as int,
+          ));
+        }
+        if (questions.length != 5) throw const FormatException('Expected five objective questions.');
+        if (!mounted) return;
+        setState(() {
+          _questions = questions;
+          _questionIds = ids;
+          _loading = false;
+        });
+        return;
+      }
       final store = await LearningProgressStore.open(userKey: widget.userKey);
       if (!mounted) return;
       if (store.completedDays != 28) {
@@ -74,7 +127,7 @@ class _LevelFinalExamScreenState extends State<LevelFinalExamScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load your learning progress.';
+        _error = 'Could not verify your eligibility or load the level exam.';
         _loading = false;
       });
     }
@@ -88,33 +141,60 @@ class _LevelFinalExamScreenState extends State<LevelFinalExamScreen> {
   Future<void> _submit() async {
     if (_answers.length != _questions.length || _submitting) return;
     setState(() => _submitting = true);
-    final objectiveScores = <LearningSkill, int>{
-      LearningSkill.grammar: 0,
-      LearningSkill.vocabulary: 0,
-      LearningSkill.listening: 0,
-      LearningSkill.reading: 0,
-      LearningSkill.speaking: 0,
-    };
-    for (var i = 0; i < _questions.length; i++) {
-      if (_answers[i] == _questions[i].correctIndex) {
-        final skill = switch (_questions[i].category) {
-          'Grammar' => LearningSkill.grammar,
-          'Vocabulary' => LearningSkill.vocabulary,
-          'Listening' => LearningSkill.listening,
-          'Reading' => LearningSkill.reading,
-          'Speaking' => LearningSkill.speaking,
-          _ => throw StateError('Unexpected final exam category.'),
-        };
-        objectiveScores[skill] = _questions[i].points;
+    var score = 0;
+    late final bool passed;
+    if (widget.useCloudExam) {
+      try {
+        final answers = <String, int>{};
+        for (var i = 0; i < _questions.length; i++) {
+          answers[_questionIds[i]] = _answers[i]!;
+        }
+        final response = await (widget.functions ?? FirebaseFunctions.instance)
+            .httpsCallable('submitFinalExam')
+            .call({'answers': answers, 'paragraph': _paragraph.text});
+        final payload = response.data;
+        if (payload is! Map || payload['score'] is! int || payload['passed'] is! bool) {
+          throw const FormatException('Invalid final exam grading response.');
+        }
+        score = payload['score'] as int;
+        passed = payload['passed'] as bool;
+      } catch (_) {
+        if (mounted) {
+          setState(() {
+            _submitting = false;
+            _error = 'The server could not grade the level exam. Please try again.';
+          });
+        }
+        return;
       }
+    } else {
+      final objectiveScores = <LearningSkill, int>{
+        LearningSkill.grammar: 0,
+        LearningSkill.vocabulary: 0,
+        LearningSkill.listening: 0,
+        LearningSkill.reading: 0,
+        LearningSkill.speaking: 0,
+      };
+      for (var i = 0; i < _questions.length; i++) {
+        if (_answers[i] == _questions[i].correctIndex) {
+          final skill = switch (_questions[i].category) {
+            'Grammar' => LearningSkill.grammar,
+            'Vocabulary' => LearningSkill.vocabulary,
+            'Listening' => LearningSkill.listening,
+            'Reading' => LearningSkill.reading,
+            'Speaking' => LearningSkill.speaking,
+            _ => throw StateError('Unexpected final exam category.'),
+          };
+          objectiveScores[skill] = _questions[i].points;
+        }
+      }
+      final store = await LearningProgressStore.open(userKey: widget.userKey);
+      score = LevelExamScoring.calculate(
+        objectiveScores: objectiveScores,
+        paragraphLines: _paragraphLines,
+      );
+      passed = await store.saveFinalExamScore(score);
     }
-    // Writing currently checks seven non-empty lines, not language quality.
-    final score = LevelExamScoring.calculate(
-      objectiveScores: objectiveScores,
-      paragraphLines: _paragraphLines,
-    );
-    final store = await LearningProgressStore.open(userKey: widget.userKey);
-    final passed = await store.saveFinalExamScore(score);
     if (!mounted) return;
     await showDialog<void>(
       context: context,
