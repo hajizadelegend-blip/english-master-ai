@@ -3,6 +3,7 @@ import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { getAssessmentQuestions, gradeDailyAssessment, getFinalExamQuestions, gradeFinalExam } from "./assessment";
 import { normalizeCompletedActivities, parseActivityId, parseDay } from "./validation";
+import { parseConversationSubmission } from "./conversation";
 
 initializeApp();
 const db = getFirestore();
@@ -46,8 +47,23 @@ export const getMyProgress = onCall(async (request) => {
     };
   }
   const finalExam = await db.doc(`users/${uid}/assessments/final-level-exam`).get();
+  const conversationSnapshots = await db.collection("users").doc(uid).collection("conversations").get();
+  const conversations: Record<string, unknown> = {};
+  for (const document of conversationSnapshots.docs) {
+    if (!["cafe", "airport", "hotel"].includes(document.id)) continue;
+    const data = document.data();
+    conversations[document.id] = {
+      ...(typeof data.completedCount === "number" && Number.isInteger(data.completedCount) && data.completedCount >= 0
+        ? { completedCount: data.completedCount } : {}),
+      ...(Array.isArray(data.lastReplies) && data.lastReplies.length === 3 &&
+          data.lastReplies.every((reply) => typeof reply === "string")
+        ? { lastReplies: data.lastReplies } : {}),
+      ...(data.updatedAt ? { updatedAt: data.updatedAt.toDate().toISOString() } : {}),
+    };
+  }
   return {
     days,
+    conversations,
     finalExam: {
       ...(typeof finalExam.get('score') === 'number' ? { score: finalExam.get('score') } : {}),
       ...(finalExam.get('passed') === true ? { passed: true } : {}),
@@ -187,4 +203,30 @@ export const submitFinalExam = onCall(async (request) => {
     }, { merge: true });
   });
   return { score: grade.score, passed: grade.passed, writingLines: grade.writingLines };
+});
+
+
+/**
+ * Stores the latest completed scripted role-play under the authenticated UID.
+ * This is private practice history, not an AI assessment or a reward claim.
+ */
+export const saveMyConversation = onCall(async (request) => {
+  const uid = requireUid(request);
+  const submission = parseConversationSubmission(request.data);
+  const ref = db.doc(`users/${uid}/conversations/${submission.scenario}`);
+  await db.runTransaction(async (transaction) => {
+    const current = await transaction.get(ref);
+    const previousCount = current.get("completedCount");
+    transaction.set(ref, {
+      scenario: submission.scenario,
+      lastReplies: submission.replies,
+      completedCount: (typeof previousCount === "number" && Number.isInteger(previousCount) && previousCount >= 0
+        ? previousCount : 0) + 1,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    transaction.set(db.collection("users").doc(uid), {
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  });
+  return { ok: true, scenario: submission.scenario };
 });
