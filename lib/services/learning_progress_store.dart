@@ -5,6 +5,40 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/learning_rules.dart';
 
 
+class LearningMistake {
+  const LearningMistake({
+    required this.skill, required this.day, required this.activityId,
+    required this.prompt, required this.selectedAnswer,
+    required this.correctAnswer, required this.recordedAt,
+  });
+  final String skill;
+  final int day;
+  final String activityId;
+  final String prompt;
+  final String selectedAnswer;
+  final String correctAnswer;
+  final String recordedAt;
+
+  Map<String, dynamic> toJson() => {
+    'skill': skill, 'day': day, 'activityId': activityId,
+    'prompt': prompt, 'selectedAnswer': selectedAnswer,
+    'correctAnswer': correctAnswer, 'recordedAt': recordedAt,
+  };
+
+  static LearningMistake? fromJson(dynamic value) {
+    if (value is! Map) return null;
+    final data = Map<String, dynamic>.from(value);
+    final skill = data['skill'];
+    final day = data['day'];
+    if (skill is! String || day is! int || day < 1 || day > 28) return null;
+    if (data['prompt'] is! String || data['selectedAnswer'] is! String || data['correctAnswer'] is! String) return null;
+    return LearningMistake(
+      skill: skill, day: day, activityId: data['activityId'] is String ? data['activityId'] as String : skill,
+      prompt: data['prompt'] as String, selectedAnswer: data['selectedAnswer'] as String,
+      correctAnswer: data['correctAnswer'] as String, recordedAt: data['recordedAt'] is String ? data['recordedAt'] as String : '',
+    );
+  }
+}
 /// Contract used by learning screens. A future cloud implementation can
 /// implement this interface without changing dashboard or lesson UI code.
 abstract interface class LearningProgressRepository {
@@ -14,6 +48,8 @@ abstract interface class LearningProgressRepository {
   Set<String> completedActivities(int day);
   double dailyCompletion(int day);
   int mistakesFor(LearningSkill skill);
+  List<LearningMistake> get recentMistakes;
+  Future<void> recordWrongAnswer({required LearningSkill skill, required int day, required String activityId, required String prompt, required String selectedAnswer, required String correctAnswer});
   bool isDayUnlocked(int day);
   Future<void> recordMistake(LearningSkill skill);
   Future<void> markActivityComplete(int day, String activityId);
@@ -120,6 +156,27 @@ class LearningProgressStore implements LearningProgressRepository {
     return count;
   }
 
+  @override
+  List<LearningMistake> get recentMistakes {
+    final raw = _read()['mistakeHistory'];
+    if (raw is! List) return const <LearningMistake>[];
+    return raw.map(LearningMistake.fromJson).whereType<LearningMistake>().toList().reversed.toList();
+  }
+
+  @override
+  Future<void> recordWrongAnswer({required LearningSkill skill, required int day, required String activityId, required String prompt, required String selectedAnswer, required String correctAnswer}) async {
+    if (day < 1 || day > 28) throw RangeError.range(day, 1, 28, 'day');
+    if (prompt.trim().isEmpty || selectedAnswer.trim().isEmpty || correctAnswer.trim().isEmpty) throw ArgumentError('Mistake details must not be empty.');
+    final data = _read();
+    final history = (data['mistakeHistory'] as List?)?.whereType<Map>().map((entry) => Map<String, dynamic>.from(entry)).toList() ?? <Map<String, dynamic>>[];
+    history.add(LearningMistake(skill: skill.name, day: day, activityId: activityId, prompt: prompt, selectedAnswer: selectedAnswer, correctAnswer: correctAnswer, recordedAt: DateTime.now().toIso8601String()).toJson());
+    if (history.length > 100) history.removeRange(0, history.length - 100);
+    data['mistakeHistory'] = history;
+    final mistakes = Map<String, dynamic>.from((data['mistakes'] as Map?)?.cast<String, dynamic>() ?? const {});
+    mistakes[skill.name] = (mistakes[skill.name] as int? ?? 0) + 1;
+    data['mistakes'] = mistakes;
+    await _write(data);
+  }
   int mistakesFor(LearningSkill skill) {
     final data = _read();
     final mistakes =
