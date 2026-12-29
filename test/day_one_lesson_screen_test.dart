@@ -14,11 +14,14 @@ void main() {
     await tester.pumpWidget(const MaterialApp(
       home: DayOneLessonScreen(userKey: 'lesson-user', activityId: 'vocabulary'),
     ));
+    await tester.pumpAndSettle();
 
     expect(find.text('Everyday greetings'), findsOneWidget);
+    await tester.ensureVisible(find.text('Thank you'), alignment: 0.5);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Thank you'));
     await tester.pump();
-    await tester.ensureVisible(find.text('Check answer and complete lesson'));
+    await tester.ensureVisible(find.text('Check answer and complete lesson'), alignment: 0.5);
     await tester.pump();
     await tester.tap(find.text('Check answer and complete lesson'));
     await tester.pumpAndSettle();
@@ -32,9 +35,12 @@ void main() {
     await tester.pumpWidget(const MaterialApp(
       home: DayOneLessonScreen(userKey: 'lesson-user', activityId: 'vocabulary'),
     ));
+    await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Please'), alignment: 0.5);
     await tester.tap(find.text('Please'));
     await tester.pump();
+    await tester.ensureVisible(find.text('Check answer and complete lesson'), alignment: 0.5);
     await tester.tap(find.text('Check answer and complete lesson'));
     await tester.pump();
 
@@ -60,10 +66,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DayOneLessonScreen), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Thank you').first);
+    await tester.ensureVisible(find.text('Thank you').first, alignment: 0.5);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Thank you').first);
     await tester.pump();
-    await tester.ensureVisible(find.text('Check answer and complete lesson').first);
+    await tester.ensureVisible(find.text('Check answer and complete lesson').first, alignment: 0.5);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer and complete lesson').first);
     await tester.pumpAndSettle();
 
