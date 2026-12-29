@@ -408,6 +408,7 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                       ),
                     ),
                     child: RadioListTile<int>(
+                      key: ValueKey('lesson-choice-$i'),
                       activeColor: const Color(0xFF153A6B),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                       value: i,
