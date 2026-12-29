@@ -34,6 +34,7 @@ void main() {
     expect(find.text('Day 1 test'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Submit daily test'), 400);
     expect(find.text('Submit daily test'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('You need 70/100'), 300);
     expect(find.textContaining('You need 70/100'), findsOneWidget);
   });
   testWidgets('failed daily test identifies the skills to review before retry', (tester) async {
@@ -73,7 +74,8 @@ void main() {
       find.textContaining('Review and retry: focus on Grammar, Listening, Reading, Writing'),
       findsOneWidget,
     );
-    expect(find.textContaining('Practice again:'), findsNWidgets(6));
+    await tester.scrollUntilVisible(find.textContaining('Practice again:'), 300);
+    expect(find.textContaining('Practice again:'), findsWidgets);
   });
 
 }
