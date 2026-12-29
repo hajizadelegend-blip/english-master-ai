@@ -33,6 +33,7 @@ class _MainDashboardState extends State<MainDashboard> {
   int? _finalExamScore;
   bool _finalExamPassed = false;
   GamificationProfile? _gameProfile;
+  GamificationStore? _gameStore;
   bool _progressLoading = false;
   int get _currentDay => _completedDays < 28 ? _completedDays + 1 : 28;
   bool _darkMode = false;
@@ -63,6 +64,7 @@ class _MainDashboardState extends State<MainDashboard> {
       setState(() {
         _progressStore = store;
         _gameProfile = gameProfile;
+        _gameStore = game;
         _completedDays = completed;
         _finalExamScore = store.finalExamScore;
         _finalExamPassed = store.finalExamPassed;
@@ -606,6 +608,7 @@ class _MainDashboardState extends State<MainDashboard> {
       value: _darkMode, onChanged: (value) => setState(() => _darkMode = value),
     ),
     const SizedBox(height: 10),
+    _settingsTile(surface, foreground, 'Shop', 'Spend gems to restore hearts', Icons.storefront_rounded, onTap: _openShop),
     _settingsTile(surface, foreground, 'AI voice speed', 'Normal', Icons.speed_rounded),
     _settingsTile(surface, foreground, 'App language', 'English / فارسی', Icons.language_rounded),
     _settingsTile(surface, foreground, 'Sign out', 'Account options', Icons.logout_rounded, onTap: widget.onSignOut),
@@ -637,6 +640,56 @@ class _MainDashboardState extends State<MainDashboard> {
     color: surface, elevation: 0, margin: const EdgeInsets.only(bottom: 10),
     child: ListTile(leading: Icon(icon, color: _blue), title: Text(title, style: TextStyle(color: foreground, fontWeight: FontWeight.w700)), subtitle: Text(subtitle), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => _showInfo(title, 'The feature needs its community backend and moderation rules.')),
   );
+
+
+  Future<void> _openShop() async {
+    final game = _gameStore;
+    if (game == null) {
+      _showInfo('Shop unavailable', 'Sign in and load your learner profile before using the shop.');
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, refreshDialog) {
+          final profile = game.profile;
+          final canBuy = profile.hearts < 5 && profile.gems >= 20;
+          return AlertDialog(
+            title: const Text('Lion’s Reward Shop'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Gems: ${profile.gems}  ·  Hearts: ${profile.hearts}/5'),
+                const SizedBox(height: 12),
+                const Text('Restore one heart for 20 gems.'),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Close'),
+              ),
+              FilledButton.icon(
+                onPressed: canBuy
+                    ? () async {
+                        final paid = await game.spendGems(20);
+                        if (!paid) return;
+                        await game.restoreHearts();
+                        if (!mounted) return;
+                        setState(() => _gameProfile = game.profile);
+                        refreshDialog(() {});
+                      }
+                    : null,
+                icon: const Icon(Icons.favorite_rounded),
+                label: const Text('Buy heart · 20 gems'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 
   void _showInfo(String title, String message) {
     if (!mounted) return;
