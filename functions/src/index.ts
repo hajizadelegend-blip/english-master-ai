@@ -7,6 +7,7 @@ import { parseConversationSubmission } from "./conversation";
 import { buyHeart, canSpendHeart, normalizeWallet } from "./wallet";
 import { rewardForNewActivity, claimDailyQuest } from "./gamification";
 import { parseLegacyProgressImport } from "./legacy_migration";
+import { gradeStorySubmission } from "./story_rewards";
 
 initializeApp();
 const db = getFirestore();
@@ -364,4 +365,50 @@ export const importMyLegacyProgress = onCall(async (request) => {
     importedSuccessfully = true;
   });
   return { imported: importedSuccessfully };
+});
+
+/** Grades a story with server-owned answer keys and grants its first reward once. */
+export const completeMyStory = onCall(async (request) => {
+  const uid = requireUid(request);
+  let grade;
+  try {
+    grade = gradeStorySubmission(request.data);
+  } catch (_) {
+    throw new HttpsError("invalid-argument", "Story submission is invalid.");
+  }
+  if (!grade.passed) return { passed: false, score: grade.score, rewarded: false, gems: null };
+  const storyRef = db.doc(`users/${uid}/stories/${grade.storyId}`);
+  const walletRef = db.doc(walletPath(uid));
+  let rewarded = false;
+  let gems = 0;
+  await db.runTransaction(async (transaction) => {
+    const storySnapshot = await transaction.get(storyRef);
+    const walletSnapshot = await transaction.get(walletRef);
+    const wallet = normalizeWallet(walletSnapshot.data());
+    if (storySnapshot.get("rewardClaimed") !== true) {
+      gems = wallet.gems + 5;
+      transaction.set(walletRef, { ...wallet, gems, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      transaction.set(storyRef, {
+        storyId: grade.storyId,
+        bestScore: Math.max(
+          typeof storySnapshot.get("bestScore") === "number" ? storySnapshot.get("bestScore") : 0,
+          grade.score,
+        ),
+        rewardClaimed: true,
+        completedAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+      rewarded = true;
+    } else {
+      gems = wallet.gems;
+      transaction.set(storyRef, {
+        bestScore: Math.max(
+          typeof storySnapshot.get("bestScore") === "number" ? storySnapshot.get("bestScore") : 0,
+          grade.score,
+        ),
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+    }
+  });
+  return { passed: true, score: grade.score, rewarded, gems };
 });
