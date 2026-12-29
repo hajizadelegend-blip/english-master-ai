@@ -91,6 +91,13 @@ void main() {
     }
     await tester.pumpAndSettle();
 
+    final dashboardTexts = find.byType(Text).evaluate().map((element) {
+      final widget = element.widget as Text;
+      return widget.data ?? widget.textSpan?.toPlainText() ?? '';
+    }).toList();
+    debugPrint('DASHBOARD_PROGRESS_DIAG texts=$dashboardTexts');
+    debugPrint('DASHBOARD_PROGRESS_DIAG saved=${savedProgress.completedActivities(1)} fraction=${savedProgress.dailyCompletion(1)}');
+
     expect(find.text('17%'), findsOneWidget);
     expect(find.text('Completed'), findsOneWidget);
   });
