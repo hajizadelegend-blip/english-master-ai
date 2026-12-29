@@ -158,20 +158,10 @@ export const submitDailyTest = onCall(async (request) => {
     if (completed.length !== 6) {
       throw new HttpsError("failed-precondition", "Complete all six daily activities before taking the test.");
     }
-    let gameSnapshot;
-    let walletSnapshot;
     const firstPass = grade.passed && current.get("passed") !== true;
     if (firstPass) {
-      gameSnapshot = await transaction.get(gameRef);
-      walletSnapshot = await transaction.get(walletRef);
-    }
-    transaction.set(currentRef, {
-      testScore: grade.score,
-      passed: grade.passed,
-      testedAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-    }, { merge: true });
-    if (firstPass && gameSnapshot && walletSnapshot) {
+      const gameSnapshot = await transaction.get(gameRef);
+      const walletSnapshot = await transaction.get(walletRef);
       const reward = rewardForDailyPass(gameSnapshot.data(), day);
       if (reward.newlyPassed) {
         const wallet = normalizeWallet(walletSnapshot.data());
@@ -183,6 +173,12 @@ export const submitDailyTest = onCall(async (request) => {
         gems = normalizeWallet(walletSnapshot.data()).gems;
       }
     }
+    transaction.set(currentRef, {
+      testScore: grade.score,
+      passed: grade.passed,
+      testedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
   });
   return { day, score: grade.score, passed: grade.passed, rewardGranted, gems: grade.passed ? gems : null };
 });
