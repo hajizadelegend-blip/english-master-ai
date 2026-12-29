@@ -128,6 +128,24 @@ void main() {
     await service.dispose();
   });
 
+  testWidgets('does not restore an unverified provider session', (tester) async {
+    final service = _RouterAuthService(
+      initialUser: AuthenticatedUser(
+        uid: 'unverified-user',
+        email: 'unverified@example.com',
+        emailVerified: false,
+      ),
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: AppSessionRouter(authService: service),
+    ));
+
+    expect(find.byType(AuthScreen), findsOneWidget);
+    expect(find.byType(LearningStartScreen), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await service.dispose();
+  });
+
   testWidgets('successful authentication routes to learning choices',
       (tester) async {
     final service = _RouterAuthService();
