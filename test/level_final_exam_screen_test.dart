@@ -38,7 +38,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('28-day level exam'), findsOneWidget);
+    expect(find.text('Grammar • 15 points'), findsOneWidget);
+    expect(find.text('Vocabulary • 15 points'), findsOneWidget);
+    expect(find.text('Listening • 15 points'), findsOneWidget);
+    expect(find.text('Reading • 15 points'), findsOneWidget);
+    expect(find.text('Speaking • 20 points'), findsOneWidget);
     expect(find.text('Writing • 20 points'), findsOneWidget);
+    expect(find.textContaining('across the 28-day course'), findsOneWidget);
     expect(find.text('Submit level exam'), findsOneWidget);
     expect(find.textContaining('seven lines'), findsOneWidget);
   });
