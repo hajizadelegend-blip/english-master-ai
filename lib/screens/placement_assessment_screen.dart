@@ -225,7 +225,7 @@ class _PlacementAssessmentScreenState extends State<PlacementAssessmentScreen> {
           children: [
             Text('Question ${_index + 1} of ${widget.questions.length}',
                 style: const TextStyle(
-                    color: Color(0xFF3478E5), fontWeight: FontWeight.w700)),
+                    color: Color(0xFF153A6B), fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
@@ -235,7 +235,7 @@ class _PlacementAssessmentScreenState extends State<PlacementAssessmentScreen> {
             Text(
               q.skill.name.toUpperCase(),
               style: const TextStyle(
-                  color: Color(0xFF3478E5),
+                  color: Color(0xFF153A6B),
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.1),
@@ -245,12 +245,12 @@ class _PlacementAssessmentScreenState extends State<PlacementAssessmentScreen> {
               Container(
                 padding: const EdgeInsets.all(15),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF5FF),
+                  color: const Color(0xFFEAF0F7),
                   borderRadius: BorderRadius.circular(15),
                 ),
                 child: Text(q.passage!,
                     style: const TextStyle(
-                        color: Color(0xFF263B5E), height: 1.5)),
+                        color: Color(0xFF203752), height: 1.5)),
               ),
             ],
             const SizedBox(height: 17),
@@ -258,7 +258,7 @@ class _PlacementAssessmentScreenState extends State<PlacementAssessmentScreen> {
                 style: const TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF142B52))),
+                    color: Color(0xFF102B4E))),
             const SizedBox(height: 14),
             for (var i = 0; i < q.options.length; i++)
               Padding(
@@ -270,12 +270,12 @@ class _PlacementAssessmentScreenState extends State<PlacementAssessmentScreen> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 15, vertical: 14),
                     backgroundColor: _answers[q.id] == i
-                        ? const Color(0xFFEAF2FF)
+                        ? const Color(0xFFE8EEF6)
                         : Colors.white,
                     side: BorderSide(
                       color: _answers[q.id] == i
-                          ? const Color(0xFF3478E5)
-                          : const Color(0xFFDCE5F2),
+                          ? const Color(0xFF153A6B)
+                          : const Color(0xFFD5DFEC),
                       width: _answers[q.id] == i ? 1.5 : 1,
                     ),
                     shape: RoundedRectangleBorder(
@@ -286,11 +286,11 @@ class _PlacementAssessmentScreenState extends State<PlacementAssessmentScreen> {
                       Expanded(
                         child: Text(q.options[i],
                             style: const TextStyle(
-                                color: Color(0xFF263B5E), fontSize: 14)),
+                                color: Color(0xFF203752), fontSize: 14)),
                       ),
                       if (_answers[q.id] == i)
                         const Icon(Icons.check_circle,
-                            color: Color(0xFF3478E5), size: 19),
+                            color: Color(0xFF153A6B), size: 19),
                     ],
                   ),
                 ),
