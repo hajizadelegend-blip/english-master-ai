@@ -96,4 +96,21 @@ void main() {
     expect(store.finalExamPassed, isTrue);
   });
 
+  test('stores exact incorrect answer details for mistake review', () async {
+    final store = await LearningProgressStore.open(userKey: 'mistake-history-user');
+    await store.recordWrongAnswer(
+      skill: LearningSkill.grammar,
+      day: 1,
+      activityId: 'grammar',
+      prompt: 'Choose the correct sentence.',
+      selectedAnswer: 'She are happy.',
+      correctAnswer: 'She is happy.',
+    );
+    expect(store.mistakesFor(LearningSkill.grammar), 1);
+    expect(store.recentMistakes, hasLength(1));
+    expect(store.recentMistakes.first.prompt, 'Choose the correct sentence.');
+    expect(store.recentMistakes.first.selectedAnswer, 'She are happy.');
+    expect(store.recentMistakes.first.correctAnswer, 'She is happy.');
+    expect(store.recentMistakes.first.activityId, 'grammar');
+  });
 }
