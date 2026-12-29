@@ -118,6 +118,30 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     'speaking': _Lesson(speakingTitle, 'Say the example aloud and practise clearly.', '$speakingText Recording and pronunciation scoring are not connected yet.', 'What should you do to practise speaking?', ['Say the example aloud and repeat it', 'Only look at the screen', 'Skip the practice'], 0, 'Repeat aloud three times; audio recording and pronunciation scoring will be added later.'),
   };
 
+
+  /// Builds the daily test directly from the six lesson checks for that day.
+  static List<DailyLessonQuestion> dailyQuestionsForDay(int day) {
+    final lessons = day == 1 ? _lessons
+        : day == 2 ? _dayTwoLessons
+        : day == 3 ? _dayThreeLessons
+        : day == 4 ? _dayFourLessons
+        : day == 5 ? _dayFiveLessons
+        : _additionalDays[day];
+    if (lessons == null) return const [];
+    const order = ['grammar', 'vocabulary', 'listening', 'reading', 'speaking', 'writing'];
+    const points = [15, 15, 15, 15, 20, 20];
+    return List.generate(order.length, (i) {
+      final lesson = lessons[order[i]]!;
+      return DailyLessonQuestion(
+        category: order[i][0].toUpperCase() + order[i].substring(1),
+        prompt: lesson.prompt,
+        options: lesson.choices,
+        correctIndex: lesson.correct,
+        points: points[i],
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final lessons = widget.day == 1 ? _lessons : widget.day == 2 ? _dayTwoLessons : widget.day == 3 ? _dayThreeLessons : widget.day == 4 ? _dayFourLessons : widget.day == 5 ? _dayFiveLessons : _additionalDays[widget.day];
@@ -184,4 +208,20 @@ class _Lesson {
   final List<String> choices;
   final int correct;
   final String note;
+}
+
+/// Public read-only question data shared with the daily test screen.
+class DailyLessonQuestion {
+  const DailyLessonQuestion({
+    required this.category,
+    required this.prompt,
+    required this.options,
+    required this.correctIndex,
+    required this.points,
+  });
+  final String category;
+  final String prompt;
+  final List<String> options;
+  final int correctIndex;
+  final int points;
 }
