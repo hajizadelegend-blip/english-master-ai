@@ -39,7 +39,7 @@ class _ConversationPracticeScreenState extends State<ConversationPracticeScreen>
     final answer = _controller.text.trim();
     if (answer.isEmpty || _feedback != null) return;
     final normalized = answer.toLowerCase();
-    final accepted = _turns[_step].keywords.any((keyword) => RegExp('\\\\b${RegExp.escape(keyword)}\\\\b').hasMatch(normalized));
+    final accepted = _turns[_step].keywords.any((keyword) => RegExp('\\b${RegExp.escape(keyword)}\\b').hasMatch(normalized));
     setState(() {
       _history.add('You: $answer');
       _feedback = accepted
