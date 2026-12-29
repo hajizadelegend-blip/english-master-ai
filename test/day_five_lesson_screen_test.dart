@@ -24,12 +24,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Food and drinks'), findsOneWidget);
-    await tester.ensureVisible(find.text('Water'), alignment: 0.5);
+    await tester.ensureVisible(find.text('Water'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Water'));
     await tester.pump();
     await tester.scrollUntilVisible(find.text('Check answer and complete lesson'), 350);
-    await tester.ensureVisible(find.text('Check answer and complete lesson'), alignment: 0.5);
+    await tester.ensureVisible(find.text('Check answer and complete lesson'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer and complete lesson'));
     await tester.pumpAndSettle();
