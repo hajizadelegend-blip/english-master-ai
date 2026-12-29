@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'placement_assessment_screen.dart';
+
 /// First learning choice shown after a successful sign-in.
 ///
 /// The callbacks are intentionally injected so this screen can be connected
@@ -10,10 +12,26 @@ class LearningStartScreen extends StatelessWidget {
     super.key,
     this.onStartFromZero,
     this.onTakePlacementTest,
+    this.onPlacementCompleted,
   });
 
   final VoidCallback? onStartFromZero;
   final VoidCallback? onTakePlacementTest;
+  final ValueChanged<PlacementResult>? onPlacementCompleted;
+
+  void _openPlacementTest(BuildContext context) {
+    if (onTakePlacementTest != null) {
+      onTakePlacementTest!();
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PlacementAssessmentScreen(
+          onCompleted: onPlacementCompleted,
+        ),
+      ),
+    );
+  }
 
   static const _blue = Color(0xFF3478E5);
   static const _navy = Color(0xFF142B52);
@@ -93,7 +111,7 @@ class LearningStartScreen extends StatelessWidget {
                         'Answer a short set of questions to estimate your current level.',
                     tag: 'Find your starting level',
                     primary: false,
-                    onTap: onTakePlacementTest,
+                    onTap: () => _openPlacementTest(context),
                   ),
                   const SizedBox(height: 20),
                   const Row(
