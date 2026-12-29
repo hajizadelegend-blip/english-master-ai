@@ -29,15 +29,15 @@ export function rewardForNewActivity(current: unknown, dateKey: string): Gamific
     lastStudyDate: dateKey,
   };
 }
-export function rewardForDailyPass(current: unknown): { state: Record<string, unknown>; walletGemBonus: number; newlyPassed: boolean } {
+export function rewardForDailyPass(current: unknown, day: number): { state: Record<string, unknown>; walletGemBonus: number; newlyPassed: boolean } {
   const data = current && typeof current === "object" && !Array.isArray(current) ? current as Record<string, unknown> : {};
   const passedDays = Array.isArray(data.passedDays) ? data.passedDays.filter((day): day is number => Number.isInteger(day) && day >= 1 && day <= 28) : [];
   if (data.passedDays && !Array.isArray(data.passedDays)) {
     return { state: data, walletGemBonus: 0, newlyPassed: false };
   }
-  if (passedDays.length >= 28) return { state: data, walletGemBonus: 0, newlyPassed: false };
+  if (passedDays.includes(day)) return { state: data, walletGemBonus: 0, newlyPassed: false };
   return {
-    state: { ...data, xp: safe(data.xp) + 50, passedDays: [...new Set([...passedDays])].sort((a, b) => a - b) },
+    state: { ...data, xp: safe(data.xp) + 50, passedDays: [...new Set([...passedDays, day])].sort((a, b) => a - b) },
     walletGemBonus: 5,
     newlyPassed: true,
   };
