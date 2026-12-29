@@ -1,0 +1,38 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:english_master_ai/screens/daily_test_screen.dart';
+import 'package:english_master_ai/services/learning_progress_store.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('daily test stays locked until all six activities are complete', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: DailyTestScreen(userKey: 'learner-1', day: 1),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Complete all six daily lessons before taking this test.'), findsOneWidget);
+    expect(find.text('Submit daily test'), findsNothing);
+  });
+
+  testWidgets('daily test opens after all six activities are completed', (tester) async {
+    final store = await LearningProgressStore.open(userKey: 'learner-1');
+    for (final activity in LearningProgressStore.dailyActivities) {
+      await store.markActivityComplete(1, activity);
+    }
+
+    await tester.pumpWidget(const MaterialApp(
+      home: DailyTestScreen(userKey: 'learner-1', day: 1),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Day 1 test'), findsOneWidget);
+    expect(find.text('Submit daily test'), findsOneWidget);
+    expect(find.textContaining('You need 70/100'), findsOneWidget);
+  });
+}
