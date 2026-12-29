@@ -54,6 +54,32 @@ class _RouterAuthService implements AuthService {
   Future<void> signOut() async {
     _user = null;
   }
+  testWidgets('sign out clears the session and returns to auth screen',
+      (tester) async {
+    final service = _RouterAuthService();
+    await tester.pumpWidget(MaterialApp(
+      home: AppSessionRouter(authService: service),
+    ));
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Mina');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Karimi');
+    await tester.enterText(find.byType(TextFormField).at(2), 'mina@example.com');
+    await tester.enterText(find.byType(TextFormField).at(3), 'secure-pass-123');
+    await tester.ensureVisible(find.text('ساخت حساب').last);
+    await tester.tap(find.text('ساخت حساب').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Start from zero'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Setting'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+
+    expect(service.currentUser, isNull);
+    expect(find.byType(AuthScreen), findsOneWidget);
+  });
+
 }
 
 void main() {
