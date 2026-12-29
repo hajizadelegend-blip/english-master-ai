@@ -246,7 +246,10 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
     if (_error != null) return Scaffold(appBar: AppBar(title: const Text('Daily test')), body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center))));
     return Scaffold(
       appBar: AppBar(title: Text('Day ${widget.day} test')),
-      body: ListView(padding: const EdgeInsets.all(18), children: [
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 820),
+          child: ListView(padding: const EdgeInsets.all(20), children: [
         Text(_remediationMode
             ? 'Review and retry: focus on ${_missedSkills.join(', ')}. The answer choices have been rearranged; review those lessons, then answer all six questions again. You need 70/100 to unlock the next day.'
             : 'Answer all six questions. You need 70/100 to unlock the next day.', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
@@ -255,8 +258,17 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
         const SizedBox(height: 18),
         for (var i = 0; i < _questions.length; i++) _questionCard(i),
         const SizedBox(height: 16),
-        FilledButton(onPressed: _answers.length == _questions.length && !_submitting ? _submit : null, child: Text(_submitting ? 'Saving…' : 'Submit daily test')),
-      ]),
+        SizedBox(
+          height: 52,
+          child: FilledButton.icon(
+            onPressed: _answers.length == _questions.length && !_submitting ? _submit : null,
+            icon: const Icon(Icons.fact_check_outlined),
+            label: Text(_submitting ? 'Saving…' : 'Submit daily test'),
+          ),
+        ),
+          ]),
+        ),
+      ),
     );
   }
 
