@@ -54,7 +54,7 @@ Every privileged API must enforce authorization server-side:
 ## Client integration checklist
 
 1. Add provider SDK configuration and platform-specific credentials through secure environment/project configuration.
-2. Implement email/password and Google sign-in against the provider, expose the provider's current user snapshot, and map its auth-state stream to `AuthService.authStateChanges`.
+2. Implement email/password and Google sign-in against the provider, expose the provider's current user snapshot, map its auth-state stream to `AuthService.authStateChanges`, and implement `sendPasswordResetEmail` using the provider's reset flow.
 3. Obtain a provider ID token and send it to a trusted backend for verification.
 4. Load profile and role from the backend, not local preferences.
 5. Restore the provider's current session at startup and listen to `authStateChanges` so sign-in/sign-out events update routing; route authenticated users to the learning-start screen and signed-out users to the auth screen.
