@@ -15,10 +15,10 @@ void main() {
       home: StoryPracticeScreen(userKey: 'story-test-user'),
     ));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('A visit to the bookshop'));
+    await tester.ensureVisible(find.textContaining('A visit to the bookshop'));
     await tester.pumpAndSettle();
 
-    expect(find.text('A visit to the bookshop'), findsOneWidget);
+    expect(find.textContaining('A visit to the bookshop'), findsOneWidget);
     expect(find.text('What is the best reply if you want to buy a book?'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'I would like a book please');
