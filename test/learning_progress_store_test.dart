@@ -113,4 +113,18 @@ void main() {
     expect(store.recentMistakes.first.correctAnswer, 'She is happy.');
     expect(store.recentMistakes.first.activityId, 'grammar');
   });
+  test('LearningMistake round-trips through JSON and rejects invalid records', () {
+    final mistake = LearningMistake(
+      skill: 'grammar',
+      day: 3,
+      activityId: 'grammar',
+      prompt: 'Choose the correct verb.',
+      selectedAnswer: 'She go',
+      correctAnswer: 'She goes',
+      recordedAt: '2026-12-29T10:00:00.000Z',
+    );
+    expect(LearningMistake.fromJson(mistake.toJson())?.toJson(), mistake.toJson());
+    expect(LearningMistake.fromJson({'skill': 'grammar', 'day': 99}), isNull);
+  });
+
 }
