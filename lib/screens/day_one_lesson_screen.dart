@@ -81,7 +81,7 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
       await store.markActivityComplete(1, widget.activityId);
       if (!mounted) return;
       widget.onCompleted?.call();
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${lesson.title} completed and saved.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${lesson.title} completed. ${lesson.note}')));
       Navigator.of(context).pop(true);
     } catch (_) {
       if (!mounted) return;
