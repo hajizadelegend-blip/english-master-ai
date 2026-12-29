@@ -1,0 +1,21 @@
+{
+  "name": "English Master AI",
+  "short_name": "English Master",
+  "description": "Learn English step by step with English Master AI.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F5F8FF",
+  "theme_color": "#1565C0",
+  "lang": "en",
+  "categories": ["education", "learning"],
+  "icons": [
+    {
+      "src": "icons/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
