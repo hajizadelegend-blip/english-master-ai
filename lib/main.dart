@@ -134,7 +134,7 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
   }
 
   void _openDashboard(AuthenticatedUser user) {
-    Navigator.of(context).pushReplacement(
+    Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => MainDashboard(
           userKey: user.storageKey,
