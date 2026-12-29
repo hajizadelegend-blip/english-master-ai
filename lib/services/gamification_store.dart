@@ -11,6 +11,8 @@ class GamificationProfile {
     required this.level,
     required this.completedActivities,
     required this.lastStudyDate,
+    required this.hearts,
+    required this.gems,
   });
 
   final int xp;
@@ -18,6 +20,8 @@ class GamificationProfile {
   final int level;
   final int completedActivities;
   final String? lastStudyDate;
+  final int hearts;
+  final int gems;
 
   int get xpIntoLevel => xp % 100;
   int get xpToNextLevel => 100 - xpIntoLevel;
@@ -68,6 +72,8 @@ class GamificationStore {
       level: xp ~/ 100 + 1,
       completedActivities: ids.length,
       lastStudyDate: data['lastStudyDate'] is String ? data['lastStudyDate'] as String : null,
+      hearts: data['hearts'] is int ? (data['hearts'] as int).clamp(0, 5) : 5,
+      gems: data['gems'] is int && data['gems'] >= 0 ? data['gems'] as int : 0,
     );
   }
 
@@ -105,8 +111,38 @@ class GamificationStore {
     if (!passed.add(day)) return false;
     data['passedDays'] = passed.toList()..sort();
     data['xp'] = (data['xp'] is int ? data['xp'] as int : 0) + 50;
+    data['gems'] = (data['gems'] is int ? data['gems'] as int : 0) + 5;
     await _write(data);
     return true;
+  }
+
+
+  /// Spend one heart after an unsuccessful exercise. Returns false at zero.
+  Future<bool> spendHeart() async {
+    final data = _read();
+    final hearts = data['hearts'] is int ? (data['hearts'] as int).clamp(0, 5) : 5;
+    if (hearts == 0) return false;
+    data['hearts'] = hearts - 1;
+    await _write(data);
+    return true;
+  }
+
+  /// Restore hearts, never exceeding the five-heart maximum.
+  Future<void> restoreHearts({int amount = 1}) async {
+    if (amount < 1) throw RangeError.range(amount, 1, 5, 'amount');
+    final data = _read();
+    final hearts = data['hearts'] is int ? (data['hearts'] as int).clamp(0, 5) : 5;
+    data['hearts'] = (hearts + amount).clamp(0, 5);
+    await _write(data);
+  }
+
+  /// Add earned gems to the learner's local reward balance.
+  Future<void> awardGems(int amount) async {
+    if (amount < 1) throw RangeError.range(amount, 1, 100000, 'amount');
+    final data = _read();
+    final gems = data['gems'] is int && data['gems'] >= 0 ? data['gems'] as int : 0;
+    data['gems'] = gems + amount;
+    await _write(data);
   }
 
   String _dateKey(DateTime value) {
