@@ -47,8 +47,8 @@ void main() {
     expect(store.mistakesFor(LearningSkill.reading), 0);
   });
 
-  test('rejects an empty user key', () {
-    expect(
+  test('rejects an empty user key', () async {
+    await expectLater(
       LearningProgressStore.open(userKey: ' '),
       throwsArgumentError,
     );
