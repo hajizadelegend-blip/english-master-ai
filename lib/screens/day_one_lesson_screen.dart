@@ -188,7 +188,8 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
           child: Center(
             child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
-            child: ListView(
+            child: SizedBox.expand(
+              child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
                 children: [
                 Row(
@@ -298,6 +299,7 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                 ),
                   ],
                 ),
+              ),
             ),
           ),
         ),
