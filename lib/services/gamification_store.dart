@@ -1,0 +1,119 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Device-local gamification profile. Rewards are for motivation only and are
+/// not authoritative for leaderboards, prizes, subscriptions or account security.
+class GamificationProfile {
+  const GamificationProfile({
+    required this.xp,
+    required this.streakDays,
+    required this.level,
+    required this.completedActivities,
+    required this.lastStudyDate,
+  });
+
+  final int xp;
+  final int streakDays;
+  final int level;
+  final int completedActivities;
+  final String? lastStudyDate;
+
+  int get xpIntoLevel => xp % 100;
+  int get xpToNextLevel => 100 - xpIntoLevel;
+}
+
+class GamificationStore {
+  GamificationStore._(this._preferences, this._userKey);
+
+  final SharedPreferences _preferences;
+  final String _userKey;
+  String get _key => 'english_master_game_v1_$_userKey';
+
+  static Future<GamificationStore> open({required String userKey}) async {
+    if (userKey.trim().isEmpty) {
+      throw ArgumentError.value(userKey, 'userKey', 'Must not be empty.');
+    }
+    return GamificationStore._(
+      await SharedPreferences.getInstance(),
+      userKey.trim(),
+    );
+  }
+
+  Map<String, dynamic> _read() {
+    final raw = _preferences.getString(_key);
+    if (raw == null) return <String, dynamic>{};
+    try {
+      final value = jsonDecode(raw);
+      return value is Map<String, dynamic> ? value : <String, dynamic>{};
+    } on FormatException {
+      return <String, dynamic>{};
+    }
+  }
+
+  Future<void> _write(Map<String, dynamic> data) async {
+    if (!await _preferences.setString(_key, jsonEncode(data))) {
+      throw StateError('Could not save game progress.');
+    }
+  }
+
+  GamificationProfile get profile {
+    final data = _read();
+    final xp = data['xp'] is int && data['xp'] >= 0 ? data['xp'] as int : 0;
+    final ids = (data['activities'] as List?)?.whereType<String>().toSet() ?? <String>{};
+    final streak = data['streak'] is int && data['streak'] >= 0 ? data['streak'] as int : 0;
+    return GamificationProfile(
+      xp: xp,
+      streakDays: streak,
+      level: xp ~/ 100 + 1,
+      completedActivities: ids.length,
+      lastStudyDate: data['lastStudyDate'] is String ? data['lastStudyDate'] as String : null,
+    );
+  }
+
+  /// Awards 10 XP once per unique day/activity pair.
+  Future<bool> awardActivity({required int day, required String activityId, DateTime? now}) async {
+    if (day < 1 || day > 28) throw RangeError.range(day, 1, 28, 'day');
+    if (!const {'vocabulary', 'grammar', 'listening', 'writing', 'reading', 'speaking'}.contains(activityId)) {
+      throw ArgumentError.value(activityId, 'activityId', 'Unknown activity.');
+    }
+    final data = _read();
+    final activities = (data['activities'] as List?)?.whereType<String>().toSet() ?? <String>{};
+    final id = '$day:$activityId';
+    if (!activities.add(id)) return false;
+
+    final today = _dateKey(now ?? DateTime.now());
+    final last = data['lastStudyDate'] as String?;
+    final yesterday = _dateKey((now ?? DateTime.now()).subtract(const Duration(days: 1)));
+    var streak = data['streak'] is int ? data['streak'] as int : 0;
+    if (last != today) {
+      streak = last == yesterday ? streak + 1 : 1;
+    }
+    data['activities'] = activities.toList()..sort();
+    data['xp'] = (data['xp'] is int ? data['xp'] as int : 0) + 10;
+    data['streak'] = streak;
+    data['lastStudyDate'] = today;
+    await _write(data);
+    return true;
+  }
+
+  /// Awards a one-time 50 XP bonus for passing each day's test.
+  Future<bool> awardDailyPass({required int day}) async {
+    if (day < 1 || day > 28) throw RangeError.range(day, 1, 28, 'day');
+    final data = _read();
+    final passed = (data['passedDays'] as List?)?.whereType<int>().toSet() ?? <int>{};
+    if (!passed.add(day)) return false;
+    data['passedDays'] = passed.toList()..sort();
+    data['xp'] = (data['xp'] is int ? data['xp'] as int : 0) + 50;
+    await _write(data);
+    return true;
+  }
+
+  String _dateKey(DateTime value) {
+    final local = value.toLocal();
+    final y = local.year.toString().padLeft(4, '0');
+    final m = local.month.toString().padLeft(2, '0');
+    final d = local.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+}
