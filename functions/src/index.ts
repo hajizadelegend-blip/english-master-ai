@@ -5,7 +5,7 @@ import { getAssessmentQuestions, gradeDailyAssessment, getFinalExamQuestions, gr
 import { normalizeCompletedActivities, parseActivityId, parseDay } from "./validation";
 import { parseConversationSubmission } from "./conversation";
 import { buyHeart, canSpendHeart, normalizeWallet } from "./wallet";
-import { rewardForNewActivity, claimDailyQuest } from "./gamification";
+import { rewardForNewActivity, rewardForDailyPass, claimDailyQuest } from "./gamification";
 import { parseLegacyProgressImport } from "./legacy_migration";
 import { gradeStorySubmission } from "./story_rewards";
 
@@ -141,6 +141,10 @@ export const submitDailyTest = onCall(async (request) => {
   const grade = gradeDailyAssessment(day, payload?.answers);
   const currentRef = db.doc(dayPath(uid, day));
   const previousRef = day > 1 ? db.doc(dayPath(uid, day - 1)) : null;
+  const gameRef = db.doc(`users/${uid}/gamification/main`);
+  const walletRef = db.doc(walletPath(uid));
+  let rewardGranted = false;
+  let gems = 0;
 
   await db.runTransaction(async (transaction) => {
     if (previousRef) {
@@ -154,14 +158,32 @@ export const submitDailyTest = onCall(async (request) => {
     if (completed.length !== 6) {
       throw new HttpsError("failed-precondition", "Complete all six daily activities before taking the test.");
     }
+    let gameSnapshot;
+    let walletSnapshot;
+    if (grade.passed) {
+      gameSnapshot = await transaction.get(gameRef);
+      walletSnapshot = await transaction.get(walletRef);
+    }
     transaction.set(currentRef, {
       testScore: grade.score,
       passed: grade.passed,
       testedAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
+    if (grade.passed && gameSnapshot && walletSnapshot) {
+      const reward = rewardForDailyPass(gameSnapshot.data(), day);
+      if (reward.newlyPassed) {
+        const wallet = normalizeWallet(walletSnapshot.data());
+        gems = wallet.gems + reward.walletGemBonus;
+        transaction.set(gameRef, { ...reward.state, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+        transaction.set(walletRef, { ...wallet, gems, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+        rewardGranted = true;
+      } else {
+        gems = normalizeWallet(walletSnapshot.data()).gems;
+      }
+    }
   });
-  return { day, score: grade.score, passed: grade.passed };
+  return { day, score: grade.score, passed: grade.passed, rewardGranted, gems: grade.passed ? gems : null };
 });
 
 
