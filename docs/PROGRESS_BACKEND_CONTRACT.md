@@ -165,3 +165,6 @@ In cloud mode, every newly recorded activity increments XP by 10 and the server'
 A passing daily test now grants 50 XP and five gems exactly once per day number, in the same Firestore transaction that stores the server-graded result. Retakes cannot repeatedly claim the reward. The Flutter daily-test screen no longer awards a second device-local bonus in cloud mode and reports whether the first-pass reward was granted. Local/offline mode keeps its existing local behavior.
 
 The streak and daily activity counters use UTC dates on the server; this can differ from the learner's local calendar near midnight. Streaks are computed from cloud-recorded lesson activity, not from app-open events. Deploy and test the Functions before enabling cloud mode for production.
+
+
+The one-time legacy import also carries the device streak count (bounded to 3,650 days) and its last-study date. The server validates the date shape and calendar validity, requires a date when a nonzero streak is supplied, and stores these fields in the cloud gamification record. Imported streaks remain unverified device claims and are not treated as independently verified activity history.
