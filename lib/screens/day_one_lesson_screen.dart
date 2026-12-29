@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:speech_to_text/speech_recognition_result.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../services/learning_progress_store.dart';
 import '../services/gamification_store.dart';
@@ -33,6 +35,9 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
   int? _answer;
   bool _saving = false;
   String? _error;
+  final stt.SpeechToText _speech = stt.SpeechToText();
+  bool _isListening = false;
+  String _spokenWords = '';
 
   static const _lessons = <String, _Lesson>{
     'vocabulary': _Lesson('Everyday greetings', 'Learn five useful greetings.', 'Hello = سلام • Goodbye = خداحافظ • Please = لطفاً • Thank you = تشکر • Sorry = ببخشید', 'Which phrase means «تشکر»?', ['Please', 'Thank you', 'Goodbye'], 1, '“Thank you” is used to show gratitude.'),
@@ -249,6 +254,54 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
+                if (widget.activityId == 'speaking') ...[
+                  const Text(
+                    'Speaking practice',
+                    style: TextStyle(color: Color(0xFF102B4E), fontSize: 21, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Read the example, then tap the microphone and say it in English. You do not need to type.',
+                    style: TextStyle(color: Color(0xFF26364A), height: 1.5),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF5FC),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      lesson.explanation,
+                      style: const TextStyle(fontSize: 17, height: 1.6, color: Color(0xFF102B4E), fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: FilledButton.icon(
+                      onPressed: _saving ? null : (_isListening ? _stopSpeaking : _startSpeaking),
+                      icon: Icon(_isListening ? Icons.stop_circle_outlined : Icons.mic),
+                      label: Text(_isListening ? 'Stop speaking' : 'Start speaking'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _isListening ? Colors.red.shade700 : const Color(0xFF153A6B),
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    _isListening ? 'Listening… Speak clearly in English.' : 'Tap the microphone when you are ready.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: _isListening ? Colors.red.shade700 : Colors.grey.shade700),
+                  ),
+                  if (_spokenWords.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    const Text('What we heard:', style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF153A6B))),
+                    const SizedBox(height: 6),
+                    Text(_spokenWords, style: const TextStyle(fontSize: 16, height: 1.5)),
+                  ],
+                ] else ...[
                 const Text(
                   'Quick check',
                   style: TextStyle(color: Color(0xFF102B4E), fontSize: 21, fontWeight: FontWeight.w800),
@@ -277,6 +330,7 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                       onChanged: _saving ? null : (value) => setState(() => _answer = value),
                     ),
                   ),
+                ],
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
@@ -299,9 +353,9 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
             height: 52,
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: _answer == null || _saving ? null : () => _finish(lesson),
+              onPressed: _saving || (widget.activityId == 'speaking' ? _spokenWords.trim().isEmpty : _answer == null) ? null : () => _finish(lesson),
               icon: Icon(_saving ? Icons.hourglass_top : Icons.check_circle_outline),
-              label: Text(_saving ? 'Saving…' : 'Check answer and complete lesson'),
+              label: Text(_saving ? 'Saving…' : widget.activityId == 'speaking' ? 'Complete speaking practice' : 'Check answer and complete lesson'),
             ),
           ),
         ),
@@ -309,9 +363,50 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     );
   }
 
+  Future<void> _startSpeaking() async {
+    setState(() { _error = null; _spokenWords = ''; });
+    try {
+      final available = await _speech.initialize(
+        onStatus: (status) {
+          if (mounted) setState(() => _isListening = status == 'listening');
+        },
+        onError: (error) {
+          if (mounted) setState(() { _isListening = false; _error = 'Speech recognition error: ${error.errorMsg}'; });
+        },
+      );
+      if (!mounted) return;
+      if (!available) {
+        setState(() => _error = 'Speech recognition is unavailable. Allow microphone access and try Chrome or another supported browser.');
+        return;
+      }
+      setState(() => _isListening = true);
+      await _speech.listen(
+        onResult: (SpeechRecognitionResult result) {
+          if (mounted) setState(() => _spokenWords = result.recognizedWords);
+        },
+        localeId: 'en_US',
+        listenFor: const Duration(seconds: 45),
+        pauseFor: const Duration(seconds: 4),
+      );
+    } catch (_) {
+      if (mounted) setState(() { _isListening = false; _error = 'Could not start the microphone. Check browser microphone permission.'; });
+    }
+  }
+
+  Future<void> _stopSpeaking() async {
+    await _speech.stop();
+    if (mounted) setState(() => _isListening = false);
+  }
+
+  @override
+  void dispose() {
+    _speech.stop();
+    super.dispose();
+  }
+
   Future<void> _finish(_Lesson lesson) async {
-    if (_answer != lesson.correct) {
-      setState(() => _error = 'Not quite. Review the lesson and try again.');
+    if (widget.activityId == 'speaking' ? _spokenWords.trim().isEmpty : _answer != lesson.correct) {
+      setState(() => _error = widget.activityId == 'speaking' ? 'Please speak first, then complete the practice.' : 'Not quite. Review the lesson and try again.');
       return;
     }
     setState(() { _saving = true; _error = null; });
@@ -329,7 +424,7 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
       }
       if (!mounted) return;
       widget.onCompleted?.call();
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${lesson.title} completed. ${lesson.note}')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.activityId == 'speaking' ? '${lesson.title} completed. Your spoken response was recognized.' : '${lesson.title} completed. ${lesson.note}')));
       Navigator.of(context).pop(true);
     } catch (_) {
       if (!mounted) return;
