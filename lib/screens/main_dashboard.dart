@@ -71,13 +71,13 @@ class _MainDashboardState extends State<MainDashboard> {
       _showInfo(label, 'Sign in with an account to save lesson progress on this device.');
       return;
     }
-    if (_currentDay != 1) {
+    if (_currentDay > 2) {
       _showInfo(label, 'The next lesson pack is being prepared. Your completed days remain saved.');
       return;
     }
     final completed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => DayOneLessonScreen(userKey: key, activityId: id),
+        builder: (_) => DayOneLessonScreen(userKey: key, activityId: id, day: _currentDay),
       ),
     );
     if (completed == true) await _loadProgress();
