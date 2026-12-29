@@ -35,6 +35,27 @@ All writes to attempt counters and lock state must be atomic and rate-limited. A
 - Owner-assisted unlock requires an independent identity-verification workflow and a recorded audit event.
 - The Owner alert must not contain passwords, tokens, or other secrets.
 
+## Login throttling endpoint contract
+
+The client-side `PasswordAttemptState` is a display/domain helper only. Production enforcement must run on a trusted server and use an atomic transaction keyed by the provider UID (never by a client-selected email or local device state).
+
+A backend authentication gateway should:
+
+1. Check the active lock before attempting password authentication and return a generic temporary-unavailable response without extending the existing lock.
+2. Increment the consecutive-failure counter atomically only after a confirmed credential failure. Do not count network errors, provider outages, cancellation, or rate-limit responses as wrong passwords.
+3. On the 15th consecutive failure, set `lockedUntil` using a server-controlled duration and create one idempotent Owner security-alert event for that lock episode.
+4. Return only safe presentation data (for example, `locked`, `remainingAttempts`, and `retryAfterSeconds`). Never return the counter's internal audit history or reveal whether a supplied email belongs to an account.
+5. Reset the counter only after successful provider authentication and verified identity. Enforce IP/device throttling in addition to per-account limits.
+6. Record alert delivery attempts separately and retry delivery without creating duplicate security events.
+
+Suggested response semantics:
+- `allowed`: authentication may proceed.
+- `locked`: deny authentication until the server-side lock expires.
+- `remainingAttempts`: number of failed attempts before the next lock, clamped to 0–15.
+- `retryAfterSeconds`: non-negative server-computed duration; omit or set to 0 when not locked.
+
+Do not implement this as a client-only counter, because reinstalling or modifying the app would bypass it.
+
 ## Authorization
 
 Every privileged API must enforce authorization server-side:
