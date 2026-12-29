@@ -32,6 +32,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Day 1 test'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Submit daily test'), 400);
     expect(find.text('Submit daily test'), findsOneWidget);
     expect(find.textContaining('You need 70/100'), findsOneWidget);
   });
