@@ -263,6 +263,8 @@ class _MainDashboardState extends State<MainDashboard> {
       _progressCard(),
       const SizedBox(height: 12),
       _gameCard(surface, foreground, muted),
+      const SizedBox(height: 14),
+      _dailyQuestCard(surface, foreground, muted),
       const SizedBox(height: 24),
       _sectionTitle('Improve your skills', 'Practice one skill at a time', foreground, muted),
       const SizedBox(height: 13),
@@ -397,6 +399,24 @@ class _MainDashboardState extends State<MainDashboard> {
     );
   }
 
+  Widget _dailyQuestCard(Color surface, Color foreground, Color muted) {
+    const goal = 3;
+    final completed = (_gameProfile?.dailyActivities ?? 0).clamp(0, goal);
+    final progress = completed / goal;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: _blue.withValues(alpha: .18))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [const Icon(Icons.flag_rounded, color: _blue), const SizedBox(width: 8), Expanded(child: Text('Daily quest', style: TextStyle(color: foreground, fontWeight: FontWeight.w800))), Text('$completed/$goal lessons', style: const TextStyle(color: _blue, fontWeight: FontWeight.w800, fontSize: 12))]),
+        const SizedBox(height: 8),
+        Text('Complete 3 learning activities today', style: TextStyle(color: muted, fontSize: 12)),
+        const SizedBox(height: 10),
+        ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 8, backgroundColor: _blue.withValues(alpha: .12), valueColor: const AlwaysStoppedAnimation<Color>(_blue))),
+        const SizedBox(height: 8),
+        Text(completed == goal ? 'Quest completed! Great work, champion.' : 'Finish ${goal - completed} more ${goal - completed == 1 ? 'lesson' : 'lessons'} to complete your quest.', style: TextStyle(color: muted, fontSize: 11)),
+      ]),
+    );
+  }
   Widget _progressCard() => Container(
     padding: const EdgeInsets.all(19),
     decoration: BoxDecoration(
