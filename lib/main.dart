@@ -15,6 +15,11 @@ import 'services/auth_service.dart';
 import 'services/firebase_auth_service.dart';
 import 'services/firebase_callable_progress_repository.dart';
 
+const bool _enableCloudLearningProgress = bool.fromEnvironment(
+  'ENABLE_CLOUD_LEARNING_PROGRESS',
+  defaultValue: false,
+);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
@@ -239,9 +244,10 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
       return MainDashboard(
         userKey: user.storageKey,
         onSignOut: _signOut,
-        useCloudAssessment: true,
-        progressRepositoryFactory: (_) =>
-            FirebaseCallableProgressRepository.open(),
+        useCloudAssessment: _enableCloudLearningProgress,
+        progressRepositoryFactory: _enableCloudLearningProgress
+            ? (_) => FirebaseCallableProgressRepository.open()
+            : null,
       );
     }
 
