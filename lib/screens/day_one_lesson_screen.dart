@@ -11,12 +11,14 @@ class DayOneLessonScreen extends StatefulWidget {
     required this.activityId,
     this.day = 1,
     this.onCompleted,
+    this.progressRepository,
   });
 
   final String userKey;
   final String activityId;
   final int day;
   final VoidCallback? onCompleted;
+  final LearningProgressRepository? progressRepository;
 
   /// Returns the six skill checks for a day, derived from its lesson content.
   static List<DailyLessonQuestion> dailyQuestionsForDay(int day) =>
@@ -214,8 +216,9 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     }
     setState(() { _saving = true; _error = null; });
     try {
-      final store = await LearningProgressStore.open(userKey: widget.userKey);
-      await store.markActivityComplete(widget.day, widget.activityId);
+      final repository = widget.progressRepository ??
+          await LearningProgressStore.open(userKey: widget.userKey);
+      await repository.markActivityComplete(widget.day, widget.activityId);
       if (!mounted) return;
       widget.onCompleted?.call();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${lesson.title} completed. ${lesson.note}')));
