@@ -45,7 +45,7 @@ class LearningStartScreen extends StatelessWidget {
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
+              constraints: const BoxConstraints(maxWidth: 820),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -94,24 +94,44 @@ class LearningStartScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 28),
-                  _ChoiceCard(
-                    icon: Icons.rocket_launch_rounded,
-                    title: 'Start from zero',
-                    description:
-                        'Build your English step by step with the 28-day learning plan.',
-                    tag: 'Best for complete beginners',
-                    primary: true,
-                    onTap: onStartFromZero,
-                  ),
-                  const SizedBox(height: 14),
-                  _ChoiceCard(
-                    icon: Icons.assignment_turned_in_rounded,
-                    title: 'Take a placement test',
-                    description:
-                        'Answer a short set of questions to estimate your current level.',
-                    tag: 'Find your starting level',
-                    primary: false,
-                    onTap: () => _openPlacementTest(context),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final startCard = _ChoiceCard(
+                        icon: Icons.rocket_launch_rounded,
+                        title: 'Start from zero',
+                        description:
+                            'Build your English step by step with the 28-day learning plan.',
+                        tag: 'Best for complete beginners',
+                        primary: true,
+                        onTap: onStartFromZero,
+                      );
+                      final placementCard = _ChoiceCard(
+                        icon: Icons.assignment_turned_in_rounded,
+                        title: 'Take a placement test',
+                        description:
+                            'Answer a short set of questions to estimate your current level.',
+                        tag: 'Find your starting level',
+                        primary: false,
+                        onTap: () => _openPlacementTest(context),
+                      );
+                      if (constraints.maxWidth >= 620) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: startCard),
+                            const SizedBox(width: 16),
+                            Expanded(child: placementCard),
+                          ],
+                        );
+                      }
+                      return Column(
+                        children: [
+                          startCard,
+                          const SizedBox(height: 14),
+                          placementCard,
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 20),
                   const Row(
