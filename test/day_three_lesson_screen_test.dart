@@ -28,6 +28,7 @@ void main() {
     final correctChoice = find.byKey(const ValueKey('lesson-choice-2'));
     await tester.scrollUntilVisible(correctChoice, 250);
     await tester.ensureVisible(correctChoice);
+    await tester.pumpAndSettle();
     await tester.tap(correctChoice);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Check answer and complete lesson'), 350);
