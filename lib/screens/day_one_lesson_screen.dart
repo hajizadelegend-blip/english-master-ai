@@ -322,8 +322,14 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
       final repository = widget.progressRepository ??
           await LearningProgressStore.open(userKey: widget.userKey);
       await repository.markActivityComplete(widget.day, widget.activityId);
-      final game = await GamificationStore.open(userKey: widget.userKey);
-      await game.awardActivity(day: widget.day, activityId: widget.activityId);
+      // Progress completion is authoritative; an optional XP-storage issue
+      // must not make a successfully saved lesson look incomplete.
+      try {
+        final game = await GamificationStore.open(userKey: widget.userKey);
+        await game.awardActivity(day: widget.day, activityId: widget.activityId);
+      } catch (_) {
+        // Keep the completed lesson even if the local gamification store fails.
+      }
       if (!mounted) return;
       widget.onCompleted?.call();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${lesson.title} completed. ${lesson.note}')));
