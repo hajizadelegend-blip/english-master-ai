@@ -67,3 +67,22 @@ A Firebase callable-functions backend exists under `functions/src/index.ts`: `ge
 A Flutter `FirebaseCallableProgressRepository` adapter has now been added. It calls the authenticated `getMyProgress` and `markMyActivityComplete` functions, maps cloud activity records and final-exam status into the repository contract, and deliberately rejects the repository's score-saving methods because score calculation is owned by assessment callables. The dashboard passes its selected `LearningProgressRepository` into lesson screens, so activity completion uses the injected repository rather than opening local storage unconditionally. It exposes an explicit `useCloudAssessment` option (which requires an injected repository factory); when enabled, the daily-test and final-exam screens fetch public questions and submit question-ID/option-index answers to their respective callable functions, receiving authoritative score/pass results. Both screens use the shared `parsePublicAssessmentQuestions` validator to reject malformed server payloads, duplicate identifiers/categories, invalid option sets, incorrect point allocations, and incomplete question sets before rendering. The default app remains local mode because Firebase initialization and deployment are not configured.
 
 Still not implemented: trusted evidence that an activity was genuinely completed (the activity endpoint records a successful in-app check but does not independently verify learning), AI or rubric-based writing-quality scoring (the final exam awards writing points only for seven non-empty lines), production Firebase initialization and default cloud activation, cross-device synchronization, lockout/Owner alerts, and production backup/security controls. The local adapter is not a secure cloud store and must not be described as one. The callable functions are a scaffold and have not yet been deployed or emulator-integration-tested. The validation and assessment unit tests are configured in the Firebase workflow; their execution has not yet been confirmed for the latest commit. The cloud assessment path in `DailyTestScreen`, dashboard repository injection, and `LevelFinalExamScreen` are opt-in and are not enabled by the default app; default screens still use local progress and scoring. The cloud callable path has not yet been integration-tested against the Firebase Emulator. The latest Flutter CI run for the current branch is still in progress; earlier Flutter analysis failed because of a test-only unused import, which has been removed. Do not treat the new run as passing until GitHub reports its final conclusion.
+
+
+## Conversation history
+
+The callable backend now supports private scripted role-play history under
+`users/{uid}/conversations/{scenario}` for the `cafe`, `airport`, and
+`hotel` scenarios. `saveMyConversation` derives the owner from callable
+authentication, validates exactly three non-empty replies (maximum 300
+characters each), and transactionally updates the latest replies, completion
+count, and server timestamp. `getMyProgress` returns these per-scenario
+records. Direct client Firestore writes remain denied by the existing rules.
+
+The Flutter conversation screen exposes an optional completion callback. The
+dashboard wires it to `saveMyConversation` only when cloud assessment mode is
+explicitly enabled. The default application remains in local mode; therefore
+cross-device conversation sync is not active in the default build until the
+cloud assessment/progress mode is configured and the callable functions are
+deployed. The saved record currently contains the latest three replies and
+completion count, not a full multi-session transcript.
