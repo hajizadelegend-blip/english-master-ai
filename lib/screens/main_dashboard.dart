@@ -53,11 +53,11 @@ class _MainDashboardState extends State<MainDashboard> {
           child: SizedBox(height: 68, child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _navItem(Icons.home_rounded, 'Home', 0),
               _navItem(Icons.menu_book_rounded, 'Learning', 1),
-              const SizedBox(width: 52),
               _navItem(Icons.people_alt_rounded, 'Community', 3),
+              const SizedBox(width: 52),
               _navItem(Icons.settings_rounded, 'Setting', 2),
+              _navItem(Icons.home_rounded, 'Home', 0),
             ],
           )),
         ),
