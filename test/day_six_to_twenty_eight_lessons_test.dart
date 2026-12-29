@@ -23,7 +23,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('Clothes and colours'), findsOneWidget);
-    expect(find.textContaining('shirt ='), findsOneWidget);
+    expect(find.text('shirt'), findsOneWidget);
+    expect(find.text('پیراهن'), findsOneWidget);
   });
 
   test('days 6 through 28 generate six test questions from their lessons', () {
