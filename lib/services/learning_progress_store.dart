@@ -30,12 +30,29 @@ class LearningMistake {
     final data = Map<String, dynamic>.from(value);
     final skill = data['skill'];
     final day = data['day'];
-    if (skill is! String || day is! int || day < 1 || day > 28) return null;
-    if (data['prompt'] is! String || data['selectedAnswer'] is! String || data['correctAnswer'] is! String) return null;
+    const validSkills = LearningSkill.values.map((value) => value.name).toSet();
+    final activityId = data['activityId'] is String ? data['activityId'] as String : skill;
+    final prompt = data['prompt'];
+    final selectedAnswer = data['selectedAnswer'];
+    final correctAnswer = data['correctAnswer'];
+    final recordedAt = data['recordedAt'];
+    if (skill is! String || !validSkills.contains(skill) ||
+        day is! int || day < 1 || day > 28 ||
+        activityId != skill ||
+        prompt is! String || prompt.trim().isEmpty ||
+        selectedAnswer is! String || selectedAnswer.trim().isEmpty ||
+        correctAnswer is! String || correctAnswer.trim().isEmpty ||
+        recordedAt is! String || DateTime.tryParse(recordedAt) == null) {
+      return null;
+    }
     return LearningMistake(
-      skill: skill, day: day, activityId: data['activityId'] is String ? data['activityId'] as String : skill,
-      prompt: data['prompt'] as String, selectedAnswer: data['selectedAnswer'] as String,
-      correctAnswer: data['correctAnswer'] as String, recordedAt: data['recordedAt'] is String ? data['recordedAt'] as String : '',
+      skill: skill,
+      day: day,
+      activityId: activityId,
+      prompt: prompt,
+      selectedAnswer: selectedAnswer,
+      correctAnswer: correctAnswer,
+      recordedAt: recordedAt,
     );
   }
 }
