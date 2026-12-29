@@ -45,9 +45,18 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     'speaking': _Lesson('Talk about someone', 'Practise a short description aloud.', 'Say aloud: “This is my friend. His name is ___. He is kind.” Recording and pronunciation scoring are not connected yet.', 'Choose a clear introduction.', ['This my friend name.', 'This is my friend.', 'Friend is this my.'], 1, 'Practise the full sentence aloud three times.'),
   };
 
+  static const _dayThreeLessons = <String, _Lesson>{
+    'vocabulary': _Lesson('Rooms and places', 'Name common rooms and places.', 'kitchen = آشپزخانه • bedroom = اتاق خواب • bathroom = حمام • living room = اتاق نشیمن • garden = باغچه', 'Where do you usually sleep?', ['Kitchen', 'Bedroom', 'Garden'], 1, 'A bedroom is where you usually sleep.'),
+    'grammar': _Lesson('There is and there are', 'Describe one thing or more than one thing.', 'Use “There is” with one thing: There is a table. Use “There are” with more than one: There are two chairs.', 'Choose the correct sentence.', ['There are a sofa.', 'There is two rooms.', 'There are two rooms.'], 2, 'Use “There are” with plural nouns.'),
+    'listening': _Lesson('Find a place in a description', 'Read a short description and identify a room.', 'Text transcript (audio is not connected yet): “Our kitchen is next to the living room. There is a small table in the kitchen.”', 'Where is the small table?', ['In the kitchen', 'In the garden', 'In the bedroom'], 0, 'The transcript places the table in the kitchen.'),
+    'writing': _Lesson('Describe a room', 'Write a simple sentence about a room.', 'Pattern: “There is a bed in my bedroom.” Remember: use “a” before one singular countable noun.', 'Which sentence is correct?', ['There is a bed in my room.', 'There are a bed in my room.', 'There is bed my room.'], 0, '“There is a bed” describes one bed.'),
+    'reading': _Lesson('Read a home description', 'Find details in a short paragraph.', '“Nadia’s home has three rooms. There is a kitchen and two bedrooms. The garden is small.”', 'How many bedrooms are there?', ['One', 'Two', 'Three'], 1, 'The text says there are two bedrooms.'),
+    'speaking': _Lesson('Describe your home', 'Practise describing a place aloud.', 'Say aloud: “There is a living room in my home. There are two bedrooms.” Recording and pronunciation scoring are not connected yet.', 'Choose the correct phrase for three chairs.', ['There is three chairs.', 'There are three chairs.', 'There are a chair.'], 1, 'Use “There are” with three chairs.'),
+  };
+
   @override
   Widget build(BuildContext context) {
-    final lessons = widget.day == 1 ? _lessons : widget.day == 2 ? _dayTwoLessons : null;
+    final lessons = widget.day == 1 ? _lessons : widget.day == 2 ? _dayTwoLessons : widget.day == 3 ? _dayThreeLessons : null;
     final lesson = lessons?[widget.activityId];
     if (lesson == null) {
       return Scaffold(appBar: AppBar(title: const Text('Lesson')), body: const Center(child: Text('This lesson is not available yet.')));
