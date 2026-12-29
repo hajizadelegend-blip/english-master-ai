@@ -9,13 +9,16 @@ import 'level_final_exam_screen.dart';
 /// Main English Master AI dashboard UI foundation.
 /// Kept separate from main.dart to avoid replacing existing app flows.
 class MainDashboard extends StatefulWidget {
-  const MainDashboard({super.key, this.userKey, this.onActivitySelected, this.onSignOut, this.progressRepositoryFactory});
+  const MainDashboard({super.key, this.userKey, this.onActivitySelected, this.onSignOut, this.progressRepositoryFactory, this.useCloudAssessment = false})
+      : assert(!useCloudAssessment || progressRepositoryFactory != null);
 
   /// Pass a stable authenticated user ID. If omitted, progress remains in demo mode.
   final String? userKey;
   final ValueChanged<String>? onActivitySelected;
   final VoidCallback? onSignOut;
   final LearningProgressRepositoryFactory? progressRepositoryFactory;
+  /// Enables callable-based question retrieval and server grading with a cloud repository.
+  final bool useCloudAssessment;
 
   @override
   State<MainDashboard> createState() => _MainDashboardState();
@@ -203,7 +206,7 @@ class _MainDashboardState extends State<MainDashboard> {
               builder: (_) => DailyTestScreen(
                 userKey: key,
                 day: _currentDay,
-                useCloudAssessment: widget.progressRepositoryFactory != null,
+                useCloudAssessment: widget.useCloudAssessment,
               ),
             ));
             if (result == true) await _loadProgress();
