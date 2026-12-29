@@ -41,7 +41,7 @@ Important limitations:
 - A Firebase Auth adapter is implemented for email/password, native Google sign-in on Android/iOS and Firebase popup sign-in on Web, password-reset email, email verification, sign-out, and auth-state streaming. The Firebase SDK dependencies are declared, but the adapter is not active in the default app because project-specific Firebase configuration and platform setup have not yet been generated.
 - The app routes an injected verified identity to the learning-start screen; the default auth service remains intentionally unconfigured, so real account sign-in is not yet available.
 
-- Learning progress currently uses device-local storage; it is not synchronized across devices. A repository interface and restrictive Firestore rules baseline are present, but no cloud adapter or trusted write backend is connected.
+- Learning progress still uses device-local storage in the active screens. A Firebase callable repository adapter and authenticated Cloud Functions endpoints are implemented as a foundation, but Firebase project configuration is pending and the adapter is not wired into the active screens. Server-side assessment grading and cloud score persistence are not yet implemented.
 - Owner/Admin policies and the 15-failed-attempt lock rule are domain models and documentation only. They are not enforced by a trusted backend.
 - Audio-based listening, speech recognition, and AI-scored writing are not yet implemented.
 
