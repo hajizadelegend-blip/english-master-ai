@@ -175,3 +175,20 @@ The one-time legacy import also carries the device streak count (bounded to 3,65
 When cloud learning progress is enabled, incorrect lesson answers are sent to the authenticated `recordMyMistake` callable. The server validates the skill/activity pairing, day range, and text lengths, then writes the answer record and increments a per-skill counter in a Firestore transaction. `getMyProgress` returns the per-skill totals and the latest 50 records; the dashboard's existing Mistake review card reads those values through the cloud progress repository. Successful writes also update the in-memory review cache so the current session reflects the new mistake immediately.
 
 The client cannot write these records directly because Firestore client writes remain denied by the rules. Mistake content is user-generated and should be treated as private learning data. This feature still requires Functions deployment and emulator/integration verification before cloud mode is used in production. Existing device-local mistake history is not automatically imported.
+
+
+## One-time device mistake-history import
+
+Cloud mode now exposes a separate, consent-based **Import mistake history**
+action in Settings. It reads up to the latest 100 records from the current
+device's local learning store and sends them to the authenticated
+`importMyLegacyMistakes` callable. The callable validates the skill, day,
+activity identifier, text fields and timestamp, derives the account UID from
+the verified callable context, and writes the imported records and per-skill
+counter increments in one Firestore transaction.
+
+A per-user `migrations/mistakes-v1` marker makes the operation one-time and
+prevents duplicate imports on retries or another device. The local history is
+not deleted. This migration is separate from the wallet/gamification import
+and does not merge, replace or reset cloud mistake history. It is limited to
+100 records per user and requires explicit user confirmation in the app.
