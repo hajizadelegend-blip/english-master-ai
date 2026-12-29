@@ -54,15 +54,15 @@ Every privileged API must enforce authorization server-side:
 ## Client integration checklist
 
 1. Add provider SDK configuration and platform-specific credentials through secure environment/project configuration.
-2. Implement email/password and Google sign-in against the provider.
+2. Implement email/password and Google sign-in against the provider, expose the provider's current user snapshot, and map its auth-state stream to `AuthService.authStateChanges`.
 3. Obtain a provider ID token and send it to a trusted backend for verification.
 4. Load profile and role from the backend, not local preferences.
-5. Route authenticated users to the learning-start screen; route signed-out users to the auth screen.
+5. Restore the provider's current session at startup and listen to `authStateChanges` so sign-in/sign-out events update routing; route authenticated users to the learning-start screen and signed-out users to the auth screen.
 6. Add backend functions for lockout, Owner alerts, role changes, subscriptions, and audit logs.
 7. Add emulator/integration tests for invalid tokens, role spoofing, cross-user reads, concurrent failed attempts, lock expiry, and verified recovery.
 
 ## Current implementation status
 
-Implemented in this repository: the Persian auth UI shell, Owner-role policy model, password-attempt domain model, and unit tests.
+Implemented in this repository: the Persian auth UI shell, injectable auth-provider contract with current-session snapshot and auth-state stream, session-aware app router, Owner-role policy model, password-attempt domain model, and unit tests.
 
 Not implemented yet: provider SDK setup, real Google/email authentication, trusted backend token verification, server-side lockout/alerts, MFA, database authorization rules, subscription verification, and production security monitoring. Do not describe the app as securely authenticated until these are implemented and tested.
