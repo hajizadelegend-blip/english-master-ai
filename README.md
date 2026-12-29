@@ -38,7 +38,7 @@ Implemented foundations include the Persian registration/login interface, the le
 
 Important limitations:
 
-- Email/password, Google sign-in, and password-reset email are not connected to a real identity provider. The auth screen currently validates input locally and displays an explanatory message.
+- Email/password, Google sign-in, password-reset email, and email-verification delivery are not connected to a real identity provider. The auth screen currently validates input locally and displays an explanatory message.
 - The app routes an injected authenticated user to the learning-start screen; the default auth service is intentionally unconfigured, so real account sign-in is not yet available.
 - Learning progress currently uses device-local storage; it is not synchronized across devices. A repository interface and restrictive Firestore rules baseline are present, but no cloud adapter or trusted write backend is connected.
 - Owner/Admin policies and the 15-failed-attempt lock rule are domain models and documentation only. They are not enforced by a trusted backend.
