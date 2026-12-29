@@ -114,3 +114,66 @@ export function gradeDailyAssessment(day: number, answers: unknown): { score: nu
   }
   return { score, passed: score >= 70 };
 }
+
+
+const finalExamSources: ReadonlyArray<{ day: number; category: string }> = [
+  { day: 6, category: "Grammar" },
+  { day: 10, category: "Vocabulary" },
+  { day: 14, category: "Listening" },
+  { day: 18, category: "Reading" },
+  { day: 22, category: "Speaking" },
+];
+
+function finalExamBank(): AssessmentQuestion[] {
+  return finalExamSources.map(({ day, category }) => {
+    const question = bank[day]?.find((item) => item.category === category);
+    if (!question) {
+      throw new HttpsError("internal", "The final exam question bank is incomplete.");
+    }
+    return question;
+  });
+}
+
+/** Public final-exam questions; the writing task is graded separately by line count. */
+export function getFinalExamQuestions() {
+  return finalExamBank().map(({ id, category, prompt, options, points }) => ({
+    id, category, prompt, options: [...options], points,
+  }));
+}
+
+/**
+ * Scores five objective skill checks plus the writing submission.
+ * Writing earns its 20 points only when it contains at least seven
+ * non-empty lines. This is a structural check, not language-quality scoring.
+ */
+export function gradeFinalExam(
+  answers: unknown,
+  paragraph: unknown,
+): { score: number; passed: boolean; writingLines: number } {
+  const questions = finalExamBank();
+  if (answers === null || typeof answers !== "object" || Array.isArray(answers)) {
+    throw new HttpsError("invalid-argument", "Answers must be an object keyed by question ID.");
+  }
+  if (typeof paragraph !== "string" || paragraph.length > 12000) {
+    throw new HttpsError("invalid-argument", "Writing response must be text no longer than 12000 characters.");
+  }
+  const submitted = answers as Record<string, unknown>;
+  const expectedIds = questions.map((question) => question.id).sort();
+  const submittedIds = Object.keys(submitted).sort();
+  if (expectedIds.length !== submittedIds.length ||
+      expectedIds.some((id, index) => id !== submittedIds[index])) {
+    throw new HttpsError("invalid-argument", "Submit exactly one answer for every objective question.");
+  }
+  let score = 0;
+  for (const question of questions) {
+    const answer = submitted[question.id];
+    if (typeof answer !== "number" || !Number.isInteger(answer) ||
+        answer < 0 || answer >= question.options.length) {
+      throw new HttpsError("invalid-argument", "An answer selection is invalid.");
+    }
+    if (answer === question.correctIndex) score += question.points;
+  }
+  const writingLines = paragraph.split(/\\r?\\n/).filter((line) => line.trim().length > 0).length;
+  if (writingLines >= 7) score += 20;
+  return { score, passed: score >= 60, writingLines };
+}
