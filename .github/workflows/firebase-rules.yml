@@ -32,6 +32,6 @@ jobs:
       - name: Install trusted backend dependencies
         working-directory: functions
         run: npm install
-      - name: Build trusted backend TypeScript
+      - name: Test and build trusted backend
         working-directory: functions
-        run: npm run build
+        run: npm test
