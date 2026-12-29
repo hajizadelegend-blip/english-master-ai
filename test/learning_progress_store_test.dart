@@ -125,6 +125,29 @@ void main() {
     );
     expect(LearningMistake.fromJson(mistake.toJson())?.toJson(), mistake.toJson());
     expect(LearningMistake.fromJson({'skill': 'grammar', 'day': 99}), isNull);
+    final valid = mistake.toJson();
+    expect(LearningMistake.fromJson({...valid, 'skill': 'admin'}), isNull);
+    expect(LearningMistake.fromJson({...valid, 'activityId': 'reading'}), isNull);
+    expect(LearningMistake.fromJson({...valid, 'prompt': '  '}), isNull);
+    expect(LearningMistake.fromJson({...valid, 'recordedAt': 'not-a-date'}), isNull);
+  });
+
+  test('keeps the newest 100 mistake records and exposes newest first', () async {
+    final store = await LearningProgressStore.open(userKey: 'mistake-cap-user');
+    for (var index = 0; index < 105; index++) {
+      await store.recordWrongAnswer(
+        skill: LearningSkill.grammar,
+        day: 1,
+        activityId: 'grammar',
+        prompt: 'Question $index',
+        selectedAnswer: 'Wrong $index',
+        correctAnswer: 'Right $index',
+      );
+    }
+    expect(store.recentMistakes, hasLength(100));
+    expect(store.recentMistakes.first.prompt, 'Question 104');
+    expect(store.recentMistakes.last.prompt, 'Question 5');
+    expect(store.mistakesFor(LearningSkill.grammar), 105);
   });
 
 }
