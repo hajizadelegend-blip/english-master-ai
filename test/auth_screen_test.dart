@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:english_master_ai/models/authenticated_user.dart';
 import 'package:english_master_ai/screens/auth_screen.dart';
+import 'package:english_master_ai/services/auth_service.dart';
 
 void main() {
   Widget app() => const MaterialApp(home: AuthScreen());
@@ -35,5 +37,103 @@ void main() {
     expect(find.text('ایمیل معتبر وارد کن'), findsOneWidget);
     expect(find.text('رمز عبور حداقل ۸ کاراکتر باشد'), findsOneWidget);
     expect(find.textContaining('هنوز به سرویس احراز هویت وصل نشده است'), findsNothing);
+  });
+}
+
+
+class _FakeAuthService implements AuthService {
+  AuthenticatedUser? signedInUser;
+  String? lastEmail;
+  bool googleCalled = false;
+
+  @override
+  AuthenticatedUser? get currentUser => signedInUser;
+
+  @override
+  Future<AuthenticatedUser> registerWithEmail({
+    required String email,
+    required String password,
+    required String firstName,
+    required String lastName,
+  }) async {
+    lastEmail = email;
+    return signedInUser = AuthenticatedUser(
+      uid: 'test-user-1',
+      email: email,
+      displayName: '$firstName $lastName',
+      emailVerified: true,
+    );
+  }
+
+  @override
+  Future<AuthenticatedUser> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    lastEmail = email;
+    return signedInUser = AuthenticatedUser(
+      uid: 'test-user-1',
+      email: email,
+      emailVerified: true,
+    );
+  }
+
+  @override
+  Future<AuthenticatedUser> signInWithGoogle() async {
+    googleCalled = true;
+    return signedInUser = AuthenticatedUser(
+      uid: 'google-user-1',
+      email: 'google@example.com',
+      emailVerified: true,
+    );
+  }
+
+  @override
+  Future<void> signOut() async {
+    signedInUser = null;
+  }
+}
+
+void authServiceIntegrationTests() {
+  testWidgets('registration calls injected auth service and returns identity',
+      (tester) async {
+    final service = _FakeAuthService();
+    AuthenticatedUser? received;
+    await tester.pumpWidget(MaterialApp(
+      home: AuthScreen(
+        authService: service,
+        onAuthenticated: (user) => received = user,
+      ),
+    ));
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Sara');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Ahmadi');
+    await tester.enterText(find.byType(TextFormField).at(2), 'sara@example.com');
+    await tester.enterText(find.byType(TextFormField).at(3), 'secure-pass-123');
+    await tester.ensureVisible(find.text('ساخت حساب').last);
+    await tester.tap(find.text('ساخت حساب').last);
+    await tester.pumpAndSettle();
+
+    expect(service.lastEmail, 'sara@example.com');
+    expect(received?.uid, 'test-user-1');
+    expect(received?.displayName, 'Sara Ahmadi');
+  });
+
+  testWidgets('Google button calls injected provider', (tester) async {
+    final service = _FakeAuthService();
+    AuthenticatedUser? received;
+    await tester.pumpWidget(MaterialApp(
+      home: AuthScreen(
+        authService: service,
+        onAuthenticated: (user) => received = user,
+      ),
+    ));
+
+    await tester.ensureVisible(find.text('حساب گوگل'));
+    await tester.tap(find.text('حساب گوگل'));
+    await tester.pumpAndSettle();
+
+    expect(service.googleCalled, isTrue);
+    expect(received?.uid, 'google-user-1');
   });
 }
