@@ -9,12 +9,14 @@ import 'learning_progress_store.dart';
 /// client-supplied scores. It must be explicitly injected into the dashboard.
 class FirebaseCallableProgressRepository
     implements LearningProgressRepository {
-  FirebaseCallableProgressRepository._(this._functions, this._days, this._finalExamScore, this._finalExamPassed);
+  FirebaseCallableProgressRepository._(this._functions, this._days, this._finalExamScore, this._finalExamPassed, this._mistakesBySkill, this._recentMistakes);
 
   final FirebaseFunctions _functions;
   final Map<int, Map<String, dynamic>> _days;
   final int? _finalExamScore;
   final bool _finalExamPassed;
+  final Map<LearningSkill, int> _mistakesBySkill;
+  final List<LearningMistake> _recentMistakes;
 
   static const _activityIds = <String>{
     'vocabulary',
@@ -47,10 +49,20 @@ class FirebaseCallableProgressRepository
         days[day] = Map<String, dynamic>.from(entry.value as Map);
       }
     }
+    final rawStats = payload['mistakesBySkill'];
+    final mistakesBySkill = <LearningSkill, int>{};
+    for (final skill in LearningSkill.values) {
+      final value = rawStats is Map ? rawStats[skill.name] : null;
+      mistakesBySkill[skill] = value is int && value >= 0 ? value : 0;
+    }
+    final rawMistakes = payload['mistakes'];
+    final recentMistakes = rawMistakes is List
+        ? rawMistakes.map(LearningMistake.fromJson).whereType<LearningMistake>().toList(growable: false)
+        : <LearningMistake>[];
     final rawExam = payload['finalExam'];
     final score = rawExam is Map && rawExam['score'] is int ? rawExam['score'] as int : null;
     final passed = rawExam is Map && rawExam['passed'] == true;
-    return FirebaseCallableProgressRepository._(client, days, score, passed);
+    return FirebaseCallableProgressRepository._(client, days, score, passed, mistakesBySkill, recentMistakes);
   }
 
   @override
@@ -79,14 +91,25 @@ class FirebaseCallableProgressRepository
       completedActivities(day).length / _activityIds.length;
 
   @override
-  int mistakesFor(LearningSkill skill) => 0;
+  int mistakesFor(LearningSkill skill) => _mistakesBySkill[skill] ?? 0;
 
   @override
-  List<LearningMistake> get recentMistakes => const <LearningMistake>[];
+  List<LearningMistake> get recentMistakes => List<LearningMistake>.unmodifiable(_recentMistakes);
 
   @override
   Future<void> recordWrongAnswer({required LearningSkill skill, required int day, required String activityId, required String prompt, required String selectedAnswer, required String correctAnswer}) async {
-    throw StateError('Cloud mistake review is not available yet.');
+    _validateDay(day);
+    if (!_activityIds.contains(activityId) || activityId != skill.name) {
+      throw ArgumentError.value(activityId, 'activityId', 'Activity must match the learning skill.');
+    }
+    await _functions.httpsCallable('recordMyMistake').call({
+      'skill': skill.name,
+      'day': day,
+      'activityId': activityId,
+      'prompt': prompt,
+      'selectedAnswer': selectedAnswer,
+      'correctAnswer': correctAnswer,
+    });
   }
 
   @override
