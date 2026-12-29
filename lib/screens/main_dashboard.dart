@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/learning_rules.dart';
 import '../services/learning_progress_store.dart';
 import 'day_one_lesson_screen.dart';
+import 'daily_test_screen.dart';
 
 /// Main English Master AI dashboard UI foundation.
 /// Kept separate from main.dart to avoid replacing existing app flows.
@@ -178,6 +179,21 @@ class _MainDashboardState extends State<MainDashboard> {
       _sectionTitle('Today’s activity', 'Your six daily learning areas', foreground, muted),
       const SizedBox(height: 12),
       _dailyList(surface, foreground, muted),
+      if (_progressStore?.completedActivities(_currentDay).length == LearningProgressStore.dailyActivities.length) ...[
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: () async {
+            final key = widget.userKey;
+            if (key == null) return;
+            final result = await Navigator.of(context).push<bool>(MaterialPageRoute(
+              builder: (_) => DailyTestScreen(userKey: key, day: _currentDay),
+            ));
+            if (result == true) await _loadProgress();
+          },
+          icon: const Icon(Icons.assignment_turned_in_rounded),
+          label: const Text('Take daily test'),
+        ),
+      ],
     ]);
   }
 
