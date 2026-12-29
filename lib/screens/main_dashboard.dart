@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 
 import '../models/learning_rules.dart';
 import '../services/learning_progress_store.dart';
@@ -465,7 +466,15 @@ class _MainDashboardState extends State<MainDashboard> {
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
-          builder: (_) => const ConversationPracticeScreen(),
+          builder: (_) => ConversationPracticeScreen(
+            onCompleted: widget.useCloudAssessment
+                ? (scenario, replies) async {
+                    await FirebaseFunctions.instance
+                        .httpsCallable('saveMyConversation')
+                        .call({'scenario': scenario, 'replies': replies});
+                  }
+                : null,
+          ),
         )),
         child: Container(
           padding: const EdgeInsets.all(16),
