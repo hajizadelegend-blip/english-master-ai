@@ -68,6 +68,8 @@ void main() {
     expect(find.text('Keep practising'), findsOneWidget);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, 1000));
+    await tester.pumpAndSettle();
 
     expect(find.textContaining('Review and retry: focus on'), findsOneWidget);
     expect(find.textContaining('Grammar, Listening, Reading, Writing'), findsOneWidget);
