@@ -38,6 +38,9 @@ class _MainDashboardState extends State<MainDashboard> {
   GamificationProfile? _gameProfile;
   GamificationStore? _gameStore;
   bool _progressLoading = false;
+  bool _conversationHistoryLoading = false;
+  String? _conversationHistoryError;
+  Map<String, Map<String, dynamic>> _conversationHistory = {};
   int get _currentDay => _completedDays < 28 ? _completedDays + 1 : 28;
   bool _darkMode = false;
   static const _blue = Color(0xFFC88918);
@@ -62,6 +65,35 @@ class _MainDashboardState extends State<MainDashboard> {
       if (!mounted) return;
       final game = await GamificationStore.open(userKey: key);
       final gameProfile = game.profile;
+      Map<String, Map<String, dynamic>> conversationHistory = {};
+      String? conversationHistoryError;
+      if (widget.useCloudAssessment) {
+        try {
+          final response = await FirebaseFunctions.instance
+              .httpsCallable('getMyProgress')
+              .call();
+          final payload = response.data;
+          if (payload is Map && payload['conversations'] is Map) {
+            final raw = payload['conversations'] as Map;
+            for (final scenario in ['cafe', 'airport', 'hotel']) {
+              final record = raw[scenario];
+              if (record is Map) {
+                conversationHistory[scenario] = {
+                  'completedCount': record['completedCount'] is int
+                      ? record['completedCount'] as int : 0,
+                  'lastReplies': record['lastReplies'] is List
+                      ? (record['lastReplies'] as List).whereType<String>().toList()
+                      : <String>[],
+                  'updatedAt': record['updatedAt'] is String
+                      ? record['updatedAt'] as String : null,
+                };
+              }
+            }
+          }
+        } catch (_) {
+          conversationHistoryError = 'Could not load cloud conversation history.';
+        }
+      }
       final completed = store.completedDays;
       final currentDay = completed < 28 ? completed + 1 : 28;
       setState(() {
@@ -72,12 +104,15 @@ class _MainDashboardState extends State<MainDashboard> {
         _finalExamScore = store.finalExamScore;
         _finalExamPassed = store.finalExamPassed;
         _todayProgress = store.dailyCompletion(currentDay);
+        _conversationHistory = conversationHistory;
+        _conversationHistoryError = conversationHistoryError;
+        _conversationHistoryLoading = false;
         _progressLoading = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() => _progressLoading = false);
-      _showInfo('Progress unavailable', 'Could not load local learning progress.');
+      _showInfo('Progress unavailable', 'Could not load learning progress.');
     }
   }
 
@@ -289,6 +324,10 @@ class _MainDashboardState extends State<MainDashboard> {
       _storyCard(surface, foreground, muted),
       const SizedBox(height: 12),
       _conversationCard(surface, foreground, muted),
+      if (widget.useCloudAssessment) ...[
+        const SizedBox(height: 12),
+        _conversationHistoryCard(surface, foreground, muted),
+      ],
       const SizedBox(height: 24),
       _sectionTitle('Improve your skills', 'Practice one skill at a time', foreground, muted),
       const SizedBox(height: 13),
@@ -500,6 +539,54 @@ class _MainDashboardState extends State<MainDashboard> {
           ]),
         ),
       ),
+    );
+  }
+
+  Widget _conversationHistoryCard(Color surface, Color foreground, Color muted) {
+    const names = {'cafe': 'Café', 'airport': 'Airport', 'hotel': 'Hotel'};
+    final total = _conversationHistory.values.fold<int>(
+      0, (sum, item) => sum + ((item['completedCount'] as int?) ?? 0));
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _blue.withValues(alpha: .16)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.cloud_done_outlined, color: _blue),
+          const SizedBox(width: 8),
+          Expanded(child: Text('Your conversation history',
+              style: TextStyle(color: foreground, fontWeight: FontWeight.w800))),
+          Text('$total completed', style: TextStyle(color: _blue, fontWeight: FontWeight.w800)),
+        ]),
+        const SizedBox(height: 8),
+        if (_conversationHistoryError != null)
+          Text(_conversationHistoryError!, style: TextStyle(color: muted))
+        else if (_conversationHistory.isEmpty)
+          Text('Complete a café, airport or hotel role-play to see it saved here.',
+              style: TextStyle(color: muted, fontSize: 12))
+        else
+          ..._conversationHistory.entries.map((entry) {
+            final replies = entry.value['lastReplies'] as List<String>;
+            return Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Expanded(child: Text(names[entry.key] ?? entry.key,
+                      style: TextStyle(color: foreground, fontWeight: FontWeight.w700))),
+                  Text('×${entry.value['completedCount']}',
+                      style: TextStyle(color: muted, fontSize: 12)),
+                ]),
+                if (replies.isNotEmpty)
+                  Text('Last reply: ${replies.last}',
+                      maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: muted, fontSize: 12)),
+              ]),
+            );
+          }),
+      ]),
     );
   }
 
