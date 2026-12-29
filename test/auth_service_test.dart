@@ -50,7 +50,11 @@ void main() {
       );
     });
 
-    test('fails closed for Google sign in and sign out', () async {
+    test('fails closed for password reset, Google sign in and sign out', () async {
+      await expectLater(
+        service.sendPasswordResetEmail(email: 'person@example.com'),
+        throwsA(isA<AuthNotConfiguredException>()),
+      );
       await expectLater(
         service.signInWithGoogle(),
         throwsA(isA<AuthNotConfiguredException>()),
