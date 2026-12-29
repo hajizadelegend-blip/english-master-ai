@@ -10,6 +10,7 @@ import 'models/authenticated_user.dart';
 import 'screens/auth_screen.dart';
 import 'screens/learning_start_screen.dart';
 import 'screens/main_dashboard.dart';
+import 'screens/placement_assessment_screen.dart';
 import 'services/auth_service.dart';
 import 'services/firebase_auth_service.dart';
 
