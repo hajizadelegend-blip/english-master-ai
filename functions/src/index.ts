@@ -370,7 +370,7 @@ export const importMyLegacyProgress = onCall(async (request) => {
 /** Grades a story with server-owned answer keys and grants its first reward once. */
 export const completeMyStory = onCall(async (request) => {
   const uid = requireUid(request);
-  let grade;
+  let grade: ReturnType<typeof gradeStorySubmission>;
   try {
     grade = gradeStorySubmission(request.data);
   } catch (_) {
