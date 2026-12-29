@@ -643,12 +643,16 @@ class _MainDashboardState extends State<MainDashboard> {
             return;
           }
           final completed = await Navigator.of(context).push<bool>(MaterialPageRoute(
-            builder: (_) => StoryPracticeScreen(userKey: key),
+            builder: (_) => StoryPracticeScreen(userKey: key, useCloudRewards: widget.useCloudAssessment),
           ));
           if (completed == true) {
-            final game = await GamificationStore.open(userKey: key);
-            if (!mounted) return;
-            setState(() => _gameProfile = game.profile);
+            if (widget.useCloudAssessment) {
+              await _loadProgress();
+            } else {
+              final game = await GamificationStore.open(userKey: key);
+              if (!mounted) return;
+              setState(() => _gameProfile = game.profile);
+            }
           }
         },
         child: Container(
