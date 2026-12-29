@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/gamification_store.dart';
+import '../services/firebase_story_repository.dart';
 
 /// Original, beginner-friendly branching English story.
 class StoryPracticeScreen extends StatefulWidget {
-  const StoryPracticeScreen({super.key, required this.userKey});
+  const StoryPracticeScreen({super.key, required this.userKey, this.useCloudRewards = false});
   final String userKey;
+  final bool useCloudRewards;
 
   @override
   State<StoryPracticeScreen> createState() => _StoryPracticeScreenState();
@@ -122,6 +124,8 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
   bool _finished = false;
   bool _saving = false;
   int _score = 0;
+  final List<int> _answers = <int>[];
+  bool _rewardEarned = false;
   String? _message;
 
   void _checkTypedReply() {
@@ -153,6 +157,7 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
     setState(() {
       _checked = true;
       if (correct) _score++;
+      _answers.add(_selected!);
       _message = correct ? 'Correct! ${_scenes[_scene].explanation}' : 'Not quite. ${_scenes[_scene].explanation}';
     });
   }
@@ -172,6 +177,20 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
     }
     setState(() => _saving = true);
     try {
+      if (widget.useCloudRewards) {
+        final result = await FirebaseStoryRepository.open().complete(storyId: _storyId, answers: List<int>.unmodifiable(_answers));
+        if (!mounted) return;
+        setState(() {
+          _score = result.score;
+          _rewardEarned = result.rewarded;
+          _message = result.passed
+              ? (result.rewarded ? 'You earned 5 gems!' : 'Story completed. Your first-completion reward was already claimed.')
+              : 'Keep practising: answer at least two questions correctly to complete this story.';
+          _finished = true;
+          _saving = false;
+        });
+        return;
+      }
       final prefs = await SharedPreferences.getInstance();
       final key = 'english_master_story_${_storyId}_completed_${widget.userKey}';
       final firstCompletion = !(prefs.getBool(key) ?? false);
@@ -182,6 +201,7 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
       }
       if (!mounted) return;
       setState(() {
+        _rewardEarned = firstCompletion;
         _finished = true;
         _saving = false;
       });
@@ -218,7 +238,7 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
                     const SizedBox(height: 8),
                     Text('You answered $_score of ${_scenes.length} questions correctly.', style: const TextStyle(color: brown)),
                     const SizedBox(height: 8),
-                    const Text('Your first completion earns 5 gems.', style: TextStyle(color: brown)),
+                    Text(widget.useCloudRewards ? (_rewardEarned ? 'You earned 5 gems!' : (_score >= 2 ? 'First-completion reward already claimed.' : 'Answer at least two questions correctly to earn the reward.')) : 'Your first completion earns 5 gems.', style: const TextStyle(color: brown)),
                     const SizedBox(height: 20),
                     if (_storyIndex < 2) ...[
                       FilledButton.icon(
@@ -229,6 +249,8 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
                           _checked = false;
                           _finished = false;
                           _score = 0;
+                          _answers.clear();
+                          _rewardEarned = false;
                           _message = null;
                           _replyController.clear();
                           _replyFeedback = null;
