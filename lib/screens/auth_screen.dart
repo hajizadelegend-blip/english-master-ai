@@ -1,11 +1,21 @@
 import 'package:flutter/material.dart';
 
+import '../models/authenticated_user.dart';
+import '../services/auth_service.dart';
+
 /// Compact authentication UI foundation for English Master AI.
 ///
 /// Authentication is intentionally not simulated here. Connect this screen to
 /// Firebase Auth (or another trusted identity provider) before enabling access.
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key});
+  const AuthScreen({
+    super.key,
+    this.authService = const UnconfiguredAuthService(),
+    this.onAuthenticated,
+  });
+
+  final AuthService authService;
+  final ValueChanged<AuthenticatedUser>? onAuthenticated;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -19,6 +29,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _password = TextEditingController();
   bool _isRegister = true;
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -29,12 +40,59 @@ class _AuthScreenState extends State<AuthScreen> {
     super.dispose();
   }
 
-  void _notConnected(String feature) {
+  Future<void> _submitEmail() async {
+    if (_isLoading || !(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _isLoading = true);
+    try {
+      final user = _isRegister
+          ? await widget.authService.registerWithEmail(
+              email: _email.text.trim(),
+              password: _password.text,
+              firstName: _firstName.text.trim(),
+              lastName: _lastName.text.trim(),
+            )
+          : await widget.authService.signInWithEmail(
+              email: _email.text.trim(),
+              password: _password.text,
+            );
+      if (!mounted) return;
+      widget.onAuthenticated?.call(user);
+      if (widget.onAuthenticated == null) {
+        _showMessage('ورود تأیید شد؛ صفحهٔ بعدی باید به برنامه متصل شود.');
+      }
+    } catch (error) {
+      if (!mounted) return;
+      _showMessage(error is AuthNotConfiguredException
+          ? 'سرویس ورود هنوز پیکربندی نشده است.'
+          : 'ورود انجام نشد. اطلاعات را بررسی و دوباره تلاش کن.');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _submitGoogle() async {
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+    try {
+      final user = await widget.authService.signInWithGoogle();
+      if (!mounted) return;
+      widget.onAuthenticated?.call(user);
+      if (widget.onAuthenticated == null) {
+        _showMessage('ورود گوگل تأیید شد؛ صفحهٔ بعدی باید به برنامه متصل شود.');
+      }
+    } catch (error) {
+      if (!mounted) return;
+      _showMessage(error is AuthNotConfiguredException
+          ? 'ورود گوگل هنوز پیکربندی نشده است.'
+          : 'ورود با گوگل انجام نشد. دوباره تلاش کن.');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$feature هنوز به سرویس احراز هویت وصل نشده است.'),
-        behavior: SnackBarBehavior.floating,
-      ),
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
     );
   }
 
@@ -238,11 +296,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         SizedBox(
                           height: 46,
                           child: FilledButton(
-                            onPressed: () {
-                              if (_formKey.currentState?.validate() ?? false) {
-                                _notConnected(_isRegister ? 'ثبت‌نام' : 'ورود');
-                              }
-                            },
+                            onPressed: _isLoading ? null : _submitEmail,
                             style: FilledButton.styleFrom(
                               backgroundColor: blue,
                               foregroundColor: Colors.white,
@@ -250,9 +304,14 @@ class _AuthScreenState extends State<AuthScreen> {
                                   borderRadius: BorderRadius.circular(14)),
                               elevation: 0,
                             ),
-                            child: Text(_isRegister ? 'ساخت حساب' : 'ورود به حساب',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700, fontSize: 13)),
+                            child: _isLoading
+                                ? const SizedBox(
+                                    width: 19, height: 19,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2, color: Colors.white))
+                                : Text(_isRegister ? 'ساخت حساب' : 'ورود به حساب',
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w700, fontSize: 13)),
                           ),
                         ),
                         const SizedBox(height: 13),
@@ -270,7 +329,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
-                          onPressed: () => _notConnected('ورود با گوگل'),
+                          onPressed: _isLoading ? null : _submitGoogle,
                           icon: const Icon(Icons.g_mobiledata_rounded,
                               size: 25, color: Color(0xFF4285F4)),
                           label: const Text('حساب گوگل',
