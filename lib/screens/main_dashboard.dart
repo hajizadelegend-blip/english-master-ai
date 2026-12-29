@@ -85,7 +85,12 @@ class _MainDashboardState extends State<MainDashboard> {
     }
     final completed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => DayOneLessonScreen(userKey: key, activityId: id, day: _currentDay),
+        builder: (_) => DayOneLessonScreen(
+          userKey: key,
+          activityId: id,
+          day: _currentDay,
+          progressRepository: _progressStore,
+        ),
       ),
     );
     if (completed == true) await _loadProgress();
@@ -195,7 +200,11 @@ class _MainDashboardState extends State<MainDashboard> {
             final key = widget.userKey;
             if (key == null) return;
             final result = await Navigator.of(context).push<bool>(MaterialPageRoute(
-              builder: (_) => DailyTestScreen(userKey: key, day: _currentDay),
+              builder: (_) => DailyTestScreen(
+                userKey: key,
+                day: _currentDay,
+                useCloudAssessment: widget.progressRepositoryFactory != null,
+              ),
             ));
             if (result == true) await _loadProgress();
           },
