@@ -437,8 +437,10 @@ class _MainDashboardState extends State<MainDashboard> {
       ('Listening', Icons.headphones_rounded), ('Writing', Icons.edit_rounded),
       ('Reading', Icons.menu_book_rounded), ('Speaking', Icons.mic_none_rounded),
     ];
-    return Container(
-      decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(19)),
+    return Material(
+      color: surface,
+      borderRadius: BorderRadius.circular(19),
+      clipBehavior: Clip.antiAlias,
       child: Column(children: [
         for (var i = 0; i < items.length; i++) ...[
           ListTile(
