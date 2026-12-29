@@ -62,4 +62,6 @@ Do not silently merge conflicting test scores or promote a user based only on lo
 
 Implemented: a Dart `LearningProgressRepository` contract, the existing local SharedPreferences adapter implementing it, and an injectable repository factory on the dashboard.
 
-Not implemented: cloud adapter, database, token-authenticated API, server-side score validation, cross-device synchronization, or production backup/security controls. The local adapter is not a secure cloud store and must not be described as one.
+A first Firebase callable-functions scaffold now exists under `functions/src/index.ts`: `getMyProgress` derives the UID from the verified callable auth context and reads only that user's progress; `markMyActivityComplete` validates the day/activity identifiers and checks the previous day's pass state in a Firestore transaction before writing; `submitDailyTest` deliberately rejects submissions until a trusted question bank and server-side grader exist. Firebase Functions is configured in `firebase.json`, and CI builds the TypeScript backend.
+
+Still not implemented: a Flutter cloud repository adapter, trusted evidence that an activity was genuinely completed, question-bank delivery and server-side assessment grading, score persistence, final exam grading, cross-device synchronization, lockout/Owner alerts, and production backup/security controls. The local adapter is not a secure cloud store and must not be described as one. The callable functions are a scaffold and have not yet been deployed or emulator-integration-tested.
