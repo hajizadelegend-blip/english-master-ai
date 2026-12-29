@@ -103,3 +103,21 @@ This flag switches daily progress, daily assessment, final exam and conversation
 history to the callable backend. Gamification wallet/streak values, placement
 completion, and story rewards remain device-local; they are not synchronized by
 this flag.
+
+
+## Server-side wallet foundation
+
+A private wallet document is stored at `users/{uid}/wallet/main` and is only
+read or changed by authenticated callable functions using the Admin SDK.
+`getMyWallet` returns normalized heart and gem balances;
+`spendMyHeart` atomically consumes one heart; and `buyMyHeart` atomically
+exchanges exactly 20 gems for one heart, rejecting purchases at the five-heart
+cap or with insufficient gems. The client cannot submit a replacement balance
+or choose a purchase price. Pure validation and purchase-rule tests are in
+`functions/test/wallet.test.cjs`.
+
+This is backend groundwork only: the Flutter dashboard still reads and changes
+the local SharedPreferences wallet. The callable wallet has not been connected
+to the UI, migrated from existing local balances, or deployed/integration-tested.
+Do not enable it for users until a migration policy and end-to-end tests are
+ready. Firestore's catch-all deny rule keeps direct client wallet access closed.
