@@ -20,8 +20,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('UNIT 1 · First words'), findsOneWidget);
-    await tester.scrollUntilVisible(find.textContaining('UNIT 2'), 240);
-    await tester.tap(find.textContaining('UNIT 2'));
+    await tester.ensureVisible(find.textContaining('UNIT 2').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('UNIT 2').first);
     await tester.pumpAndSettle();
 
     expect(find.text('Unit 2 locked'), findsOneWidget);
