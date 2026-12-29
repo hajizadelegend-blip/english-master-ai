@@ -78,6 +78,14 @@ void main() {
     await tester.tap(find.text('Check answer and complete lesson').first);
     await tester.pumpAndSettle();
 
+    // The dashboard reloads progress asynchronously after the lesson route
+    // returns. Allow the SharedPreferences-backed load to finish before
+    // asserting the refreshed percentage.
+    for (var attempt = 0; attempt < 10 && find.text('17%').evaluate().isEmpty; attempt++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+
     expect(find.text('17%'), findsOneWidget);
     expect(find.text('Completed'), findsOneWidget);
   });
