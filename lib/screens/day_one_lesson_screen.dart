@@ -326,6 +326,23 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                     const Text('What we heard:', style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF153A6B))),
                     const SizedBox(height: 6),
                     Text(_spokenWords, style: const TextStyle(fontSize: 16, height: 1.5)),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Target words matched: ${_speakingMatchCount(lesson)} / ${_speakingTargetWords(lesson).length}',
+                      style: const TextStyle(color: Color(0xFF153A6B), fontWeight: FontWeight.w700),
+                    ),
+                    if (_missingSpeakingWords(lesson).isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 5),
+                        child: Text(
+                          'Try these words again: ${_missingSpeakingWords(lesson).join(', ')}',
+                          style: const TextStyle(color: Color(0xFF8B5E16), height: 1.4),
+                        ),
+                      ),
+                    const Text(
+                      'This compares recognized words only; it is not a pronunciation or accent score.',
+                      style: TextStyle(color: Colors.grey, fontSize: 11),
+                    ),
                   ],
                 ] else if (widget.activityId == 'writing') ...[
                   const Text(
@@ -433,6 +450,24 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     );
   }
 
+
+  List<String> _normalizedWords(String value) => RegExp(r"[a-z']+")
+      .allMatches(value.toLowerCase())
+      .map((match) => match.group(0)!)
+      .toList();
+
+  List<String> _speakingTargetWords(_Lesson lesson) =>
+      _normalizedWords(_spokenLessonText(lesson).replaceAll('your name', '').replaceAll('your city', ''));
+
+  int _speakingMatchCount(_Lesson lesson) {
+    final heard = _normalizedWords(_spokenWords).toSet();
+    return _speakingTargetWords(lesson).where(heard.contains).length;
+  }
+
+  List<String> _missingSpeakingWords(_Lesson lesson) {
+    final heard = _normalizedWords(_spokenWords).toSet();
+    return _speakingTargetWords(lesson).where((word) => !heard.contains(word)).toSet().toList();
+  }
 
   List<Widget> _buildVocabularyEntries(String content) {
     return content.split('•').map((entry) {
