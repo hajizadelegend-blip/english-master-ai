@@ -82,25 +82,43 @@ class _LevelFinalExamScreenState extends State<LevelFinalExamScreen> {
           throw const FormatException('Invalid final exam response.');
         }
         final questions = <DailyLessonQuestion>[];
-        final ids = <String>[];
+        final ids = <String>{};
+        final categories = <String>{};
+        const expectedPoints = <String, int>{
+          'Grammar': 15,
+          'Vocabulary': 15,
+          'Listening': 15,
+          'Reading': 15,
+          'Speaking': 20,
+        };
         for (final item in payload['questions'] as List) {
           if (item is! Map || item['id'] is! String ||
               item['category'] is! String || item['prompt'] is! String ||
               item['options'] is! List || item['points'] is! int) {
             throw const FormatException('Invalid final exam question.');
           }
-          final options = (item['options'] as List).whereType<String>().toList();
-          if (options.length < 2) throw const FormatException('Invalid options.');
-          ids.add(item['id'] as String);
+          final id = item['id'] as String;
+          final category = item['category'] as String;
+          final rawOptions = item['options'] as List;
+          if (id.trim().isEmpty || !ids.add(id) ||
+              !categories.add(category) || rawOptions.length != 3 ||
+              rawOptions.any((option) => option is! String || option.trim().isEmpty) ||
+              item['prompt'].toString().trim().isEmpty ||
+              expectedPoints[category] != item['points']) {
+            throw const FormatException('Final exam question content is invalid.');
+          }
+          final options = rawOptions.cast<String>();
           questions.add(DailyLessonQuestion(
-            category: item['category'] as String,
+            category: category,
             prompt: item['prompt'] as String,
             options: options,
             correctIndex: -1,
             points: item['points'] as int,
           ));
         }
-        if (questions.length != 5) throw const FormatException('Expected five objective questions.');
+        if (questions.length != 5 || categories.length != expectedPoints.length) {
+          throw const FormatException('Expected five unique skill questions.');
+        }
         if (!mounted) return;
         setState(() {
           _questions = questions;
