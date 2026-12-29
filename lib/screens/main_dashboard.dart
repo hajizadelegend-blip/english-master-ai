@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/learning_rules.dart';
 import '../services/learning_progress_store.dart';
+import '../services/gamification_store.dart';
 import 'day_one_lesson_screen.dart';
 import 'daily_test_screen.dart';
 import 'level_final_exam_screen.dart';
@@ -31,6 +32,7 @@ class _MainDashboardState extends State<MainDashboard> {
   int _completedDays = 0;
   int? _finalExamScore;
   bool _finalExamPassed = false;
+  GamificationProfile? _gameProfile;
   bool _progressLoading = false;
   int get _currentDay => _completedDays < 28 ? _completedDays + 1 : 28;
   bool _darkMode = false;
@@ -54,10 +56,13 @@ class _MainDashboardState extends State<MainDashboard> {
       final store = await (widget.progressRepositoryFactory?.call(key) ??
           LearningProgressStore.open(userKey: key));
       if (!mounted) return;
+      final game = await GamificationStore.open(userKey: key);
+      final gameProfile = game.profile;
       final completed = store.completedDays;
       final currentDay = completed < 28 ? completed + 1 : 28;
       setState(() {
         _progressStore = store;
+        _gameProfile = gameProfile;
         _completedDays = completed;
         _finalExamScore = store.finalExamScore;
         _finalExamPassed = store.finalExamPassed;
@@ -181,6 +186,8 @@ class _MainDashboardState extends State<MainDashboard> {
       ]),
       const SizedBox(height: 24),
       _progressCard(),
+      const SizedBox(height: 12),
+      _gameCard(surface, foreground, muted),
       const SizedBox(height: 24),
       _sectionTitle('Improve your skills', 'Practice one skill at a time', foreground, muted),
       const SizedBox(height: 13),
@@ -255,6 +262,47 @@ class _MainDashboardState extends State<MainDashboard> {
         ],
       ],
     ]);
+  }
+
+  Widget _gameCard(Color surface, Color foreground, Color muted) {
+    final game = _gameProfile;
+    final xp = game?.xp ?? 0;
+    final level = game?.level ?? 1;
+    final intoLevel = game?.xpIntoLevel ?? 0;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _blue.withValues(alpha: .14)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.bolt_rounded, color: Color(0xFFE5A323), size: 25),
+          const SizedBox(width: 8),
+          Expanded(child: Text('Your learning game', style: TextStyle(color: foreground, fontWeight: FontWeight.w800, fontSize: 15))),
+          Text('LEVEL $level', style: const TextStyle(color: _blue, fontWeight: FontWeight.w800, fontSize: 12)),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: Text('$xp XP earned', style: TextStyle(color: foreground, fontWeight: FontWeight.w700))),
+          Icon(Icons.local_fire_department_rounded, color: Colors.deepOrange.shade400, size: 19),
+          Text('${game?.streakDays ?? 0} day streak', style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700)),
+        ]),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: LinearProgressIndicator(
+            value: intoLevel / 100,
+            minHeight: 7,
+            backgroundColor: _blue.withValues(alpha: .10),
+            valueColor: const AlwaysStoppedAnimation<Color>(_blue),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text('$intoLevel/100 XP to next level • 10 XP per lesson', style: TextStyle(color: muted, fontSize: 11)),
+      ]),
+    );
   }
 
   Widget _progressCard() => Container(
