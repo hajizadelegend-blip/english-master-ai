@@ -502,17 +502,20 @@ class _MainDashboardState extends State<MainDashboard> {
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
-          builder: (_) => ConversationPracticeScreen(
-            onCompleted: widget.useCloudAssessment
-                ? (scenario, replies) async {
-                    await FirebaseFunctions.instance
-                        .httpsCallable('saveMyConversation')
-                        .call({'scenario': scenario, 'replies': replies});
-                  }
-                : null,
-          ),
-        )),
+        onTap: () async {
+          await Navigator.of(context).push<void>(MaterialPageRoute(
+            builder: (_) => ConversationPracticeScreen(
+              onCompleted: widget.useCloudAssessment
+                  ? (scenario, replies) async {
+                      await FirebaseFunctions.instance
+                          .httpsCallable('saveMyConversation')
+                          .call({'scenario': scenario, 'replies': replies});
+                    }
+                  : null,
+            ),
+          ));
+          if (mounted && widget.useCloudAssessment) await _loadProgress();
+        },
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
