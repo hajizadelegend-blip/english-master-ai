@@ -26,6 +26,7 @@ void main() {
     expect(find.text('There is and there are'), findsOneWidget);
     expect(find.text('Choose the correct sentence.'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('There are two rooms.'), 250);
+    await tester.ensureVisible(find.text('There are two rooms.'));
     await tester.tap(find.text('There are two rooms.'));
     await tester.pump();
     await tester.scrollUntilVisible(find.text('Check answer and complete lesson'), 350);
