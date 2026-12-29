@@ -38,10 +38,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('28-day level exam'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Grammar • 15 points'), 250);
     expect(find.text('Grammar • 15 points'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Vocabulary • 15 points'), 250);
     expect(find.text('Vocabulary • 15 points'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Listening • 15 points'), 250);
     expect(find.text('Listening • 15 points'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Reading • 15 points'), 250);
     expect(find.text('Reading • 15 points'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Speaking • 20 points'), 250);
     expect(find.text('Speaking • 20 points'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Writing • 20 points'), 300);
     expect(find.text('Writing • 20 points'), findsOneWidget);
