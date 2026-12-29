@@ -6,6 +6,7 @@ import '../services/gamification_store.dart';
 import 'day_one_lesson_screen.dart';
 import 'daily_test_screen.dart';
 import 'level_final_exam_screen.dart';
+import 'story_practice_screen.dart';
 
 /// Main English Master AI dashboard UI foundation.
 /// Kept separate from main.dart to avoid replacing existing app flows.
@@ -282,6 +283,8 @@ class _MainDashboardState extends State<MainDashboard> {
       _dailyQuestCard(surface, foreground, muted),
       const SizedBox(height: 12),
       _achievementsCard(surface, foreground, muted),
+      const SizedBox(height: 12),
+      _storyCard(surface, foreground, muted),
       const SizedBox(height: 24),
       _sectionTitle('Improve your skills', 'Practice one skill at a time', foreground, muted),
       const SizedBox(height: 13),
@@ -450,6 +453,46 @@ class _MainDashboardState extends State<MainDashboard> {
           ),
         ),
       ]),
+    );
+  }
+  Widget _storyCard(Color surface, Color foreground, Color muted) {
+    return Material(
+      color: surface,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () async {
+          final key = widget.userKey;
+          if (key == null || key.trim().isEmpty) {
+            _showInfo('Story time', 'Sign in to save your story progress and rewards.');
+            return;
+          }
+          final completed = await Navigator.of(context).push<bool>(MaterialPageRoute(
+            builder: (_) => StoryPracticeScreen(userKey: key),
+          ));
+          if (completed == true) {
+            final game = await GamificationStore.open(userKey: key);
+            if (!mounted) return;
+            setState(() => _gameProfile = game.profile);
+          }
+        },
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: _blue.withValues(alpha: .18))),
+          child: Row(children: [
+            Container(width: 48, height: 48, decoration: BoxDecoration(color: _blue.withValues(alpha: .12), borderRadius: BorderRadius.circular(15)), child: const Center(child: Text('📚', style: TextStyle(fontSize: 25))),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Story time', style: TextStyle(color: foreground, fontWeight: FontWeight.w900, fontSize: 15)),
+              const SizedBox(height: 3),
+              Text('Visit a bookshop · Read, choose and learn', style: TextStyle(color: muted, fontSize: 11)),
+              const SizedBox(height: 5),
+              Text('First completion reward: 5 gems', style: TextStyle(color: _blue, fontWeight: FontWeight.w800, fontSize: 10)),
+            ])),
+            Icon(Icons.arrow_forward_ios_rounded, size: 16, color: muted),
+          ]),
+        ),
+      ),
     );
   }
   Widget _achievementsCard(Color surface, Color foreground, Color muted) {
