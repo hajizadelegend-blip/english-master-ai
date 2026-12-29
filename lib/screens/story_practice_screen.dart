@@ -191,9 +191,10 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
         });
         return;
       }
+      final passed = _score >= 2;
       final prefs = await SharedPreferences.getInstance();
       final key = 'english_master_story_${_storyId}_completed_${widget.userKey}';
-      final firstCompletion = !(prefs.getBool(key) ?? false);
+      final firstCompletion = passed && !(prefs.getBool(key) ?? false);
       if (firstCompletion) {
         final game = await GamificationStore.open(userKey: widget.userKey);
         await game.awardGems(5);
@@ -202,6 +203,9 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
       if (!mounted) return;
       setState(() {
         _rewardEarned = firstCompletion;
+        _message = passed
+            ? (firstCompletion ? 'You earned 5 gems!' : 'Story completed. Your first-completion reward was already claimed.')
+            : 'Keep practising: answer at least two questions correctly to complete this story.';
         _finished = true;
         _saving = false;
       });
