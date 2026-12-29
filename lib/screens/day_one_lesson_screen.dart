@@ -484,7 +484,7 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
   @override
   void dispose() {
     _speech.stop();
-    _tts.stop();
+    if (_isPlayingAudio) _tts.stop();
     _writingController.dispose();
     super.dispose();
   }
