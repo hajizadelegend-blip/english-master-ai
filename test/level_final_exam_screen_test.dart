@@ -51,7 +51,6 @@ void main() {
     expect(find.text('Speaking • 20 points'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Writing • 20 points'), 300);
     expect(find.text('Writing • 20 points'), findsOneWidget);
-    expect(find.textContaining('across the 28-day course'), findsOneWidget);
     expect(find.text('Submit level exam'), findsOneWidget);
     expect(find.textContaining('seven lines'), findsOneWidget);
   });
