@@ -406,7 +406,25 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
 
   Future<void> _finish(_Lesson lesson) async {
     if (widget.activityId == 'speaking' ? _spokenWords.trim().isEmpty : _answer != lesson.correct) {
-      setState(() => _error = widget.activityId == 'speaking' ? 'Please speak first, then complete the practice.' : 'Not quite. Review the lesson and try again.');
+      if (widget.activityId == 'speaking') {
+        setState(() => _error = 'Please speak first, then complete the practice.');
+        return;
+      }
+      try {
+        final repository = widget.progressRepository ?? await LearningProgressStore.open(userKey: widget.userKey);
+        await repository.recordWrongAnswer(
+          skill: LearningSkill.values.byName(widget.activityId),
+          day: widget.day,
+          activityId: widget.activityId,
+          prompt: lesson.prompt,
+          selectedAnswer: lesson.choices[_answer!],
+          correctAnswer: lesson.choices[lesson.correct],
+        );
+      } catch (_) {
+        // A failed review-history write must not hide the incorrect-answer feedback.
+      }
+      if (!mounted) return;
+      setState(() => _error = 'Not quite. Your answer was saved to Mistake review. Try again.');
       return;
     }
     setState(() { _saving = true; _error = null; });
