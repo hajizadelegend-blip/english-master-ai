@@ -120,7 +120,7 @@ class GamificationStore {
   /// Spend one heart after an unsuccessful exercise. Returns false at zero.
   Future<bool> spendHeart() async {
     final data = _read();
-    final hearts = data['hearts'] is int ? (data['hearts'] as int).clamp(0, 5) : 5;
+    final hearts = data['hearts'] is int ? (data['hearts'] as int).clamp(0, 5).toInt() : 5;
     if (hearts == 0) return false;
     data['hearts'] = hearts - 1;
     await _write(data);
