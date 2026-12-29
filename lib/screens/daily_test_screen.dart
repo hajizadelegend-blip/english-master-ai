@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/learning_rules.dart';
+import 'day_one_lesson_screen.dart';
 import '../services/learning_progress_store.dart';
 
 class DailyTestScreen extends StatefulWidget {
@@ -58,7 +59,24 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
     _DailyQuestion('Writing', 'Choose a polite request.', ['Can I have some water, please?', 'Give water now.', 'I water have.'], 0, 20, LearningSkill.writing),
   ];
 
-  List<_DailyQuestion> get _questions => widget.day == 2 ? _dayTwoQuestions : widget.day == 3 ? _dayThreeQuestions : widget.day == 4 ? _dayFourQuestions : widget.day == 5 ? _dayFiveQuestions : _dayOneQuestions;
+  List<_DailyQuestion> get _questions {
+    if (widget.day == 1) return _dayOneQuestions;
+    if (widget.day == 2) return _dayTwoQuestions;
+    if (widget.day == 3) return _dayThreeQuestions;
+    if (widget.day == 4) return _dayFourQuestions;
+    if (widget.day == 5) return _dayFiveQuestions;
+    return DayOneLessonScreen.dailyQuestionsForDay(widget.day).map((q) {
+      final skill = switch (q.category) {
+        'Grammar' => LearningSkill.grammar,
+        'Vocabulary' => LearningSkill.vocabulary,
+        'Listening' => LearningSkill.listening,
+        'Reading' => LearningSkill.reading,
+        'Speaking' => LearningSkill.speaking,
+        _ => LearningSkill.writing,
+      };
+      return _DailyQuestion(q.category, q.prompt, q.options, q.correctIndex, q.points, skill);
+    }).toList();
+  }
 
   final Map<int, int> _answers = {};
   bool _loading = true;
