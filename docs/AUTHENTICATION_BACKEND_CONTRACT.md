@@ -6,7 +6,9 @@ This document defines the production boundary for authentication. The current Fl
 
 Use Firebase Authentication (or an equivalent managed OIDC provider) for email/password and Google sign-in.
 
-- Email/password registration must require a verified email before privileged or community actions.
+- Email/password registration must send a provider-managed verification email. The client must not enter the learning app until the provider reports `emailVerified == true`.
+- Email/password sign-in must re-check the provider's current verification claim. If unverified, send a verification email and end the pending client session.
+- Implement `sendEmailVerification` using the currently authenticated provider user; never mark an address verified based on a client-side flag.
 - Google sign-in must validate the provider-issued ID token. Never grant a role from an email string submitted by the client.
 - The backend must verify token signature, issuer, audience, expiry, and verified-email claim.
 - The configured Owner identity is `hajizadelegend@gmail.com`. Resolve Owner status only on the trusted backend after successful token verification.
@@ -54,7 +56,7 @@ Every privileged API must enforce authorization server-side:
 ## Client integration checklist
 
 1. Add provider SDK configuration and platform-specific credentials through secure environment/project configuration.
-2. Implement email/password and Google sign-in against the provider, expose the provider's current user snapshot, map its auth-state stream to `AuthService.authStateChanges`, and implement `sendPasswordResetEmail` using the provider's reset flow.
+2. Implement email/password and Google sign-in against the provider, expose the provider's current user snapshot, map its auth-state stream to `AuthService.authStateChanges`, implement `sendPasswordResetEmail` using the provider's reset flow, and implement `sendEmailVerification` for the current provider user.
 3. Obtain a provider ID token and send it to a trusted backend for verification.
 4. Load profile and role from the backend, not local preferences.
 5. Restore the provider's current session at startup and listen to `authStateChanges` so sign-in/sign-out events update routing; route authenticated users to the learning-start screen and signed-out users to the auth screen.
@@ -65,4 +67,4 @@ Every privileged API must enforce authorization server-side:
 
 Implemented in this repository: the Persian auth UI shell, injectable auth-provider contract with current-session snapshot and auth-state stream, session-aware app router, Owner-role policy model, password-attempt domain model, and unit tests.
 
-Not implemented yet: provider SDK setup, real Google/email authentication, trusted backend token verification, server-side lockout/alerts, MFA, database authorization rules, subscription verification, and production security monitoring. Do not describe the app as securely authenticated until these are implemented and tested.
+Not implemented yet: provider SDK setup, real Google/email authentication, production verification-email delivery, trusted backend token verification, server-side lockout/alerts, MFA, database authorization rules, subscription verification, and production security monitoring. Do not describe the app as securely authenticated until these are implemented and tested.
