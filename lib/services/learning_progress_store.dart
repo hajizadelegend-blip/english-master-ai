@@ -74,7 +74,7 @@ class LearningProgressStore {
     final data = _read();
     final current = _day(data, day);
     return Set<String>.from(
-      (current['completed'] as List?)?.whereType<String>() ?? const [],
+      (current['completed'] as List?)?.whereType<String>() ?? const <String>[],
     );
   }
 
@@ -117,7 +117,7 @@ class LearningProgressStore {
     final data = _read();
     final current = _day(data, day);
     final completed = Set<String>.from(
-      (current['completed'] as List?)?.whereType<String>() ?? const [],
+      (current['completed'] as List?)?.whereType<String>() ?? const <String>[],
     )..add(activityId);
     current['completed'] = completed.toList()..sort();
     await _write(data);
