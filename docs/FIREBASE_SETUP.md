@@ -72,7 +72,31 @@ The repository now includes `firestore.rules`, a `firebase.json` Firestore emula
 
 Install the test tooling with `npm install`, then run `npm run test:rules` to execute the rules suite against the Firestore emulator. The current suite checks signed-out access, cross-user reads, own-user reads, denied client writes, and default-deny behavior. After creating the Firebase project and selecting it locally, review the rules and deploy them with `firebase deploy --only firestore:rules`. Trusted backend function behavior still needs separate integration tests because Admin SDK access bypasses Firestore Security Rules. Do not loosen client write rules merely to make the UI appear connected.
 
-## 6. What remains before Firebase can be activated
+## 6. Trusted callable-functions scaffold
+
+The repository includes a TypeScript Cloud Functions scaffold in `functions/src/index.ts`:
+
+- `getMyProgress` requires Firebase callable authentication and derives the user UID from the verified request context.
+- `markMyActivityComplete` accepts only the six known activity IDs and days 1–28, and checks that the previous day passed inside a Firestore transaction before recording a self-reported completion.
+- `submitDailyTest` intentionally rejects requests. It does not accept a client-provided score or pass flag because a trusted question bank and server-side grader have not yet been implemented.
+
+Build locally with:
+
+```bash
+cd functions
+npm install
+npm run build
+```
+
+Deploy only after configuring and reviewing the actual Firebase project and backend authorization:
+
+```bash
+firebase deploy --only functions
+```
+
+The activity-completion endpoint currently records a self-report; it does not prove that the user completed the lesson. Do not treat it as high-trust evidence until lesson completion is backed by server-verifiable events or assessments. The callable functions have not been deployed or integration-tested against a live project.
+
+## 7. What remains before Firebase can be activated
 
 - Confirm which of Android, iOS, and Web will be shipped and register the exact app identifiers.
 - Generate `firebase_options.dart` and platform configuration from the actual Firebase project.
