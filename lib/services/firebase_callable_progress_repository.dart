@@ -9,10 +9,12 @@ import 'learning_progress_store.dart';
 /// client-supplied scores. It must be explicitly injected into the dashboard.
 class FirebaseCallableProgressRepository
     implements LearningProgressRepository {
-  FirebaseCallableProgressRepository._(this._functions, this._days);
+  FirebaseCallableProgressRepository._(this._functions, this._days, this._finalExamScore, this._finalExamPassed);
 
   final FirebaseFunctions _functions;
   final Map<int, Map<String, dynamic>> _days;
+  final int? _finalExamScore;
+  final bool _finalExamPassed;
 
   static const _activityIds = <String>{
     'vocabulary',
@@ -45,14 +47,17 @@ class FirebaseCallableProgressRepository
         days[day] = Map<String, dynamic>.from(entry.value as Map);
       }
     }
-    return FirebaseCallableProgressRepository._(client, days);
+    final rawExam = payload['finalExam'];
+    final score = rawExam is Map && rawExam['score'] is int ? rawExam['score'] as int : null;
+    final passed = rawExam is Map && rawExam['passed'] == true;
+    return FirebaseCallableProgressRepository._(client, days, score, passed);
   }
 
   @override
-  int? get finalExamScore => null;
+  int? get finalExamScore => _finalExamScore;
 
   @override
-  bool get finalExamPassed => false;
+  bool get finalExamPassed => _finalExamPassed;
 
   @override
   int get completedDays =>
