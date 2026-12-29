@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/material.dart';
 
 import 'package:english_master_ai/main.dart';
 import 'package:english_master_ai/screens/auth_screen.dart';
