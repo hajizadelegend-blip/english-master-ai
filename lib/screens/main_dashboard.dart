@@ -1035,7 +1035,7 @@ class _MainDashboardState extends State<MainDashboard> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Import device progress?'),
         content: const Text(
-          'This sends your current device XP, completed activity count, hearts and gems to your signed-in cloud account. It can only initialize an empty cloud wallet and progress record, and can be attempted only once. Since device data cannot be independently verified, imported rewards are capped (5,000 XP and 500 gems).',
+          'This sends your current device XP, completed activity count, hearts, gems and study streak to your signed-in cloud account. It can only initialize an empty cloud wallet and progress record, and can be attempted only once. Since device data cannot be independently verified, imported rewards are capped (5,000 XP, 500 gems and 3,650 streak days).',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
@@ -1051,6 +1051,8 @@ class _MainDashboardState extends State<MainDashboard> {
         completedActivityCount: profile.completedActivities,
         hearts: profile.hearts,
         gems: profile.gems,
+        streakDays: profile.streakDays,
+        lastStudyDate: profile.lastStudyDate ?? '',
       );
       if (!mounted) return;
       if (imported) {
