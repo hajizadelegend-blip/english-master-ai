@@ -385,6 +385,8 @@ export const importMyLegacyProgress = onCall(async (request) => {
       completedActivityCount: imported.completedActivityCount,
       dailyDate: "",
       dailyActivities: 0,
+      streakDays: imported.streakDays,
+      lastStudyDate: imported.lastStudyDate,
       migratedFromLegacy: true,
       updatedAt: FieldValue.serverTimestamp(),
     });
