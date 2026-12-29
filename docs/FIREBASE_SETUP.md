@@ -63,14 +63,14 @@ Client configuration files are not equivalent to server secrets, but should stil
 
 ## 5. Firestore rules baseline
 
-The repository now includes `firestore.rules` and a `firebase.json` pointer for Firebase CLI deployment. The rules are deliberately restrictive:
+The repository now includes `firestore.rules`, a `firebase.json` Firestore emulator configuration, and a Node-based rules test suite in `test/firestore.rules.test.js`. The rules are deliberately restrictive:
 
 - A signed-in user can read only their own user profile and progress documents.
 - Client writes to profiles and progress are denied.
 - All other paths are denied by default.
 - Trusted backend functions using the Firebase Admin SDK must validate and write progress after verifying the caller identity. Admin SDK access bypasses Firestore Security Rules, so backend authorization is mandatory.
 
-After creating the Firebase project and selecting it locally, review the rules and deploy them with `firebase deploy --only firestore:rules`. Before production, add Firebase Emulator Suite tests for signed-out access, cross-user reads, denied client writes, and authorized backend function behavior. Do not loosen client write rules merely to make the UI appear connected.
+Install the test tooling with `npm install`, then run `npm run test:rules` to execute the rules suite against the Firestore emulator. The current suite checks signed-out access, cross-user reads, own-user reads, denied client writes, and default-deny behavior. After creating the Firebase project and selecting it locally, review the rules and deploy them with `firebase deploy --only firestore:rules`. Trusted backend function behavior still needs separate integration tests because Admin SDK access bypasses Firestore Security Rules. Do not loosen client write rules merely to make the UI appear connected.
 
 ## 6. What remains before Firebase can be activated
 
@@ -80,6 +80,7 @@ After creating the Firebase project and selecting it locally, review the rules a
 - Run `flutter pub get`, `flutter analyze`, and `flutter test` in a Flutter-enabled environment.
 - Verify email verification, password reset, Google sign-in, session restore, and sign-out using Firebase Auth Emulator or dedicated test accounts on every target platform.
 - Choose and implement the trusted backend/runtime for ID-token verification and security enforcement.
+- Run the Firestore emulator suite and Flutter analyzer/tests in CI or a local development environment; the repository changes have not yet been executed in this session.
 
 Until project configuration and emulator/platform tests are complete, the default auth service deliberately fails closed and no real account can be created through the default app.
 
