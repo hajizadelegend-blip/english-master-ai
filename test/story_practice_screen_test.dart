@@ -27,7 +27,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Nice work! You used the key words.'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('I would like a book, please.'));
+    await tester.scrollUntilVisible(find.text('I would like a book, please.'), 180, scrollable: find.byType(Scrollable).last);
     await tester.tap(find.text('I would like a book, please.'));
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
@@ -109,13 +109,13 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('I am from Herat.'));
+    await tester.scrollUntilVisible(find.text('I am from Herat.'), 180, scrollable: find.byType(Scrollable).last);
     await tester.tap(find.text('I am from Herat.'));
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('A storybook, please.'));
+    await tester.scrollUntilVisible(find.text('A storybook, please.'), 180, scrollable: find.byType(Scrollable).last);
     await tester.tap(find.text('A storybook, please.'));
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
@@ -146,7 +146,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('I would like a book, please.'));
+    await tester.scrollUntilVisible(find.text('I would like a book, please.'), 180, scrollable: find.byType(Scrollable).last);
     await tester.tap(find.text('I would like a book, please.'));
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
