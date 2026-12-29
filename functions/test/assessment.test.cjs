@@ -38,3 +38,19 @@ test("rejects days that are not yet in the trusted bank", () => {
   assert.throws(() => getAssessmentQuestions(6), (error) => error.code === "failed-precondition");
   assert.throws(() => gradeDailyAssessment(28, {}), (error) => error.code === "failed-precondition");
 });
+test("every currently supported day has six unique questions totaling 100 points", () => {
+  for (let day = 1; day <= 5; day++) {
+    const questions = getAssessmentQuestions(day);
+    assert.equal(questions.length, 6, `day ${day} question count`);
+    assert.equal(new Set(questions.map((question) => question.id)).size, 6);
+    assert.deepEqual(
+      questions.map((question) => question.category),
+      ["Grammar", "Vocabulary", "Listening", "Reading", "Speaking", "Writing"],
+    );
+    assert.equal(questions.reduce((sum, question) => sum + question.points, 0), 100);
+    for (const question of questions) {
+      assert.ok(question.options.length >= 2);
+      assert.ok(question.options.every((option) => typeof option === "string" && option.length > 0));
+    }
+  }
+});
