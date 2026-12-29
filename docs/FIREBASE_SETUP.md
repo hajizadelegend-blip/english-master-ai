@@ -23,7 +23,7 @@ In Firebase Console → Authentication → Sign-in method:
 
 ## 3. Flutter SDK and adapter status
 
-The repository now declares `firebase_core` and `firebase_auth` in `pubspec.yaml` and includes `FirebaseAuthService` in `lib/services/firebase_auth_service.dart`. The adapter implements email/password registration and sign-in, Google provider sign-in through Firebase Auth, verification email, password-reset email, sign-out, current-user snapshots, and auth-state streaming. It maps Firebase's immutable UID to `AuthenticatedUser.uid`.
+The repository now declares `firebase_core`, `firebase_auth`, and `google_sign_in` in `pubspec.yaml` and includes `FirebaseAuthService` in `lib/services/firebase_auth_service.dart`. The adapter implements email/password registration and sign-in, Google sign-in using the native `google_sign_in` SDK on Android/iOS and Firebase popup on Web, verification email, password-reset email, sign-out, current-user snapshots, and auth-state streaming. It maps Firebase's immutable UID to `AuthenticatedUser.uid`.
 
 The application still defaults to `UnconfiguredAuthService` in `lib/main.dart`. This is intentional: there is no real project configuration in the repository, so Firebase is not initialized and account creation/login are not active in the default build.
 
@@ -46,7 +46,7 @@ Future<void> main() async {
 }
 ```
 
-The adapter returns provider errors to the existing UI, which currently displays safe generic messages. Google sign-in requires Google provider activation and valid platform OAuth configuration. Verify the Google provider flow on each selected target platform before release.
+The adapter returns provider errors to the existing UI, which currently displays safe generic messages. Google sign-in requires Google provider activation and valid platform OAuth configuration. On Android/iOS the adapter obtains a Google ID token with `google_sign_in` and exchanges it for a Firebase credential; on Web it uses Firebase's popup flow. Verify the Google provider flow on each selected target platform before release.
 
 ## 4. Trusted backend requirements
 
