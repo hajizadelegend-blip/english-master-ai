@@ -1,15 +1,25 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
+import 'firebase_options.dart';
 import 'models/authenticated_user.dart';
 import 'screens/auth_screen.dart';
 import 'screens/learning_start_screen.dart';
 import 'screens/main_dashboard.dart';
 import 'services/auth_service.dart';
+import 'services/firebase_auth_service.dart';
 
-void main() {
-  runApp(const EnglishMasterAI());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+  runApp(EnglishMasterAI(
+    authService: FirebaseAuthService(FirebaseAuth.instance),
+  ));
 }
 
 class EnglishMasterAI extends StatelessWidget {
@@ -35,7 +45,6 @@ class EnglishMasterAI extends StatelessWidget {
 }
 
 /// Routes from the provider's session snapshot and subsequent session events.
-/// The default provider is unconfigured and never creates a session.
 class AppSessionRouter extends StatefulWidget {
   const AppSessionRouter({super.key, required this.authService});
 
