@@ -12,6 +12,7 @@ import 'daily_test_screen.dart';
 import 'level_final_exam_screen.dart';
 import 'story_practice_screen.dart';
 import 'conversation_practice_screen.dart';
+import 'master_ai_screen.dart';
 
 /// Main English Master AI dashboard UI foundation.
 /// Kept separate from main.dart to avoid replacing existing app flows.
@@ -329,10 +330,7 @@ class _MainDashboardState extends State<MainDashboard> {
                 heroTag: 'master-ai-voice',
                 backgroundColor: _blue,
                 foregroundColor: Colors.white,
-                onPressed: () => _showInfo(
-                  'Master AI',
-                  'Voice assistant connection will be added with secure AI and speech services.',
-                ),
+                onPressed: _openMasterAi,
                 icon: const Icon(Icons.graphic_eq_rounded),
                 label: const Text('Master AI'),
               )
@@ -340,10 +338,7 @@ class _MainDashboardState extends State<MainDashboard> {
                 heroTag: 'master-ai-voice',
                 backgroundColor: _blue,
                 foregroundColor: Colors.white,
-                onPressed: () => _showInfo(
-                  'Master AI',
-                  'Voice assistant connection will be added with secure AI and speech services.',
-                ),
+                onPressed: _openMasterAi,
                 child: const Icon(Icons.graphic_eq_rounded, size: 32),
               ),
         bottomNavigationBar: isWide
@@ -367,6 +362,12 @@ class _MainDashboardState extends State<MainDashboard> {
                 ),
               ),
       ),
+    );
+  }
+
+  void _openMasterAi() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const MasterAiScreen()),
     );
   }
 
