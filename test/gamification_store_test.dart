@@ -85,6 +85,6 @@ void main() {
     expect(game.profile.dailyQuestClaimed, isTrue);
     expect(await game.claimDailyQuestReward(now: today), isFalse);
     expect(game.profile.gems, 10);
-    expect(game.profile.dailyQuestClaimed, isFalse == false);
+    expect(game.profile.dailyActivities, 3);
   });
 }
