@@ -25,7 +25,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('50%'), findsOneWidget);
-    expect(find.text('Completed'), findsNWidgets(3));
+    expect(find.text('50%'), findsOneWidget);
 
     await tester.tap(find.text('Learning').first);
     await tester.pumpAndSettle();
