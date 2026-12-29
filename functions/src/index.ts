@@ -275,7 +275,14 @@ export const getMyGamification = onCall(async (request) => {
   const data = snapshot.data() ?? {};
   const dateKey = new Date().toISOString().slice(0, 10);
   const safe = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
-  return { xp: safe(data.xp), completedActivityCount: safe(data.completedActivityCount), dailyActivities: data.dailyDate === dateKey ? safe(data.dailyActivities) : 0, dailyQuestClaimed: data.dailyQuestClaimedDate === dateKey };
+  return {
+    xp: safe(data.xp),
+    completedActivityCount: safe(data.completedActivityCount),
+    dailyActivities: data.dailyDate === dateKey ? safe(data.dailyActivities) : 0,
+    dailyQuestClaimed: data.dailyQuestClaimedDate === dateKey,
+    streakDays: safe(data.streakDays),
+    lastStudyDate: typeof data.lastStudyDate === "string" ? data.lastStudyDate : "",
+  };
 });
 
 /** Grants 10 gems once per UTC day after three server-recorded activities. */
