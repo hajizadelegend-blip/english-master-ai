@@ -36,8 +36,8 @@ class _MainDashboardState extends State<MainDashboard> {
   bool _progressLoading = false;
   int get _currentDay => _completedDays < 28 ? _completedDays + 1 : 28;
   bool _darkMode = false;
-  static const _blue = Color(0xFF246BFD);
-  static const _navy = Color(0xFF10234A);
+  static const _blue = Color(0xFF153A6B);
+  static const _navy = Color(0xFF102B4E);
 
   @override
   void initState() {
