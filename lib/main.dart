@@ -150,7 +150,6 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
   ) async {
     try {
       final preferences = await SharedPreferences.getInstance();
-      final saved = await preferences.setBool(_placementKey(user), true);
       final correctSaved = await preferences.setInt(
         'english_master_placement_correct_${user.storageKey}',
         result.correct,
@@ -163,9 +162,11 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
         'english_master_placement_level_${user.storageKey}',
         result.estimatedLevel,
       );
-      if (!saved || !correctSaved || !totalSaved || !levelSaved) {
+      if (!correctSaved || !totalSaved || !levelSaved) {
         throw StateError('Placement result could not be saved.');
       }
+      final saved = await preferences.setBool(_placementKey(user), true);
+      if (!saved) throw StateError('Placement result could not be saved.');
       if (!mounted || _user?.uid != user.uid) return;
       setState(() => _placementCompleted = true);
       _openDashboard(user);
