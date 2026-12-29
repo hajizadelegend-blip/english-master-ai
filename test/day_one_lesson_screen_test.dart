@@ -18,6 +18,8 @@ void main() {
     expect(find.text('Everyday greetings'), findsOneWidget);
     await tester.tap(find.text('Thank you'));
     await tester.pump();
+    await tester.ensureVisible(find.text('Check answer and complete lesson'));
+    await tester.pump();
     await tester.tap(find.text('Check answer and complete lesson'));
     await tester.pumpAndSettle();
 
