@@ -30,7 +30,7 @@ class LearningMistake {
     final data = Map<String, dynamic>.from(value);
     final skill = data['skill'];
     final day = data['day'];
-    const validSkills = LearningSkill.values.map((value) => value.name).toSet();
+    final validSkills = LearningSkill.values.map((value) => value.name).toSet();
     final activityId = data['activityId'] is String ? data['activityId'] as String : skill;
     final prompt = data['prompt'];
     final selectedAnswer = data['selectedAnswer'];
