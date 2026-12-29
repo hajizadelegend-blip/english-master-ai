@@ -48,6 +48,9 @@ class _MainDashboardState extends State<MainDashboard> {
     if (key == null || key.trim().isEmpty) return;
     setState(() => _progressLoading = true);
     try {
+      if (widget.useCloudAssessment && widget.progressRepositoryFactory == null) {
+        throw StateError('Cloud assessment requires a cloud progress repository.');
+      }
       final store = await (widget.progressRepositoryFactory?.call(key) ??
           LearningProgressStore.open(userKey: key));
       if (!mounted) return;
@@ -357,7 +360,13 @@ class _MainDashboardState extends State<MainDashboard> {
 
   Widget _settingsTile(Color surface, Color foreground, String title, String subtitle, IconData icon, {VoidCallback? onTap}) => Card(
     color: surface, elevation: 0,
-    child: ListTile(leading: Icon(icon, color: _blue), title: Text(title, style: TextStyle(color: foreground)), subtitle: Text(subtitle), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => _showInfo(title, 'This setting will be connected to account preferences.')),
+    child: ListTile(
+      leading: Icon(icon, color: _blue),
+      title: Text(title, style: TextStyle(color: foreground)),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onTap ?? () => _showInfo(title, 'This setting will be connected to account preferences.'),
+    ),
   );
 
   Widget _community(Color surface, Color foreground, Color muted) => ListView(padding: const EdgeInsets.all(20), children: [
