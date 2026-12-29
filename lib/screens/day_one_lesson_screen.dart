@@ -63,9 +63,18 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     'speaking': _Lesson('Talk about your day', 'Practise describing a daily routine aloud.', 'Say aloud: “I wake up at seven. I study English in the evening.” Recording and pronunciation scoring are not connected yet.', 'Choose the correct sentence.', ['She study at night.', 'She studies at night.', 'She studying at night.'], 1, 'With she, use “studies”.'),
   };
 
+  static const _dayFiveLessons = <String, _Lesson>{
+    'vocabulary': _Lesson('Food and drinks', 'Learn common food and drink words.', 'bread = نان • rice = برنج • water = آب • tea = چای • apple = سیب', 'Which word means «آب»?', ['Tea', 'Water', 'Bread'], 1, 'Water means آب.'),
+    'grammar': _Lesson('Countable and uncountable nouns', 'Use some with plural or uncountable nouns.', 'Use “some” in positive sentences: “some apples”, “some rice”. Use “a/an” with one countable item: “an apple”.', 'Choose the correct phrase.', ['an rice', 'some rice', 'a rice'], 1, 'Rice is uncountable, so use “some rice”.'),
+    'listening': _Lesson('Ordering a drink', 'Understand a short café conversation.', 'Text transcript (audio is not connected yet): “Customer: Can I have a cup of tea, please? Server: Of course. Anything else? Customer: A glass of water, please.”', 'What does the customer order first?', ['Coffee', 'Tea', 'Juice'], 1, 'The customer first asks for a cup of tea.'),
+    'writing': _Lesson('Write a food request', 'Make a polite request.', 'Pattern: “Can I have some water, please?” Use “Can I have…?” to ask politely.', 'Which request is polite and correct?', ['Can I have some water, please?', 'Give water now.', 'I water have.'], 0, '“Can I have… please?” is a polite request.'),
+    'reading': _Lesson('Read a simple menu', 'Find food and drink information.', '“Today’s menu: rice and chicken, vegetable soup, tea, water and apple juice.”', 'Which drink is listed on the menu?', ['Tea', 'Milkshake', 'Lemon soda'], 0, 'Tea is listed on the menu.'),
+    'speaking': _Lesson('Talk about food you like', 'Practise saying what you like.', 'Say aloud: “I like apples. I drink water every day.” Recording and pronunciation scoring are not connected yet.', 'Choose the correct sentence.', ['I likes tea.', 'I like tea.', 'I liking tea.'], 1, 'Use “I like”, not “I likes”.'),
+  };
+
   @override
   Widget build(BuildContext context) {
-    final lessons = widget.day == 1 ? _lessons : widget.day == 2 ? _dayTwoLessons : widget.day == 3 ? _dayThreeLessons : widget.day == 4 ? _dayFourLessons : null;
+    final lessons = widget.day == 1 ? _lessons : widget.day == 2 ? _dayTwoLessons : widget.day == 3 ? _dayThreeLessons : widget.day == 4 ? _dayFourLessons : widget.day == 5 ? _dayFiveLessons : null;
     final lesson = lessons?[widget.activityId];
     if (lesson == null) {
       return Scaffold(appBar: AppBar(title: const Text('Lesson')), body: const Center(child: Text('This lesson is not available yet.')));
