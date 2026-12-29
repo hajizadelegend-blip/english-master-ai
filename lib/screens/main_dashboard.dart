@@ -239,7 +239,10 @@ class _MainDashboardState extends State<MainDashboard> {
               final key = widget.userKey;
               if (key == null) return;
               await Navigator.of(context).push<int>(MaterialPageRoute(
-                builder: (_) => LevelFinalExamScreen(userKey: key),
+                builder: (_) => LevelFinalExamScreen(
+                  userKey: key,
+                  useCloudExam: widget.useCloudAssessment,
+                ),
               ));
               await _loadProgress();
             },
