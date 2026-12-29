@@ -38,6 +38,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('28-day level exam'), findsOneWidget);
+    expect(find.textContaining('across the 28-day course'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Grammar • 15 points'), 250);
     expect(find.text('Grammar • 15 points'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Vocabulary • 15 points'), 250);
