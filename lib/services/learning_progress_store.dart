@@ -1,0 +1,150 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/learning_rules.dart';
+
+/// Local progress cache for the learning UI.
+///
+/// This is a device-local foundation, not a cross-device account database.
+/// Replace or synchronize it with an authenticated backend before production.
+class LearningProgressStore {
+  LearningProgressStore._(this._preferences, this._userKey);
+
+  final SharedPreferences _preferences;
+  final String _userKey;
+
+  static const dailyActivities = <String>[
+    'vocabulary',
+    'grammar',
+    'listening',
+    'writing',
+    'reading',
+    'speaking',
+  ];
+
+  String get _storageKey => 'english_master_progress_$_userKey';
+
+  static Future<LearningProgressStore> open({
+    required String userKey,
+  }) async {
+    if (userKey.trim().isEmpty) {
+      throw ArgumentError.value(userKey, 'userKey', 'Must not be empty.');
+    }
+    final preferences = await SharedPreferences.getInstance();
+    return LearningProgressStore._(preferences, userKey.trim());
+  }
+
+  Map<String, dynamic> _read() {
+    final raw = _preferences.getString(_storageKey);
+    if (raw == null || raw.isEmpty) return <String, dynamic>{};
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map<String, dynamic>
+          ? decoded
+          : <String, dynamic>{};
+    } on FormatException {
+      return <String, dynamic>{};
+    }
+  }
+
+  Future<void> _write(Map<String, dynamic> data) async {
+    final saved = await _preferences.setString(_storageKey, jsonEncode(data));
+    if (!saved) {
+      throw StateError('Could not save learning progress on this device.');
+    }
+  }
+
+  Map<String, dynamic> _day(Map<String, dynamic> data, int day) {
+    if (day < 1 || day > 28) {
+      throw RangeError.range(day, 1, 28, 'day');
+    }
+    final days = Map<String, dynamic>.from(
+      (data['days'] as Map?)?.cast<String, dynamic>() ?? const {},
+    );
+    final current = Map<String, dynamic>.from(
+      (days['$day'] as Map?)?.cast<String, dynamic>() ?? const {},
+    );
+    days['$day'] = current;
+    data['days'] = days;
+    return current;
+  }
+
+  Set<String> completedActivities(int day) {
+    final data = _read();
+    final current = _day(data, day);
+    return Set<String>.from(
+      (current['completed'] as List?)?.whereType<String>() ?? const [],
+    );
+  }
+
+  double dailyCompletion(int day) =>
+      completedActivities(day).length / dailyActivities.length;
+
+  int get completedDays {
+    final data = _read();
+    final days = (data['days'] as Map?)?.cast<String, dynamic>() ?? const {};
+    var count = 0;
+    for (var day = 1; day <= 28; day++) {
+      final current = (days['$day'] as Map?)?.cast<String, dynamic>() ?? const {};
+      if (current['passed'] == true) count++;
+    }
+    return count;
+  }
+
+  int mistakesFor(LearningSkill skill) {
+    final data = _read();
+    final mistakes =
+        (data['mistakes'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final value = mistakes[skill.name];
+    return value is int && value >= 0 ? value : 0;
+  }
+
+  Future<void> recordMistake(LearningSkill skill) async {
+    final data = _read();
+    final mistakes = Map<String, dynamic>.from(
+      (data['mistakes'] as Map?)?.cast<String, dynamic>() ?? const {},
+    );
+    mistakes[skill.name] = (mistakes[skill.name] as int? ?? 0) + 1;
+    data['mistakes'] = mistakes;
+    await _write(data);
+  }
+
+  Future<void> markActivityComplete(int day, String activityId) async {
+    if (!dailyActivities.contains(activityId)) {
+      throw ArgumentError.value(activityId, 'activityId', 'Unknown activity.');
+    }
+    final data = _read();
+    final current = _day(data, day);
+    final completed = Set<String>.from(
+      (current['completed'] as List?)?.whereType<String>() ?? const [],
+    )..add(activityId);
+    current['completed'] = completed.toList()..sort();
+    await _write(data);
+  }
+
+  Future<bool> saveDailyTestScore(int day, int score) async {
+    if (score < 0 || score > 100) {
+      throw RangeError.range(score, 0, 100, 'score');
+    }
+    final data = _read();
+    final current = _day(data, day);
+    final passed = DailyTestResult(score).passed;
+    current['testScore'] = score;
+    current['passed'] = passed;
+    await _write(data);
+    return passed;
+  }
+
+  /// A learner can work on a day only after the previous day has passed.
+  bool isDayUnlocked(int day) {
+    if (day < 1 || day > 28) return false;
+    if (day == 1) return true;
+    final data = _read();
+    final days = (data['days'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final previous = (days['${day - 1}'] as Map?)
+            ?.cast<String, dynamic>() ??
+        const {};
+    return previous['passed'] == true;
+  }
+}
