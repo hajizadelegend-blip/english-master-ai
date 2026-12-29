@@ -13,6 +13,7 @@ import 'screens/main_dashboard.dart';
 import 'screens/placement_assessment_screen.dart';
 import 'services/auth_service.dart';
 import 'services/firebase_auth_service.dart';
+import 'services/firebase_callable_progress_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -238,6 +239,9 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
       return MainDashboard(
         userKey: user.storageKey,
         onSignOut: _signOut,
+        useCloudAssessment: true,
+        progressRepositoryFactory: (_) =>
+            FirebaseCallableProgressRepository.open(),
       );
     }
 
