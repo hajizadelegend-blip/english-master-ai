@@ -620,3 +620,47 @@ export const askMasterAI = onCall({ secrets: [geminiApiKey] }, async (request) =
   }
   return { answer };
 });
+
+
+/** AI writing feedback for a learner's own English sentence. */
+export const reviewEnglishWriting = onCall({ secrets: [geminiApiKey] }, async (request) => {
+  requireUid(request);
+  const payload = request.data as { text?: unknown; task?: unknown };
+  const text = typeof payload?.text === "string" ? payload.text.trim() : "";
+  const task = typeof payload?.task === "string" ? payload.task.trim() : "";
+  if (!text || text.length > 1500 || task.length > 500) {
+    throw new HttpsError("invalid-argument", "Submit writing up to 1,500 characters and a short task.");
+  }
+  const key = geminiApiKey.value();
+  if (!key) {
+    throw new HttpsError("failed-precondition", "Writing AI is not configured. Add GEMINI_API_KEY in Firebase Secret Manager.");
+  }
+  let response: Response;
+  try {
+    response = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{
+              text: "You are a kind English writing teacher for beginner learners. Review the student's text. Return concise feedback in this exact structure: Corrected version: ... then What to improve: ... then One tip: ... Preserve the student's meaning. Explain simply, and do not invent mistakes. If the sentence is already correct, say so and suggest one natural alternative. Use simple Persian only for a brief explanation if it helps.",
+            }],
+          },
+          contents: [{ role: "user", parts: [{ text: "Task: " + (task || "Improve my English writing") + "\nStudent writing: " + text }] }],
+          generationConfig: { temperature: 0.25, maxOutputTokens: 450 },
+        }),
+      },
+    );
+  } catch (_) {
+    throw new HttpsError("unavailable", "The writing tutor could not reach its language service.");
+  }
+  if (!response.ok) throw new HttpsError("unavailable", "The writing tutor is temporarily unavailable.");
+  const result = await response.json() as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const feedback = result.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim();
+  if (!feedback) throw new HttpsError("unavailable", "The writing tutor returned no feedback.");
+  return { feedback };
+});
