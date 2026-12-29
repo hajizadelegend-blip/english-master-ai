@@ -42,6 +42,8 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
   int? _answer;
   final TextEditingController _writingController = TextEditingController();
   bool _saving = false;
+  bool _checkingWriting = false;
+  String? _writingFeedback;
   String? _error;
   final stt.SpeechToText _speech = stt.SpeechToText();
   final FlutterTts _tts = FlutterTts();
@@ -343,8 +345,29 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                     ),
                     onChanged: (_) => setState(() => _error = null),
                   ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _checkingWriting ? null : () => _getWritingFeedback(lesson),
+                      icon: _checkingWriting
+                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.auto_awesome_rounded),
+                      label: Text(_checkingWriting ? 'Checking your writing…' : 'Get AI writing feedback'),
+                    ),
+                  ),
+                  if (_writingFeedback != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(color: const Color(0xFFEFF5FC), borderRadius: BorderRadius.circular(14)),
+                      child: SelectableText(_writingFeedback!, style: const TextStyle(height: 1.5)),
+                    ),
+                  ],
                   const SizedBox(height: 8),
-                  const Text('Basic writing check: use at least four words, a capital letter and ending punctuation. AI grammar feedback is not connected yet.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                  const Text('Basic completion check: use at least four words, a capital letter and ending punctuation. The AI feedback button checks grammar and clarity.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+ use at least four words, a capital letter and ending punctuation. AI grammar feedback is not connected yet.', style: TextStyle(color: Colors.grey, fontSize: 12)),
                 ] else ...[
                 const Text(
                   'Quick check',
@@ -487,6 +510,37 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     if (_isPlayingAudio) _tts.stop();
     _writingController.dispose();
     super.dispose();
+  }
+
+  Future<void> _getWritingFeedback(_Lesson lesson) async {
+    final text = _writingController.text.trim();
+    if (text.isEmpty || _checkingWriting) return;
+    setState(() { _checkingWriting = true; _writingFeedback = null; _error = null; });
+    try {
+      final callable = FirebaseFunctions.instance.httpsCallable(
+        'reviewEnglishWriting',
+        options: HttpsCallableOptions(timeout: const Duration(seconds: 45)),
+      );
+      final response = await callable.call(<String, dynamic>{
+        'text': text,
+        'task': lesson.goal,
+      });
+      final data = response.data;
+      final feedback = data is Map && data['feedback'] is String ? data['feedback'] as String : '';
+      if (!mounted) return;
+      setState(() => _writingFeedback = feedback.isEmpty ? 'No feedback was returned. Please try again.' : feedback);
+    } on FirebaseFunctionsException catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error.code == 'failed-precondition'
+          ? 'Writing AI is not configured on the server yet.'
+          : error.code == 'unauthenticated'
+              ? 'Please sign in again to use AI writing feedback.'
+              : 'Could not reach the writing tutor. Please try again.');
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Something went wrong while checking your writing.');
+    } finally {
+      if (mounted) setState(() => _checkingWriting = false);
+    }
   }
 
   bool get _isWritingResponseAcceptable {
