@@ -40,6 +40,40 @@ class LevelExamWeights {
       totalScore(scores) >= passMark;
 }
 
+
+/// Calculates the level exam score. The writing score is awarded only when
+/// the learner submits at least seven non-empty paragraph lines. This is a
+/// structural check, not an assessment of writing quality.
+class LevelExamScoring {
+  static int calculate({
+    required Map<LearningSkill, int> objectiveScores,
+    required int paragraphLines,
+  }) {
+    const objectiveSkills = <LearningSkill>{
+      LearningSkill.grammar,
+      LearningSkill.vocabulary,
+      LearningSkill.listening,
+      LearningSkill.reading,
+      LearningSkill.speaking,
+    };
+    if (objectiveScores.length != objectiveSkills.length ||
+        !objectiveScores.keys.toSet().containsAll(objectiveSkills)) {
+      throw ArgumentError('Scores must include all five non-writing skills.');
+    }
+    for (final skill in objectiveSkills) {
+      final score = objectiveScores[skill]!;
+      if (score < 0 || score > LevelExamWeights.values[skill]!) {
+        throw ArgumentError.value(score, skill.name, 'Score is outside its weight.');
+      }
+    }
+    final writingScore = paragraphLines >= 7
+        ? LevelExamWeights.values[LearningSkill.writing]!
+        : 0;
+    return objectiveScores.values.fold(0, (sum, value) => sum + value) +
+        writingScore;
+  }
+}
+
 /// A final exam may only draw questions from material actually taught
 /// and studied by this learner during the current level.
 class ExamEligibility {
