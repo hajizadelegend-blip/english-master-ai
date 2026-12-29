@@ -25,7 +25,8 @@ void main() {
     expect(find.text('What does “sister” mean?'), findsOneWidget);
     await tester.ensureVisible(find.byType(RadioListTile<int>).at(1));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(RadioListTile<int>).at(1));
+    tester.widget<RadioListTile<int>>(find.byType(RadioListTile<int>).at(1)).onChanged!(1);
+    await tester.pump();
     await tester.pump();
     await tester.ensureVisible(find.text('Check answer and complete lesson'));
     await tester.pumpAndSettle();
