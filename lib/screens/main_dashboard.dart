@@ -9,12 +9,13 @@ import 'level_final_exam_screen.dart';
 /// Main English Master AI dashboard UI foundation.
 /// Kept separate from main.dart to avoid replacing existing app flows.
 class MainDashboard extends StatefulWidget {
-  const MainDashboard({super.key, this.userKey, this.onActivitySelected, this.onSignOut});
+  const MainDashboard({super.key, this.userKey, this.onActivitySelected, this.onSignOut, this.progressRepositoryFactory});
 
   /// Pass a stable authenticated user ID. If omitted, progress remains in demo mode.
   final String? userKey;
   final ValueChanged<String>? onActivitySelected;
   final VoidCallback? onSignOut;
+  final LearningProgressRepositoryFactory? progressRepositoryFactory;
 
   @override
   State<MainDashboard> createState() => _MainDashboardState();
@@ -22,7 +23,7 @@ class MainDashboard extends StatefulWidget {
 
 class _MainDashboardState extends State<MainDashboard> {
   int _tab = 0;
-  LearningProgressStore? _progressStore;
+  LearningProgressRepository? _progressStore;
   double _todayProgress = 0;
   int _completedDays = 0;
   int? _finalExamScore;
@@ -44,7 +45,8 @@ class _MainDashboardState extends State<MainDashboard> {
     if (key == null || key.trim().isEmpty) return;
     setState(() => _progressLoading = true);
     try {
-      final store = await LearningProgressStore.open(userKey: key);
+      final store = await (widget.progressRepositoryFactory?.call(key) ??
+          LearningProgressStore.open(userKey: key));
       if (!mounted) return;
       final completed = store.completedDays;
       final currentDay = completed < 28 ? completed + 1 : 28;
