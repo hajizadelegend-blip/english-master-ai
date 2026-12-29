@@ -180,9 +180,7 @@ class _MainDashboardState extends State<MainDashboard> {
                 ])
               : pages,
         ),
-        floatingActionButtonLocation: isWide
-            ? FloatingActionButtonLocation.endFloat
-            : FloatingActionButtonLocation.centerDocked,
+        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
         floatingActionButton: isWide
             ? FloatingActionButton.extended(
                 heroTag: 'master-ai-voice',
@@ -210,8 +208,7 @@ class _MainDashboardState extends State<MainDashboard> {
             : BottomAppBar(
                 color: surface,
                 elevation: 14,
-                shape: const CircularNotchedRectangle(),
-                notchMargin: 9,
+                shape: null,
                 child: SizedBox(
                   height: 68,
                   child: Row(
