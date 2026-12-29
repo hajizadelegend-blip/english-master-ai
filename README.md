@@ -27,7 +27,7 @@ English Master AI is a Flutter-based English learning application designed to he
 
 - Flutter and Dart
 - Shared Preferences for current local progress storage
-- Firebase Authentication or an equivalent managed identity provider: planned, not connected
+- Firebase Authentication SDK and adapter foundation (project configuration still pending)
 - Trusted backend and cloud database: planned, not connected
 
 ## Current project status
@@ -38,13 +38,14 @@ Implemented foundations include the Persian registration/login interface, the le
 
 Important limitations:
 
-- Email/password, Google sign-in, password-reset email, and email-verification delivery are not connected to a real identity provider. The auth screen currently validates input locally and displays an explanatory message.
-- The app routes an injected authenticated user to the learning-start screen; the default auth service is intentionally unconfigured, so real account sign-in is not yet available.
+- A Firebase Auth adapter is implemented for email/password, Google provider sign-in, password-reset email, email verification, sign-out, and auth-state streaming. The Firebase SDK dependencies are declared, but the adapter is not active in the default app because project-specific Firebase configuration and platform setup have not yet been generated.
+- The app routes an injected verified identity to the learning-start screen; the default auth service remains intentionally unconfigured, so real account sign-in is not yet available.
+
 - Learning progress currently uses device-local storage; it is not synchronized across devices. A repository interface and restrictive Firestore rules baseline are present, but no cloud adapter or trusted write backend is connected.
 - Owner/Admin policies and the 15-failed-attempt lock rule are domain models and documentation only. They are not enforced by a trusted backend.
 - Audio-based listening, speech recognition, and AI-scored writing are not yet implemented.
 
-See [the authentication backend contract](docs/AUTHENTICATION_BACKEND_CONTRACT.md) and [progress backend contract](docs/PROGRESS_BACKEND_CONTRACT.md) for production integration and security boundaries. Firestore client rules are in `firestore.rules` and intentionally deny client writes until trusted backend validation is implemented.
+See [the authentication backend contract](docs/AUTHENTICATION_BACKEND_CONTRACT.md), [Firebase setup guide](docs/FIREBASE_SETUP.md), and [progress backend contract](docs/PROGRESS_BACKEND_CONTRACT.md) for setup steps and production security boundaries. Firestore client rules are in `firestore.rules` and intentionally deny client writes until trusted backend validation is implemented.
 
 ## Supported platforms
 
