@@ -24,8 +24,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Food and drinks'), findsOneWidget);
-    await tester.ensureVisible(find.text('Water').last);
-    await tester.tap(find.text('Water').last);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('lesson-choice-1')), 250);
+    await tester.tap(find.byKey(const ValueKey('lesson-choice-1')));
     await tester.pumpAndSettle();
     await tester.pump();
     await tester.pump();
