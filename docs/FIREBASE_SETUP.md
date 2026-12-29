@@ -21,18 +21,32 @@ In Firebase Console → Authentication → Sign-in method:
 - For Android Google sign-in, register the signing certificate SHA-1 and SHA-256 fingerprints for the relevant build variants.
 - For iOS, verify the reversed client ID URL scheme is configured as required by the current FlutterFire instructions.
 
-## 3. Configure the Flutter application
+## 3. Flutter SDK and adapter status
 
-Use the official FlutterFire CLI to generate `firebase_options.dart` for the registered platforms. Keep environment-specific configuration out of committed source where the deployment workflow requires it. Add the maintained FlutterFire packages only after confirming the target platforms and supported SDK versions.
+The repository now declares `firebase_core` and `firebase_auth` in `pubspec.yaml` and includes `FirebaseAuthService` in `lib/services/firebase_auth_service.dart`. The adapter implements email/password registration and sign-in, Google provider sign-in through Firebase Auth, verification email, password-reset email, sign-out, current-user snapshots, and auth-state streaming. It maps Firebase's immutable UID to `AuthenticatedUser.uid`.
 
-The app still needs a concrete `AuthService` implementation that:
-- calls Firebase Auth for email/password registration and sign-in;
-- sends password-reset requests through Firebase Auth's provider-managed reset email flow;
-- uses the Google sign-in SDK and Firebase credential exchange;
-- maps Firebase's immutable UID to `AuthenticatedUser.uid`;
-- exposes auth-state changes so the app can restore and end sessions;
-- translates provider errors into safe user-facing messages;
-- never assigns Owner/Admin roles from client-side email comparisons.
+The application still defaults to `UnconfiguredAuthService` in `lib/main.dart`. This is intentional: there is no real project configuration in the repository, so Firebase is not initialized and account creation/login are not active in the default build.
+
+After registering the real project/platforms and generating the configuration above, initialize Firebase before `runApp` and inject the adapter. The following is the activation pattern; do not commit it until `firebase_options.dart` exists and the target platforms have been chosen:
+
+```dart
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'firebase_options.dart';
+import 'services/firebase_auth_service.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+  runApp(EnglishMasterAI(
+    authService: FirebaseAuthService(FirebaseAuth.instance),
+  ));
+}
+```
+
+The adapter returns provider errors to the existing UI, which currently displays safe generic messages. Google sign-in requires Google provider activation and valid platform OAuth configuration. Verify the Google provider flow on each selected target platform before release.
 
 ## 4. Trusted backend requirements
 
@@ -58,15 +72,16 @@ The repository now includes `firestore.rules` and a `firebase.json` pointer for 
 
 After creating the Firebase project and selecting it locally, review the rules and deploy them with `firebase deploy --only firestore:rules`. Before production, add Firebase Emulator Suite tests for signed-out access, cross-user reads, denied client writes, and authorized backend function behavior. Do not loosen client write rules merely to make the UI appear connected.
 
-## 6. What is still needed before implementation can be completed
+## 6. What remains before Firebase can be activated
 
-- Confirm the target platforms (Android, iOS, Web).
-- Register the app IDs and generate Firebase client configuration.
-- Choose the trusted backend/runtime for token verification and security enforcement.
-- Add the provider SDK, platform setup, real auth adapter, auth-state routing, and integration tests.
-- Verify the complete flow in Firebase emulators and then in a controlled test project.
+- Confirm which of Android, iOS, and Web will be shipped and register the exact app identifiers.
+- Generate `firebase_options.dart` and platform configuration from the actual Firebase project.
+- Initialize Firebase in `main.dart` and inject `FirebaseAuthService`; retain the unconfigured default until this is done.
+- Run `flutter pub get`, `flutter analyze`, and `flutter test` in a Flutter-enabled environment.
+- Verify email verification, password reset, Google sign-in, session restore, and sign-out using Firebase Auth Emulator or dedicated test accounts on every target platform.
+- Choose and implement the trusted backend/runtime for ID-token verification and security enforcement.
 
-Until those steps are complete and tested, the default auth service deliberately fails closed and no real account can be created.
+Until project configuration and emulator/platform tests are complete, the default auth service deliberately fails closed and no real account can be created through the default app.
 
 
 ## Email verification gate
