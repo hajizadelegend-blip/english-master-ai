@@ -414,6 +414,24 @@ class _MainDashboardState extends State<MainDashboard> {
         ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 8, backgroundColor: _blue.withValues(alpha: .12), valueColor: const AlwaysStoppedAnimation<Color>(_blue))),
         const SizedBox(height: 8),
         Text(completed == goal ? 'Quest completed! Great work, champion.' : 'Finish ${goal - completed} more ${goal - completed == 1 ? 'lesson' : 'lessons'} to complete your quest.', style: TextStyle(color: muted, fontSize: 11)),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: completed < goal || (_gameProfile?.dailyQuestClaimed ?? false)
+                ? null
+                : () async {
+                    final claimed = await _gameStore?.claimDailyQuestReward();
+                    if (!mounted) return;
+                    if (claimed == true) {
+                      setState(() => _gameProfile = _gameStore?.profile);
+                      _showInfo('Reward claimed', 'You earned 10 gems for today’s quest!');
+                    }
+                  },
+            icon: Icon((_gameProfile?.dailyQuestClaimed ?? false) ? Icons.check_circle_rounded : Icons.diamond_rounded),
+            label: Text((_gameProfile?.dailyQuestClaimed ?? false) ? 'Reward claimed' : 'Claim 10 gems'),
+          ),
+        ),
       ]),
     );
   }
