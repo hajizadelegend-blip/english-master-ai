@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:english_master_ai/main.dart';
 import 'package:english_master_ai/models/authenticated_user.dart';
@@ -98,6 +99,9 @@ Future<void> _register(WidgetTester tester) async {
 }
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
   testWidgets('signed-out app starts at registration screen', (tester) async {
     final service = _RouterAuthService();
     await tester.pumpWidget(MaterialApp(
@@ -122,9 +126,32 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: AppSessionRouter(authService: service),
     ));
+    await tester.pumpAndSettle();
 
     expect(find.byType(LearningStartScreen), findsOneWidget);
     expect(find.byType(AuthScreen), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await service.dispose();
+  });
+
+
+  testWidgets('restores completed placement directly to dashboard', (tester) async {
+    await SharedPreferences.getInstance().then((prefs) =>
+        prefs.setBool('english_master_placement_completed_placement-user', true));
+    final service = _RouterAuthService(
+      initialUser: AuthenticatedUser(
+        uid: 'placement-user',
+        email: 'placement@example.com',
+        emailVerified: true,
+      ),
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: AppSessionRouter(authService: service),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MainDashboard), findsOneWidget);
+    expect(find.byType(LearningStartScreen), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
     await service.dispose();
   });
