@@ -21,10 +21,15 @@ class _ConversationPracticeScreenState extends State<ConversationPracticeScreen>
     _Turn('Check-in agent', 'May I see your passport, please?', ['here', 'passport'], 'Good response. “Here you are” is a polite way to hand over a document.', 'Here you are.'),
     _Turn('Check-in agent', 'Do you have any bags to check in?', ['yes', 'one', 'two', 'no', 'bag'], 'You answered the baggage question. Add the number of bags if needed.', 'Yes, I have one bag.'),
   ];
+  static const _hotelTurns = <_Turn>[
+    _Turn('Receptionist', 'Hello! Do you have a reservation?', ['yes', 'reservation', 'booking', 'no'], 'You answered about your booking. You can say “Yes, I have a reservation.”', 'Yes, I have a reservation.'),
+    _Turn('Receptionist', 'Could I have your name, please?', ['my name', 'i am', 'this is'], 'You introduced yourself. Give your first and last name when checking in.', 'My name is Alex Smith.'),
+    _Turn('Receptionist', 'Would you prefer a single room or a double room?', ['single', 'double'], 'You chose a room type. You can say “A single room, please.”', 'A single room, please.'),
+  ];
   int _scenarioIndex = 0;
-  List<_Turn> get _turns => _scenarioIndex == 0 ? _cafeTurns : _airportTurns;
-  String get _scenarioTitle => _scenarioIndex == 0 ? '☕  AT SUNNY CAFÉ' : '✈️  AT THE AIRPORT';
-  String get _scenarioName => _scenarioIndex == 0 ? 'café' : 'airport';
+  List<_Turn> get _turns => [_cafeTurns, _airportTurns, _hotelTurns][_scenarioIndex];
+  String get _scenarioTitle => ['☕  AT SUNNY CAFÉ', '✈️  AT THE AIRPORT', '🏨  AT THE HOTEL'][_scenarioIndex];
+  String get _scenarioName => ['café', 'airport', 'hotel'][_scenarioIndex];
   final List<String> _history = [];
   int _step = 0;
   String? _feedback;
@@ -34,7 +39,7 @@ class _ConversationPracticeScreenState extends State<ConversationPracticeScreen>
     final answer = _controller.text.trim();
     if (answer.isEmpty || _feedback != null) return;
     final normalized = answer.toLowerCase();
-    final accepted = _turns[_step].keywords.any(normalized.contains);
+    final accepted = _turns[_step].keywords.any((keyword) => RegExp('\\\\b${RegExp.escape(keyword)}\\\\b').hasMatch(normalized));
     setState(() {
       _history.add('You: $answer');
       _feedback = accepted
@@ -79,6 +84,7 @@ class _ConversationPracticeScreenState extends State<ConversationPracticeScreen>
             Wrap(spacing: 8, children: [
               ChoiceChip(label: const Text('Café'), selected: _scenarioIndex == 0, onSelected: _finished || _step != 0 || _history.isNotEmpty ? null : (_) => setState(() { _scenarioIndex = 0; _feedback = null; _controller.clear(); })),
               ChoiceChip(label: const Text('Airport'), selected: _scenarioIndex == 1, onSelected: _finished || _step != 0 || _history.isNotEmpty ? null : (_) => setState(() { _scenarioIndex = 1; _feedback = null; _controller.clear(); })),
+              ChoiceChip(label: const Text('Hotel'), selected: _scenarioIndex == 2, onSelected: _finished || _step != 0 || _history.isNotEmpty ? null : (_) => setState(() { _scenarioIndex = 2; _feedback = null; _controller.clear(); })),
             ]),
             const SizedBox(height: 14),
             Text(_scenarioTitle, style: const TextStyle(color: gold, fontWeight: FontWeight.w900, letterSpacing: .8)),
