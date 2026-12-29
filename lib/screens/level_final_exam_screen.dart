@@ -3,6 +3,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 
 import '../models/learning_rules.dart';
 import '../services/learning_progress_store.dart';
+import '../services/public_assessment_payload.dart';
 import 'day_one_lesson_screen.dart';
 
 /// A first connected level-exam flow. Its questions come from Day 28 review
@@ -77,48 +78,25 @@ class _LevelFinalExamScreenState extends State<LevelFinalExamScreen> {
           throw StateError('Complete all 28 daily tests before taking the level exam.');
         }
         final examResponse = await client.httpsCallable('getFinalExam').call();
-        final payload = examResponse.data;
-        if (payload is! Map || payload['questions'] is! List) {
-          throw const FormatException('Invalid final exam response.');
-        }
-        final questions = <DailyLessonQuestion>[];
-        final ids = <String>{};
-        final categories = <String>{};
-        const expectedPoints = <String, int>{
-          'Grammar': 15,
-          'Vocabulary': 15,
-          'Listening': 15,
-          'Reading': 15,
-          'Speaking': 20,
-        };
-        for (final item in payload['questions'] as List) {
-          if (item is! Map || item['id'] is! String ||
-              item['category'] is! String || item['prompt'] is! String ||
-              item['options'] is! List || item['points'] is! int) {
-            throw const FormatException('Invalid final exam question.');
-          }
-          final id = item['id'] as String;
-          final category = item['category'] as String;
-          final rawOptions = item['options'] as List;
-          if (id.trim().isEmpty || !ids.add(id) ||
-              !categories.add(category) || rawOptions.length != 3 ||
-              rawOptions.any((option) => option is! String || option.trim().isEmpty) ||
-              item['prompt'].toString().trim().isEmpty ||
-              expectedPoints[category] != item['points']) {
-            throw const FormatException('Final exam question content is invalid.');
-          }
-          final options = rawOptions.cast<String>();
-          questions.add(DailyLessonQuestion(
-            category: category,
-            prompt: item['prompt'] as String,
-            options: options,
-            correctIndex: -1,
-            points: item['points'] as int,
-          ));
-        }
-        if (questions.length != 5 || categories.length != expectedPoints.length) {
-          throw const FormatException('Expected five unique skill questions.');
-        }
+        final parsedQuestions = parsePublicAssessmentQuestions(
+          examResponse.data,
+          expectedCount: 5,
+          expectedPoints: const {
+            'Grammar': 15,
+            'Vocabulary': 15,
+            'Listening': 15,
+            'Reading': 15,
+            'Speaking': 20,
+          },
+        );
+        final questions = parsedQuestions.map((item) => DailyLessonQuestion(
+          category: item.category,
+          prompt: item.prompt,
+          options: item.options,
+          correctIndex: -1,
+          points: item.points,
+        )).toList();
+        final ids = parsedQuestions.map((item) => item.id).toList();
         if (!mounted) return;
         setState(() {
           _questions = questions;
