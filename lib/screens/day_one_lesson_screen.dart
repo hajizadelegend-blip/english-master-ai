@@ -303,7 +303,6 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
             ),
           ),
         ),
-      ),
       bottomNavigationBar: SafeArea(
         child: Center(
           child: ConstrainedBox(
