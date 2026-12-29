@@ -77,7 +77,7 @@ class GamificationStore {
       hearts: data['hearts'] is int ? (data['hearts'] as int).clamp(0, 5).toInt() : 5,
       gems: data['gems'] is int && data['gems'] >= 0 ? data['gems'] as int : 0,
       dailyActivities: data['dailyDate'] == _dateKey(DateTime.now()) && data['dailyActivities'] is int
-          ? (data['dailyActivities'] as int).clamp(0, 100)
+          ? (data['dailyActivities'] as int).clamp(0, 100).toInt()
           : 0,
     );
   }
