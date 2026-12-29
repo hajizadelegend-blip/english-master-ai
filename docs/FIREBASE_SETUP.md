@@ -27,6 +27,7 @@ Use the official FlutterFire CLI to generate `firebase_options.dart` for the reg
 
 The app still needs a concrete `AuthService` implementation that:
 - calls Firebase Auth for email/password registration and sign-in;
+- sends password-reset requests through Firebase Auth's provider-managed reset email flow;
 - uses the Google sign-in SDK and Firebase credential exchange;
 - maps Firebase's immutable UID to `AuthenticatedUser.uid`;
 - exposes auth-state changes so the app can restore and end sessions;
