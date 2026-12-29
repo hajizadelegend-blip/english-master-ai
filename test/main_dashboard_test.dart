@@ -1,0 +1,47 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:english_master_ai/models/learning_rules.dart';
+import 'package:english_master_ai/screens/main_dashboard.dart';
+import 'package:english_master_ai/services/learning_progress_store.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('dashboard displays saved daily progress and skill mistakes',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final store = await LearningProgressStore.open(userKey: 'dashboard-user');
+    await store.markActivityComplete(1, 'vocabulary');
+    await store.markActivityComplete(1, 'grammar');
+    await store.markActivityComplete(1, 'listening');
+    await store.recordMistake(LearningSkill.grammar);
+    await store.recordMistake(LearningSkill.speaking);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: MainDashboard(userKey: 'dashboard-user')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('50%'), findsOneWidget);
+    expect(find.text('Completed'), findsNWidgets(3));
+
+    await tester.tap(find.text('Learning').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('grammar mistakes'), findsOneWidget);
+    expect(find.text('speaking mistakes'), findsOneWidget);
+    expect(find.text('1'), findsNWidgets(2));
+  });
+
+  testWidgets('dashboard does not invent progress without a user key',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MaterialApp(home: MainDashboard()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('0%'), findsOneWidget);
+    expect(find.text('0 of 28 days completed'), findsOneWidget);
+  });
+}
