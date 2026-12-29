@@ -112,6 +112,9 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
   String get _storyLabel => const ['BOOKSHOP', 'CAFE', 'AIRPORT'][_storyIndex];
   String get _storyTitle => const ['A visit to the bookshop', 'A morning at Sunny Café', 'At the airport'][_storyIndex];
 
+  final _replyController = TextEditingController();
+  String? _replyFeedback;
+
   int _storyIndex = 0;
   int _scene = 0;
   int? _selected;
@@ -120,6 +123,29 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
   bool _saving = false;
   int _score = 0;
   String? _message;
+
+  void _checkTypedReply() {
+    final typed = _replyController.text.toLowerCase().replaceAll(RegExp(r'[^a-z\\s]'), ' ').trim();
+    final expected = _scenes[_scene].choices[_scenes[_scene].correct]
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z\\s]'), ' ')
+        .split(RegExp(r'\\s+'))
+        .where((word) => word.length > 2)
+        .toSet();
+    final words = typed.split(RegExp(r'\\s+')).toSet();
+    final matches = typed.isNotEmpty && expected.every(words.contains);
+    setState(() {
+      _replyFeedback = matches
+          ? 'Nice work! You used the key words. Your sentence: "${_replyController.text.trim()}"'
+          : 'Keep practising. A useful example is: ${_scenes[_scene].choices[_scenes[_scene].correct]}';
+    });
+  }
+
+  @override
+  void dispose() {
+    _replyController.dispose();
+    super.dispose();
+  }
 
   Future<void> _checkAnswer() async {
     if (_selected == null || _checked) return;
@@ -139,6 +165,8 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
         _selected = null;
         _checked = false;
         _message = null;
+        _replyController.clear();
+        _replyFeedback = null;
       });
       return;
     }
@@ -202,6 +230,8 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
                           _finished = false;
                           _score = 0;
                           _message = null;
+                          _replyController.clear();
+                          _replyFeedback = null;
                         }),
                         icon: Icon(_storyIndex == 0 ? Icons.local_cafe_rounded : Icons.flight_takeoff_rounded),
                         label: Text(_storyIndex == 0 ? 'Try the café story' : 'Try the airport story'),
@@ -243,6 +273,46 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
                         ])),
                       ]),
                     ]),
+                  ),
+                  const SizedBox(height: 24),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF0CE),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: gold.withValues(alpha: .35)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('✍️  Your turn: write your reply', style: TextStyle(color: brown, fontWeight: FontWeight.w900, fontSize: 16)),
+                        const SizedBox(height: 6),
+                        const Text('Try writing your own English sentence before choosing an answer.', style: TextStyle(color: brown)),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _replyController,
+                          textCapitalization: TextCapitalization.sentences,
+                          enabled: _replyFeedback == null,
+                          decoration: InputDecoration(
+                            hintText: 'Type your reply in English…',
+                            filled: true,
+                            fillColor: Colors.white,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            onPressed: _replyController.text.trim().isEmpty || _replyFeedback != null ? null : _checkTypedReply,
+                            icon: const Icon(Icons.spellcheck_rounded),
+                            label: const Text('Check my sentence'),
+                          ),
+                        ),
+                        if (_replyFeedback != null)
+                          Text(_replyFeedback!, style: const TextStyle(color: brown, fontWeight: FontWeight.w700)),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 24),
                   Text(scene.question, style: const TextStyle(color: brown, fontSize: 18, fontWeight: FontWeight.w900)),
