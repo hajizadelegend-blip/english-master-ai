@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 
 import '../models/learning_rules.dart';
 import 'day_one_lesson_screen.dart';
 import '../services/learning_progress_store.dart';
 
 class DailyTestScreen extends StatefulWidget {
-  const DailyTestScreen({super.key, required this.userKey, this.day = 1});
+  const DailyTestScreen({super.key, required this.userKey, this.day = 1, this.useCloudAssessment = false, this.functions});
   final String userKey;
   final int day;
+  /// Opt in only after Firebase is configured and the callable functions are deployed.
+  final bool useCloudAssessment;
+  final FirebaseFunctions? functions;
 
   @override
   State<DailyTestScreen> createState() => _DailyTestScreenState();
@@ -60,6 +64,7 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
   ];
 
   List<_DailyQuestion> get _questions {
+    if (_cloudQuestions != null) return _cloudQuestions!;
     List<_DailyQuestion> base;
     if (widget.day == 1) {
       base = _dayOneQuestions;
@@ -104,6 +109,7 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
   }
 
   final Map<int, int> _answers = {};
+  List<_DailyQuestion>? _cloudQuestions;
   bool _loading = true;
   bool _submitting = false;
   bool _remediationMode = false;
@@ -118,11 +124,44 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
 
   Future<void> _checkEligibility() async {
     try {
-      final store = await LearningProgressStore.open(userKey: widget.userKey);
-      if (store.completedActivities(widget.day).length != LearningProgressStore.dailyActivities.length) {
-        setState(() { _error = 'Complete all six daily lessons before taking this test.'; _loading = false; });
+      if (widget.useCloudAssessment) {
+        final client = widget.functions ?? FirebaseFunctions.instance;
+        final response = await client.httpsCallable('getDailyAssessment').call({'day': widget.day});
+        final payload = response.data;
+        if (payload is! Map || payload['questions'] is! List) {
+          throw const FormatException('Invalid daily assessment response.');
+        }
+        final questions = <_DailyQuestion>[];
+        for (final item in payload['questions'] as List) {
+          if (item is! Map || item['id'] is! String || item['category'] is! String ||
+              item['prompt'] is! String || item['options'] is! List ||
+              item['points'] is! int) {
+            throw const FormatException('Invalid daily question.');
+          }
+          final options = (item['options'] as List).whereType<String>().toList();
+          if (options.length < 2) throw const FormatException('Invalid question options.');
+          final category = item['category'] as String;
+          final skill = switch (category) {
+            'Grammar' => LearningSkill.grammar,
+            'Vocabulary' => LearningSkill.vocabulary,
+            'Listening' => LearningSkill.listening,
+            'Reading' => LearningSkill.reading,
+            'Speaking' => LearningSkill.speaking,
+            'Writing' => LearningSkill.writing,
+            _ => throw const FormatException('Unknown question category.'),
+          };
+          questions.add(_DailyQuestion(category, item['prompt'] as String,
+              options, -1, item['points'] as int, skill, id: item['id'] as String));
+        }
+        if (questions.length != 6) throw const FormatException('Expected six questions.');
+        setState(() { _cloudQuestions = questions; _loading = false; });
       } else {
-        setState(() => _loading = false);
+        final store = await LearningProgressStore.open(userKey: widget.userKey);
+        if (store.completedActivities(widget.day).length != LearningProgressStore.dailyActivities.length) {
+          setState(() { _error = 'Complete all six daily lessons before taking this test.'; _loading = false; });
+        } else {
+          setState(() => _loading = false);
+        }
       }
     } catch (_) {
       setState(() { _error = 'Could not load your learning progress.'; _loading = false; });
@@ -132,21 +171,43 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
   Future<void> _submit() async {
     if (_answers.length != _questions.length || _submitting) return;
     setState(() => _submitting = true);
-    final store = await LearningProgressStore.open(userKey: widget.userKey);
     var score = 0;
     final missedSkills = <String>[];
     final reviewNotes = <String>[];
-    for (var i = 0; i < _questions.length; i++) {
-      if (_answers[i] == _questions[i].correctIndex) {
-        score += _questions[i].points;
-      } else {
-        missedSkills.add(_questions[i].category);
-        final missed = _questions[i];
-        reviewNotes.add('• ${missed.category}: ${missed.prompt} Correct answer: ${missed.options[missed.correctIndex]}.');
-        await store.recordMistake(missed.skill);
+    late final bool passed;
+    if (widget.useCloudAssessment) {
+      try {
+        final answers = <String, int>{};
+        for (var i = 0; i < _questions.length; i++) {
+          answers[_questions[i].id!] = _answers[i]!;
+        }
+        final response = await (widget.functions ?? FirebaseFunctions.instance)
+            .httpsCallable('submitDailyTest')
+            .call({'day': widget.day, 'answers': answers});
+        final payload = response.data;
+        if (payload is! Map || payload['score'] is! int || payload['passed'] is! bool) {
+          throw const FormatException('Invalid grading response.');
+        }
+        score = payload['score'] as int;
+        passed = payload['passed'] as bool;
+      } catch (_) {
+        if (mounted) setState(() { _submitting = false; _error = 'The server could not grade this test. Please try again.'; });
+        return;
       }
+    } else {
+      final store = await LearningProgressStore.open(userKey: widget.userKey);
+      for (var i = 0; i < _questions.length; i++) {
+        if (_answers[i] == _questions[i].correctIndex) {
+          score += _questions[i].points;
+        } else {
+          missedSkills.add(_questions[i].category);
+          final missed = _questions[i];
+          reviewNotes.add('• ${missed.category}: ${missed.prompt} Correct answer: ${missed.options[missed.correctIndex]}.');
+          await store.recordMistake(missed.skill);
+        }
+      }
+      passed = await store.saveDailyTestScore(widget.day, score);
     }
-    final passed = await store.saveDailyTestScore(widget.day, score);
     if (!mounted) return;
     await showDialog<void>(
       context: context,
@@ -155,7 +216,7 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
         title: Text(passed ? 'Daily test passed!' : 'Keep practising'),
         content: Text(passed
             ? 'Your score is $score/100. You passed and the next day is unlocked.'
-            : 'Your score is $score/100. You need at least 70/100. Review these areas: ${missedSkills.toSet().join(', ')}.\n\nAnswer review:\n${reviewNotes.join('\n')}\n\nRead the matching lesson again, practise making your own example, then retake the test. The next day remains locked.'),
+            : widget.useCloudAssessment ? 'Your server-verified score is $score/100. You need at least 70/100. Review the lessons and try again. The next day remains locked.' : 'Your score is $score/100. You need at least 70/100. Review these areas: ${missedSkills.toSet().join(', ')}.\n\nAnswer review:\n${reviewNotes.join('\n')}\n\nRead the matching lesson again, practise making your own example, then retake the test. The next day remains locked.'),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Continue'))],
       ),
     );
@@ -164,7 +225,7 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
       Navigator.pop(context, true);
     } else {
       setState(() {
-        _remediationMode = true;
+        _remediationMode = !widget.useCloudAssessment;
         _missedSkills = missedSkills.toSet().toList();
         _answers.clear();
         _submitting = false;
@@ -213,7 +274,8 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
 }
 
 class _DailyQuestion {
-  const _DailyQuestion(this.category, this.prompt, this.options, this.correctIndex, this.points, this.skill);
+  const _DailyQuestion(this.category, this.prompt, this.options, this.correctIndex, this.points, this.skill, {this.id});
+  final String? id;
   final String category;
   final String prompt;
   final List<String> options;
