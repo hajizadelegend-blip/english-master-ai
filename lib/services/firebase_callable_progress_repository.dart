@@ -3,12 +3,10 @@ import 'package:cloud_functions/cloud_functions.dart';
 import '../models/learning_rules.dart';
 import 'learning_progress_store.dart';
 
-/// Callable Functions adapter for reading a user's cloud progress and
-/// recording authenticated activity completion.
-///
-/// This adapter intentionally does not save assessment scores: the callable
-/// backend rejects score submissions until server-side grading is available.
-/// It is not yet selected by the app's default dashboard factory.
+/// Callable Functions adapter for reading cloud progress and recording
+/// activity completion. Daily test grading is performed by the dedicated
+/// assessment callables from DailyTestScreen; this repository does not accept
+/// client-supplied scores. It must be explicitly injected into the dashboard.
 class FirebaseCallableProgressRepository
     implements LearningProgressRepository {
   FirebaseCallableProgressRepository._(this._functions, this._days);
