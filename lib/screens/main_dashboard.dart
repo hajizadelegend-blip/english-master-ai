@@ -440,29 +440,6 @@ class _MainDashboardState extends State<MainDashboard> {
         const SizedBox(height: 12),
         _conversationHistoryCard(surface, foreground, muted),
       ],
-      _sectionTitle('Improve your skills', 'Practice one skill at a time', foreground, muted),
-      const SizedBox(height: 13),
-      LayoutBuilder(builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 820
-            ? 4
-            : constraints.maxWidth >= 520
-                ? 3
-                : 2;
-        return GridView.count(
-        crossAxisCount: columns, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 13, crossAxisSpacing: 13, childAspectRatio: constraints.maxWidth >= 820 ? 1.15 : 1.32,
-        children: [
-          _skillCard(surface, foreground, muted, 'Speaking', 'Talk with confidence', Icons.record_voice_over_rounded, const Color(0xFFB87927)),
-          _skillCard(surface, foreground, muted, 'Listening', 'Train your ears', Icons.headphones_rounded, const Color(0xFF71834A)),
-          _skillCard(surface, foreground, muted, 'Writing', 'Write more clearly', Icons.edit_note_rounded, const Color(0xFFE2A52B)),
-          _skillCard(surface, foreground, muted, 'Reading', 'Understand more', Icons.auto_stories_rounded, const Color(0xFF9A6845)),
-        ],
-      );
-      }),
-      const SizedBox(height: 23),
-      _sectionTitle('Today’s activity', 'Your six daily learning areas', foreground, muted),
-      const SizedBox(height: 12),
-      _dailyList(surface, foreground, muted),
       if (_completedDays < 28 &&
           _progressStore?.completedActivities(_currentDay).length == LearningProgressStore.dailyActivities.length) ...[
         const SizedBox(height: 16),
