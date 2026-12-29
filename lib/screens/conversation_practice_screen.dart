@@ -141,7 +141,7 @@ class _ConversationPracticeScreenState extends State<ConversationPracticeScreen>
               FilledButton(onPressed: _feedback == null ? _submit : _continue, child: Text(_feedback == null ? 'Send reply' : 'Continue')),
             ] else ...[
               const Text('🦁', textAlign: TextAlign.center, style: TextStyle(fontSize: 58)),
-              const Text('You completed the $_scenarioName role-play. Practise again to make your replies more natural.', textAlign: TextAlign.center, style: TextStyle(color: brown, height: 1.5)),
+              Text('You completed the $_scenarioName role-play. Practise again to make your replies more natural.', textAlign: TextAlign.center, style: TextStyle(color: brown, height: 1.5)),
               const SizedBox(height: 12),
               if (_saving) const Center(child: CircularProgressIndicator()),
               if (_saveMessage != null)
