@@ -45,4 +45,24 @@ void main() {
     expect(find.text('0%'), findsOneWidget);
     expect(find.text('0 of 28 days completed'), findsOneWidget);
   });
+  testWidgets('settings sign out tile invokes the supplied callback', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    var signOutCalled = false;
+
+    await tester.pumpWidget(MaterialApp(
+      home: MainDashboard(
+        userKey: 'settings-user',
+        onSignOut: () => signOutCalled = true,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Setting').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+
+    expect(signOutCalled, isTrue);
+  });
+
 }
