@@ -344,7 +344,7 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                     onChanged: (_) => setState(() => _error = null),
                   ),
                   const SizedBox(height: 8),
-                  const Text('Write a complete sentence. Check your capital letter, word order and ending punctuation.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                  const Text('Basic writing check: use at least four words, a capital letter and ending punctuation. AI grammar feedback is not connected yet.', style: TextStyle(color: Colors.grey, fontSize: 12)),
                 ] else ...[
                 const Text(
                   'Quick check',
@@ -485,10 +485,10 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
   bool get _isWritingResponseAcceptable {
     final value = _writingController.text.trim();
     final words = value.split(RegExp(r'\s+')).where((word) => word.isNotEmpty).toList();
+    // This is a local format check, not AI grammar correction.
     return words.length >= 4 &&
         RegExp(r'^[A-Z]').hasMatch(value) &&
-        RegExp(r'[.!?]$').hasMatch(value) &&
-        RegExp(r'\b(am|is|are|have|has|like|likes|study|studies|want|wants|can|could|there|it|my|i)\b', caseSensitive: false).hasMatch(value);
+        RegExp(r'[.!?]$').hasMatch(value);
   }
 
   Future<void> _finish(_Lesson lesson) async {
