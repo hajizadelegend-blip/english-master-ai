@@ -30,10 +30,11 @@ void main() {
     await tester.tap(find.text('Learning').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('grammar mistakes'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('speaking mistakes'), 250);
-    expect(find.text('speaking mistakes'), findsOneWidget);
-    expect(find.text('1'), findsNWidgets(2));
+    expect(find.text('Mistake review'), findsOneWidget);
+    expect(find.text('Grammar'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Speaking'), 250);
+    expect(find.text('Speaking'), findsOneWidget);
+    expect(find.text('1 recorded mistakes'), findsNWidgets(2));
   });
 
   testWidgets('dashboard does not invent progress without a user key',
