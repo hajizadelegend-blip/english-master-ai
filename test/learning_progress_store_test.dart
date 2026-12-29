@@ -49,7 +49,7 @@ void main() {
 
   test('rejects an empty user key', () {
     expect(
-      () => LearningProgressStore.open(userKey: ' '),
+      LearningProgressStore.open(userKey: ' '),
       throwsArgumentError,
     );
   });
