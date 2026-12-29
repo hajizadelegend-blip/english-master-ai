@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+
+/// Scripted text role-play. Replies are checked with simple keyword rules;
+/// this is not a live AI conversation or a grammar model.
+class ConversationPracticeScreen extends StatefulWidget {
+  const ConversationPracticeScreen({super.key});
+
+  @override
+  State<ConversationPracticeScreen> createState() => _ConversationPracticeScreenState();
+}
+
+class _ConversationPracticeScreenState extends State<ConversationPracticeScreen> {
+  final _controller = TextEditingController();
+  final List<_Turn> _turns = const [
+    _Turn('Waiter', 'Hello! Welcome to Sunny Café. What would you like to drink?', ['tea', 'coffee', 'water'], 'You ordered a drink politely. Try adding “please” to sound friendlier.', 'A tea, please.'),
+    _Turn('Waiter', 'Would you like anything to eat?', ['sandwich', 'cake', 'nothing', 'no'], 'Good response. You can say “No, thank you” or name a food.', 'A sandwich, please.'),
+    _Turn('Waiter', 'Certainly. Would you like anything else?', ['no', 'nothing', 'that is all', 'that\'s all'], 'Nice! “That is all, thank you” is a natural way to finish.', 'That is all, thank you.'),
+  ];
+  final List<String> _history = [];
+  int _step = 0;
+  String? _feedback;
+  bool _finished = false;
+
+  void _submit() {
+    final answer = _controller.text.trim();
+    if (answer.isEmpty || _feedback != null) return;
+    final normalized = answer.toLowerCase();
+    final accepted = _turns[_step].keywords.any(normalized.contains);
+    setState(() {
+      _history.add('You: $answer');
+      _feedback = accepted
+          ? 'Good job! ${_turns[_step].tip}'
+          : 'Keep going. One possible answer is: “${_turns[_step].example}”';
+      _controller.clear();
+    });
+  }
+
+  void _continue() {
+    if (_feedback == null) return;
+    setState(() {
+      _feedback = null;
+      if (_step == _turns.length - 1) {
+        _finished = true;
+      } else {
+        _step++;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const brown = Color(0xFF49351F);
+    const gold = Color(0xFFC88918);
+    final turn = _turns[_step];
+    return Scaffold(
+      backgroundColor: const Color(0xFFFFF8E8),
+      appBar: AppBar(title: const Text('Conversation practice'), backgroundColor: const Color(0xFFFFF8E8), foregroundColor: brown),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const Text('☕  AT SUNNY CAFÉ', style: TextStyle(color: gold, fontWeight: FontWeight.w900, letterSpacing: .8)),
+            const SizedBox(height: 8),
+            Text(_finished ? 'Conversation complete!' : 'Turn ${_step + 1} of ${_turns.length}', style: const TextStyle(color: brown, fontSize: 23, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 14),
+            for (final item in _history)
+              Align(alignment: Alignment.centerRight, child: Container(margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFFFE8B0), borderRadius: BorderRadius.circular(14)), child: Text(item, style: const TextStyle(color: brown)))),
+            if (!_finished) ...[
+              Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: gold.withValues(alpha: .25))), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(turn.speaker, style: const TextStyle(color: gold, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 6),
+                Text(turn.prompt, style: const TextStyle(color: brown, fontSize: 18, height: 1.4)),
+              ])),
+              const SizedBox(height: 16),
+              TextField(controller: _controller, enabled: _feedback == null, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: 'Write your reply in English…', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)))),
+              const SizedBox(height: 10),
+              if (_feedback != null) Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xFFFFF0CE), borderRadius: BorderRadius.circular(14)), child: Text(_feedback!, style: const TextStyle(color: brown, fontWeight: FontWeight.w700))),
+              FilledButton(onPressed: _feedback == null ? _submit : _continue, child: Text(_feedback == null ? 'Send reply' : 'Continue')),
+            ] else ...[
+              const Text('🦁', textAlign: TextAlign.center, style: TextStyle(fontSize: 58)),
+              const Text('You completed the café role-play. Practise again to make your replies more natural.', textAlign: TextAlign.center, style: TextStyle(color: brown, height: 1.5)),
+              const SizedBox(height: 16),
+              OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Back to learning')),
+            ],
+            const SizedBox(height: 12),
+            const Text('Practice mode uses scripted prompts and keyword feedback. It does not use live AI or grade full grammar.', style: TextStyle(color: Color(0xFF8B765B), fontSize: 11)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Turn {
+  const _Turn(this.speaker, this.prompt, this.keywords, this.tip, this.example);
+  final String speaker;
+  final String prompt;
+  final List<String> keywords;
+  final String tip;
+  final String example;
+}
