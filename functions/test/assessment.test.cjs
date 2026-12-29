@@ -54,3 +54,47 @@ test("every currently supported day has six unique questions totaling 100 points
     }
   }
 });
+
+
+test("final exam exposes five objective questions without answer keys", () => {
+  const { getFinalExamQuestions } = require("../lib/assessment");
+  const questions = getFinalExamQuestions();
+  assert.deepEqual(questions.map((q) => q.category),
+    ["Grammar", "Vocabulary", "Listening", "Reading", "Speaking"]);
+  assert.deepEqual(questions.map((q) => q.points), [15, 15, 15, 15, 20]);
+  assert.equal(questions.reduce((sum, q) => sum + q.points, 0), 80);
+  for (const question of questions) {
+    assert.equal(Object.hasOwn(question, "correctIndex"), false);
+  }
+});
+
+test("final exam grades objective answers and awards writing points for seven non-empty lines", () => {
+  const { gradeFinalExam } = require("../lib/assessment");
+  const answers = {
+    "d6-grammar": 0,
+    "d10-vocabulary": 0,
+    "d14-listening": 0,
+    "d18-reading": 1,
+    "d22-speaking": 0,
+  };
+  const paragraph = "Line one\\nLine two\\nLine three\\nLine four\\nLine five\\nLine six\\nLine seven";
+  assert.deepEqual(gradeFinalExam(answers, paragraph),
+    { score: 100, passed: true, writingLines: 7 });
+  const short = gradeFinalExam(answers, "Only one line");
+  assert.deepEqual(short, { score: 80, passed: true, writingLines: 1 });
+});
+
+test("final exam rejects incomplete, extra, invalid and oversized submissions", () => {
+  const { gradeFinalExam } = require("../lib/assessment");
+  const valid = {
+    "d6-grammar": 0,
+    "d10-vocabulary": 0,
+    "d14-listening": 0,
+    "d18-reading": 1,
+    "d22-speaking": 0,
+  };
+  assert.throws(() => gradeFinalExam(null, "text"), (error) => error.code === "invalid-argument");
+  assert.throws(() => gradeFinalExam({ ...valid, forged: 0 }, "text"), (error) => error.code === "invalid-argument");
+  assert.throws(() => gradeFinalExam({ ...valid, "d6-grammar": 99 }, "text"), (error) => error.code === "invalid-argument");
+  assert.throws(() => gradeFinalExam(valid, "x".repeat(12001)), (error) => error.code === "invalid-argument");
+});
