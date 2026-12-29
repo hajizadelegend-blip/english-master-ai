@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/learning_rules.dart';
 import '../services/learning_progress_store.dart';
@@ -48,13 +49,57 @@ class _MainDashboardState extends State<MainDashboard> {
   Map<String, Map<String, dynamic>> _conversationHistory = {};
   int get _currentDay => _completedDays < 28 ? _completedDays + 1 : 28;
   bool _darkMode = false;
+  double _voiceRate = 0.42;
   static const _blue = Color(0xFFC88918);
   static const _navy = Color(0xFF49351F);
 
   @override
   void initState() {
     super.initState();
+    _loadVoiceRate();
     _loadProgress();
+  }
+
+  Future<void> _loadVoiceRate() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getDouble('english_master_voice_rate');
+    if (!mounted || saved == null) return;
+    setState(() => _voiceRate = saved.clamp(0.25, 0.65));
+  }
+
+  Future<void> _chooseVoiceSpeed() async {
+    var selected = _voiceRate;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, refresh) => AlertDialog(
+          title: const Text('AI voice speed'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('\${selected.toStringAsFixed(2)}×', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+              Slider(
+                min: 0.25,
+                max: 0.65,
+                divisions: 8,
+                value: selected,
+                label: '\${selected.toStringAsFixed(2)}×',
+                onChanged: (value) => refresh(() => selected = value),
+              ),
+              const Text('This controls the spoken lesson audio.', style: TextStyle(fontSize: 12)),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+    if (saved != true) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble('english_master_voice_rate', selected);
+    if (mounted) setState(() => _voiceRate = selected);
   }
 
   Future<void> _loadProgress() async {
@@ -1001,7 +1046,7 @@ class _MainDashboardState extends State<MainDashboard> {
       _settingsTile(surface, foreground, 'Import device progress', 'One-time transfer to your cloud account', Icons.cloud_upload_rounded, onTap: _importLegacyProgress),
     if (widget.useCloudAssessment)
       _settingsTile(surface, foreground, 'Import mistake history', 'One-time transfer of up to 100 recent mistakes', Icons.history_rounded, onTap: _importLegacyMistakes),
-    _settingsTile(surface, foreground, 'AI voice speed', 'Normal', Icons.speed_rounded),
+    _settingsTile(surface, foreground, 'AI voice speed', '${_voiceRate.toStringAsFixed(2)}×', Icons.speed_rounded, onTap: _chooseVoiceSpeed),
     _settingsTile(surface, foreground, 'App language', 'English / فارسی', Icons.language_rounded),
     _settingsTile(surface, foreground, 'Sign out', 'Account options', Icons.logout_rounded, onTap: widget.onSignOut),
   ]);
