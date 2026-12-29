@@ -22,21 +22,29 @@ const bool _enableCloudLearningProgress = bool.fromEnvironment(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-  runApp(EnglishMasterAI(
-    authService: FirebaseAuthService(FirebaseAuth.instance),
-  ));
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    runApp(EnglishMasterAI(
+      authService: FirebaseAuthService(FirebaseAuth.instance),
+    ));
+  } catch (error, stackTrace) {
+    debugPrint('English Master startup failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+    runApp(EnglishMasterAI(startupError: error.toString()));
+  }
 }
 
 class EnglishMasterAI extends StatelessWidget {
   const EnglishMasterAI({
     super.key,
     this.authService = const UnconfiguredAuthService(),
+    this.startupError,
   });
 
   final AuthService authService;
+  final String? startupError;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +60,9 @@ class EnglishMasterAI extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: AppSessionRouter(authService: authService),
+      home: startupError == null
+          ? AppSessionRouter(authService: authService)
+          : StartupErrorScreen(error: startupError!),
     );
   }
 }
@@ -254,6 +264,53 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
     return LearningStartScreen(
       onStartFromZero: () => _startFromZero(user),
       onPlacementCompleted: (result) => _onPlacementCompleted(user, result),
+    );
+  }
+}
+
+class StartupErrorScreen extends StatelessWidget {
+  const StartupErrorScreen({super.key, required this.error});
+
+  final String error;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFFFFCF4),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.warning_amber_rounded,
+                      size: 56, color: Color(0xFFC88918)),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'English Master AI',
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'برنامه در راه‌اندازی سرویس موردنیاز با مشکل روبه‌رو شد. '
+                    'این صفحه خطا را نشان می‌دهد تا برنامه سفید نماند.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  SelectableText(
+                    error,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12, color: Colors.black54),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
