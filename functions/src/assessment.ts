@@ -173,7 +173,7 @@ export function gradeFinalExam(
     }
     if (answer === question.correctIndex) score += question.points;
   }
-  const writingLines = paragraph.split(/\\r?\\n/).filter((line) => line.trim().length > 0).length;
+  const writingLines = paragraph.split(/\r?\n/).filter((line) => line.trim().length > 0).length;
   if (writingLines >= 7) score += 20;
   return { score, passed: score >= 60, writingLines };
 }
