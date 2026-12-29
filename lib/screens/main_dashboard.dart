@@ -57,7 +57,21 @@ class _MainDashboardState extends State<MainDashboard> {
   void initState() {
     super.initState();
     _loadVoiceRate();
+    _loadDarkMode();
     _loadProgress();
+  }
+
+  Future<void> _loadDarkMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getBool('english_master_dark_mode');
+    if (!mounted || saved == null) return;
+    setState(() => _darkMode = saved);
+  }
+
+  Future<void> _setDarkMode(bool value) async {
+    setState(() => _darkMode = value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('english_master_dark_mode', value);
   }
 
   Future<void> _loadVoiceRate() async {
@@ -73,7 +87,7 @@ class _MainDashboardState extends State<MainDashboard> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, refresh) => AlertDialog(
-          title: const Text('AI voice speed'),
+          title: const Text('Lesson audio speed'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1038,7 +1052,7 @@ class _MainDashboardState extends State<MainDashboard> {
       tileColor: surface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text('Dark mode', style: TextStyle(color: foreground)),
       subtitle: Text('Choose your preferred appearance', style: TextStyle(color: muted)),
-      value: _darkMode, onChanged: (value) => setState(() => _darkMode = value),
+      value: _darkMode, onChanged: _setDarkMode,
     ),
     const SizedBox(height: 10),
     _settingsTile(surface, foreground, 'Shop', 'Spend gems to restore hearts', Icons.storefront_rounded, onTap: _openShop),
@@ -1046,8 +1060,7 @@ class _MainDashboardState extends State<MainDashboard> {
       _settingsTile(surface, foreground, 'Import device progress', 'One-time transfer to your cloud account', Icons.cloud_upload_rounded, onTap: _importLegacyProgress),
     if (widget.useCloudAssessment)
       _settingsTile(surface, foreground, 'Import mistake history', 'One-time transfer of up to 100 recent mistakes', Icons.history_rounded, onTap: _importLegacyMistakes),
-    _settingsTile(surface, foreground, 'AI voice speed', '${_voiceRate.toStringAsFixed(2)}×', Icons.speed_rounded, onTap: _chooseVoiceSpeed),
-    _settingsTile(surface, foreground, 'App language', 'English / فارسی', Icons.language_rounded),
+    _settingsTile(surface, foreground, 'Lesson audio speed', '${_voiceRate.toStringAsFixed(2)}×', Icons.speed_rounded, onTap: _chooseVoiceSpeed),
     _settingsTile(surface, foreground, 'Sign out', 'Account options', Icons.logout_rounded, onTap: widget.onSignOut),
   ]);
 
