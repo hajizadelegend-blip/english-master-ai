@@ -69,7 +69,7 @@ class _LevelFinalExamScreenState extends State<LevelFinalExamScreen> {
   }
 
   int get _paragraphLines => _paragraph.text
-      .split(RegExp(r'\\r?\\n'))
+      .split(RegExp(r'\r?\n'))
       .where((line) => line.trim().isNotEmpty)
       .length;
 
