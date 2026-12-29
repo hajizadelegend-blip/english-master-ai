@@ -6,6 +6,7 @@ import { normalizeCompletedActivities, parseActivityId, parseDay } from "./valid
 import { parseConversationSubmission } from "./conversation";
 import { buyHeart, canSpendHeart, normalizeWallet } from "./wallet";
 import { rewardForNewActivity, claimDailyQuest } from "./gamification";
+import { parseLegacyProgressImport } from "./legacy_migration";
 
 initializeApp();
 const db = getFirestore();
@@ -322,4 +323,45 @@ export const buyMyHeart = onCall(async (request) => {
     }, { merge: true });
   });
   return result;
+});
+
+/**
+ * One-time, user-consented import from device-local progress. Since local
+ * preferences cannot be verified, the parser applies strict caps and this
+ * transaction refuses to overwrite any existing cloud wallet or game state.
+ */
+export const importMyLegacyProgress = onCall(async (request) => {
+  const uid = requireUid(request);
+  let imported;
+  try {
+    imported = parseLegacyProgressImport(request.data);
+  } catch (_) {
+    throw new HttpsError("invalid-argument", "Legacy progress values are invalid or exceed migration limits.");
+  }
+  const walletRef = db.doc(walletPath(uid));
+  const gameRef = db.doc(`users/${uid}/gamification/main`);
+  let importedSuccessfully = false;
+  await db.runTransaction(async (transaction) => {
+    const walletSnapshot = await transaction.get(walletRef);
+    const gameSnapshot = await transaction.get(gameRef);
+    if (walletSnapshot.exists || gameSnapshot.exists) {
+      throw new HttpsError("already-exists", "Cloud progress already exists; legacy import is only available once on an empty account.");
+    }
+    transaction.create(walletRef, {
+      hearts: imported.hearts,
+      gems: imported.gems,
+      migratedFromLegacy: true,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    transaction.create(gameRef, {
+      xp: imported.xp,
+      completedActivityCount: imported.completedActivityCount,
+      dailyDate: "",
+      dailyActivities: 0,
+      migratedFromLegacy: true,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    importedSuccessfully = true;
+  });
+  return { imported: importedSuccessfully };
 });
