@@ -177,7 +177,6 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
   Widget build(BuildContext context) {
     final lessons = widget.day == 1 ? _lessons : widget.day == 2 ? _dayTwoLessons : widget.day == 3 ? _dayThreeLessons : widget.day == 4 ? _dayFourLessons : widget.day == 5 ? _dayFiveLessons : _additionalDays[widget.day];
     final lesson = lessons?[widget.activityId];
-    debugPrint('LESSON_LOOKUP day=${widget.day} activity=${widget.activityId} mapFound=${lessons != null} keys=${lessons?.keys.toList()} lessonFound=${lesson != null} title=${lesson?.title}');
     if (lesson == null) {
       return Scaffold(appBar: AppBar(title: const Text('Lesson')), body: const Center(child: Text('This lesson is not available yet.')));
     }
@@ -185,8 +184,9 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('Day ${widget.day} • Beginner')),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
+        child: SizedBox.expand(
+          child: Center(
+            child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
@@ -301,6 +301,7 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
             ),
           ),
         ),
+      ),
       bottomNavigationBar: SafeArea(
         child: Center(
           child: ConstrainedBox(
