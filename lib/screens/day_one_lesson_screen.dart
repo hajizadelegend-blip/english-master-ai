@@ -184,7 +184,9 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('Day ${widget.day} • Beginner')),
       body: SafeArea(
-        child: SizedBox.expand(
+        child: SizedBox(
+          height: (MediaQuery.sizeOf(context).height - kToolbarHeight - 80)
+              .clamp(240.0, double.infinity),
           child: Center(
             child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
