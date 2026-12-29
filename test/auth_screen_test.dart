@@ -48,6 +48,8 @@ class _FakeAuthService implements AuthService {
   String? lastEmail;
   bool googleCalled = false;
   String? resetEmail;
+  bool verifyEmailCalled = false;
+  bool returnUnverifiedUser = false;
 
   @override
   AuthenticatedUser? get currentUser => signedInUser;
@@ -67,7 +69,7 @@ class _FakeAuthService implements AuthService {
       uid: 'test-user-1',
       email: email,
       displayName: '$firstName $lastName',
-      emailVerified: true,
+      emailVerified: !returnUnverifiedUser,
     );
   }
 
@@ -92,6 +94,11 @@ class _FakeAuthService implements AuthService {
       email: 'google@example.com',
       emailVerified: true,
     );
+  }
+
+  @override
+  Future<void> sendEmailVerification() async {
+    verifyEmailCalled = true;
   }
 
   @override
@@ -128,6 +135,34 @@ void authServiceIntegrationTests() {
     expect(service.lastEmail, 'sara@example.com');
     expect(received?.uid, 'test-user-1');
     expect(received?.displayName, 'Sara Ahmadi');
+  });
+
+  testWidgets('unverified registration requests verification and blocks access',
+      (tester) async {
+    final service = _FakeAuthService()..returnUnverifiedUser = true;
+    AuthenticatedUser? received;
+    await tester.pumpWidget(MaterialApp(
+      home: AuthScreen(
+        authService: service,
+        onAuthenticated: (user) => received = user,
+      ),
+    ));
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Sara');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Ahmadi');
+    await tester.enterText(find.byType(TextFormField).at(2), 'sara@example.com');
+    await tester.enterText(find.byType(TextFormField).at(3), 'secure-pass-123');
+    await tester.ensureVisible(find.text('ساخت حساب').last);
+    await tester.tap(find.text('ساخت حساب').last);
+    await tester.pumpAndSettle();
+
+    expect(service.verifyEmailCalled, isTrue);
+    expect(service.signedInUser, isNull);
+    expect(received, isNull);
+    expect(
+      find.text('ایمیل تأیید برایت ارسال شد. ایمیلت را تأیید کن و سپس دوباره وارد شو.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('forgot password sends reset request to provider', (tester) async {
