@@ -456,17 +456,130 @@ class _MainDashboardState extends State<MainDashboard> {
     );
   }
 
-  Widget _learning(Color surface, Color foreground, Color muted) => ListView(padding: const EdgeInsets.all(20), children: [
-    Text('Learning overview', style: TextStyle(color: foreground, fontSize: 23, fontWeight: FontWeight.w800)),
-    const SizedBox(height: 6),
-    Text('Your daily progress and practice history', style: TextStyle(color: muted)),
-    const SizedBox(height: 20),
-    _progressCard(),
-    const SizedBox(height: 18),
-    _statTile(surface, foreground, muted, 'Days completed', '$_completedDays of 28', Icons.calendar_month_rounded),
-    for (final skill in LearningSkillLabel.values)
-      _statTile(surface, foreground, muted, '${skill.name} mistakes', '${_progressStore?.mistakesFor(skill.learningSkill) ?? 0}', skill.icon),
-  ]);
+  Widget _learning(Color surface, Color foreground, Color muted) => ListView(
+    padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
+    children: [
+      Text('Learning path', style: TextStyle(color: foreground, fontSize: 23, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 6),
+      Text('Complete each unit to unlock the next one.', style: TextStyle(color: muted)),
+      const SizedBox(height: 16),
+      _coursePath(surface, foreground, muted),
+      const SizedBox(height: 24),
+      Text('Learning overview', style: TextStyle(color: foreground, fontSize: 20, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 12),
+      _progressCard(),
+      const SizedBox(height: 18),
+      _statTile(surface, foreground, muted, 'Days completed', '$_completedDays of 28', Icons.calendar_month_rounded),
+      for (final skill in LearningSkillLabel.values)
+        _statTile(surface, foreground, muted, '${skill.name} mistakes', '${_progressStore?.mistakesFor(skill.learningSkill) ?? 0}', skill.icon),
+    ],
+  );
+
+  Widget _coursePath(Color surface, Color foreground, Color muted) {
+    const unitNames = [
+      'First words', 'Everyday routines', 'People and places', 'Food and ordering',
+      'At home', 'Around town', 'Travel basics', 'Daily conversations',
+      'Past experiences', 'Plans and invitations', 'Work and study', 'Shopping',
+      'Health and wellbeing', 'Getting directions', 'Stories and memories',
+      'Making comparisons', 'Technology', 'Nature and weather',
+      'Opinions and reasons', 'Social situations', 'Future possibilities',
+      'Problem solving', 'Culture and traditions', 'News and media',
+      'Advanced conversations', 'Expressing ideas', 'Fluent interactions',
+      'Level review',
+    ];
+    return Column(
+      children: [
+        for (var day = 1; day <= 28; day++)
+          _courseDayTile(
+            day: day,
+            name: unitNames[day - 1],
+            surface: surface,
+            foreground: foreground,
+            muted: muted,
+          ),
+      ],
+    );
+  }
+
+  Widget _courseDayTile({
+    required int day,
+    required String name,
+    required Color surface,
+    required Color foreground,
+    required Color muted,
+  }) {
+    final completed = day <= _completedDays;
+    final unlocked = day == _currentDay && day <= 28;
+    final locked = !completed && !unlocked;
+    final color = completed
+        ? const Color(0xFF71834A)
+        : unlocked
+            ? _blue
+            : muted.withValues(alpha: .55);
+    final status = completed
+        ? 'Unit completed'
+        : unlocked
+            ? 'Ready to learn'
+            : 'Complete the previous unit to unlock';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: surface,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: locked
+              ? () => _showInfo('Unit $day locked', status)
+              : completed
+                  ? () => _showInfo('Unit completed', 'You have already passed this unit.')
+                  : () => _selectActivity('Vocabulary'),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: .13),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: color, width: 2),
+                  ),
+                  child: Icon(
+                    completed
+                        ? Icons.check_rounded
+                        : locked
+                            ? Icons.lock_rounded
+                            : Icons.play_arrow_rounded,
+                    color: color,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('UNIT $day · $name',
+                          style: TextStyle(color: foreground, fontWeight: FontWeight.w800, fontSize: 13)),
+                      const SizedBox(height: 4),
+                      Text(status, style: TextStyle(color: muted, fontSize: 11)),
+                    ],
+                  ),
+                ),
+                if (unlocked)
+                  const Icon(Icons.arrow_forward_ios_rounded, size: 15, color: _blue)
+                else if (completed)
+                  const Icon(Icons.stars_rounded, color: Color(0xFFE2A52B))
+                else
+                  Icon(Icons.lock_outline_rounded, size: 18, color: muted),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _statTile(Color surface, Color foreground, Color muted, String title, String value, IconData icon) => Card(
     color: surface, elevation: 0, margin: const EdgeInsets.only(bottom: 9),
