@@ -90,6 +90,30 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _resetPassword() async {
+    if (_isLoading) return;
+    final email = _email.text.trim();
+    if (!email.contains('@') || email.startsWith('@') || email.endsWith('@')) {
+      _showMessage('ابتدا ایمیل معتبرت را وارد کن.');
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      await widget.authService.sendPasswordResetEmail(email: email);
+      if (!mounted) return;
+      // Provider responses should not reveal whether an account exists.
+      _showMessage('اگر حسابی با این ایمیل وجود داشته باشد، دستور بازیابی ارسال می‌شود.');
+    } catch (error) {
+      if (!mounted) return;
+      _showMessage(error is AuthNotConfiguredException
+          ? 'سرویس بازیابی رمز هنوز پیکربندی نشده است.'
+          : 'درخواست بازیابی انجام نشد. کمی بعد دوباره تلاش کن.');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
@@ -274,6 +298,17 @@ class _AuthScreenState extends State<AuthScreen> {
                                     ? 'ایمیل معتبر وارد کن' : null,
                               ),
                               const SizedBox(height: 10),
+                              if (!_isRegister)
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton(
+                                    onPressed: _isLoading ? null : _resetPassword,
+                                    child: const Text(
+                                      'رمز عبور را فراموش کرده‌ای؟',
+                                      style: TextStyle(fontSize: 11.5),
+                                    ),
+                                  ),
+                                ),
                               TextFormField(
                                 controller: _password,
                                 obscureText: _obscurePassword,
