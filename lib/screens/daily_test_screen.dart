@@ -13,7 +13,7 @@ class DailyTestScreen extends StatefulWidget {
 }
 
 class _DailyTestScreenState extends State<DailyTestScreen> {
-  static const _questions = <_DailyQuestion>[
+  static const _dayOneQuestions = <_DailyQuestion>[
     _DailyQuestion('Grammar', 'Choose the correct sentence.', ['She are happy.', 'She is happy.', 'She am happy.'], 1, 15, LearningSkill.grammar),
     _DailyQuestion('Vocabulary', 'What does “thank you” express?', ['Gratitude', 'Anger', 'Goodbye'], 0, 15, LearningSkill.vocabulary),
     _DailyQuestion('Listening', 'Text-based listening check: “Sara is from Herat.” Where is Sara from?', ['Kabul', 'Herat', 'London'], 1, 15, LearningSkill.listening),
@@ -21,6 +21,17 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
     _DailyQuestion('Speaking', 'Which is the best greeting when meeting someone?', ['Good morning!', 'I am sorry.', 'Thank you.'], 0, 20, LearningSkill.speaking),
     _DailyQuestion('Writing', 'Choose a correct self-introduction.', ['My name are Ali.', 'I name Ali.', 'My name is Ali.'], 2, 20, LearningSkill.writing),
   ];
+
+  static const _dayTwoQuestions = <_DailyQuestion>[
+    _DailyQuestion('Grammar', 'Choose the correct sentence.', ['This are my pen.', 'This is my pen.', 'These is my pen.'], 1, 15, LearningSkill.grammar),
+    _DailyQuestion('Vocabulary', 'What does “brother” mean?', ['خواهر', 'مادر', 'برادر'], 2, 15, LearningSkill.vocabulary),
+    _DailyQuestion('Listening', 'Text-based check: “Mina has two sisters.” How many sisters?', ['One', 'Two', 'Three'], 1, 15, LearningSkill.listening),
+    _DailyQuestion('Reading', 'Read: “Laila lives with her parents.” Who does she live with?', ['Her parents', 'Her friends', 'Her teacher'], 0, 15, LearningSkill.reading),
+    _DailyQuestion('Speaking', 'Choose a clear sentence about a friend.', ['This is my friend.', 'Friend my this.', 'This my friend is?'], 0, 20, LearningSkill.speaking),
+    _DailyQuestion('Writing', 'Choose the correct sentence.', ['I has a sister.', 'I have a sister.', 'I having sister.'], 1, 20, LearningSkill.writing),
+  ];
+
+  List<_DailyQuestion> get _questions => widget.day == 2 ? _dayTwoQuestions : _dayOneQuestions;
 
   final Map<int, int> _answers = {};
   bool _loading = true;
