@@ -1,0 +1,258 @@
+import 'package:flutter/material.dart';
+
+/// Main English Master AI dashboard UI foundation.
+/// Kept separate from main.dart to avoid replacing existing app flows.
+class MainDashboard extends StatefulWidget {
+  const MainDashboard({super.key});
+
+  @override
+  State<MainDashboard> createState() => _MainDashboardState();
+}
+
+class _MainDashboardState extends State<MainDashboard> {
+  int _tab = 0;
+  bool _darkMode = false;
+  static const _blue = Color(0xFF246BFD);
+  static const _navy = Color(0xFF10234A);
+
+  @override
+  Widget build(BuildContext context) {
+    final background = _darkMode ? const Color(0xFF0B1220) : const Color(0xFFF4F7FC);
+    final surface = _darkMode ? const Color(0xFF172238) : Colors.white;
+    final foreground = _darkMode ? Colors.white : _navy;
+    final muted = _darkMode ? Colors.white70 : const Color(0xFF68758B);
+    return Theme(
+      data: ThemeData(
+        brightness: _darkMode ? Brightness.dark : Brightness.light,
+        colorScheme: ColorScheme.fromSeed(seedColor: _blue, brightness: _darkMode ? Brightness.dark : Brightness.light),
+        useMaterial3: true,
+      ),
+      child: Scaffold(
+        backgroundColor: background,
+        body: SafeArea(
+          child: IndexedStack(index: _tab, children: [
+            _home(surface, foreground, muted),
+            _learning(surface, foreground, muted),
+            _settings(surface, foreground, muted),
+            _community(surface, foreground, muted),
+          ]),
+        ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+        floatingActionButton: FloatingActionButton.large(
+          heroTag: 'master-ai-voice',
+          backgroundColor: _blue,
+          foregroundColor: Colors.white,
+          onPressed: () => _showInfo('Master AI', 'Voice assistant connection will be added with secure AI and speech services.'),
+          child: const Icon(Icons.graphic_eq_rounded, size: 32),
+        ),
+        bottomNavigationBar: BottomAppBar(
+          color: surface,
+          elevation: 14,
+          shape: const CircularNotchedRectangle(),
+          notchMargin: 9,
+          child: SizedBox(height: 68, child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _navItem(Icons.home_rounded, 'Home', 0),
+              _navItem(Icons.menu_book_rounded, 'Learning', 1),
+              const SizedBox(width: 52),
+              _navItem(Icons.people_alt_rounded, 'Community', 3),
+              _navItem(Icons.settings_rounded, 'Setting', 2),
+            ],
+          )),
+        ),
+      ),
+    );
+  }
+
+  Widget _navItem(IconData icon, String label, int index) {
+    final selected = _tab == index;
+    return Expanded(child: InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => setState(() => _tab = index),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, color: selected ? _blue : Colors.grey, size: 22),
+          const SizedBox(height: 3),
+          Text(label, style: TextStyle(fontSize: 10, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: selected ? _blue : Colors.grey)),
+        ]),
+      ),
+    ));
+  }
+
+  Widget _home(Color surface, Color foreground, Color muted) {
+    return ListView(padding: const EdgeInsets.fromLTRB(20, 18, 20, 100), children: [
+      Row(children: [
+        Container(height: 46, width: 46, decoration: BoxDecoration(color: _blue.withValues(alpha: .12), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.school_rounded, color: _blue, size: 27)),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('English Master AI', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: foreground)),
+          Text('Your daily English journey', style: TextStyle(color: muted, fontSize: 12)),
+        ])),
+        IconButton(onPressed: () => setState(() => _tab = 2), icon: Icon(Icons.settings_outlined, color: foreground)),
+      ]),
+      const SizedBox(height: 24),
+      _progressCard(),
+      const SizedBox(height: 24),
+      _sectionTitle('Improve your skills', 'Practice one skill at a time', foreground, muted),
+      const SizedBox(height: 13),
+      GridView.count(
+        crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 13, crossAxisSpacing: 13, childAspectRatio: 1.32,
+        children: [
+          _skillCard(surface, foreground, muted, 'Speaking', 'Talk with confidence', Icons.record_voice_over_rounded, const Color(0xFF6B7CFF)),
+          _skillCard(surface, foreground, muted, 'Listening', 'Train your ears', Icons.headphones_rounded, const Color(0xFF18A999)),
+          _skillCard(surface, foreground, muted, 'Writing', 'Write more clearly', Icons.edit_note_rounded, const Color(0xFFEC9B3B)),
+          _skillCard(surface, foreground, muted, 'Reading', 'Understand more', Icons.auto_stories_rounded, const Color(0xFFB06CE8)),
+        ],
+      ),
+      const SizedBox(height: 23),
+      _sectionTitle('Today’s activity', 'Your six daily learning areas', foreground, muted),
+      const SizedBox(height: 12),
+      _dailyList(surface, foreground, muted),
+    ]);
+  }
+
+  Widget _progressCard() => Container(
+    padding: const EdgeInsets.all(19),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(colors: [Color(0xFF236BFA), Color(0xFF1646B8)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+      borderRadius: BorderRadius.circular(23),
+      boxShadow: [BoxShadow(color: _blue.withValues(alpha: .22), blurRadius: 18, offset: const Offset(0, 8))],
+    ),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Row(children: [Expanded(child: Text('Daily Activity', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700))), Icon(Icons.calendar_today_rounded, color: Colors.white70, size: 19)]),
+      const SizedBox(height: 17),
+      const Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Text('0%', style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800)),
+        SizedBox(width: 8),
+        Padding(padding: EdgeInsets.only(bottom: 6), child: Text('completed today', style: TextStyle(color: Colors.white70, fontSize: 12))),
+      ]),
+      const SizedBox(height: 10),
+      ClipRRect(borderRadius: BorderRadius.circular(20), child: const LinearProgressIndicator(value: 0, minHeight: 8, backgroundColor: Color(0x665C8CF5), valueColor: AlwaysStoppedAnimation<Color>(Colors.white))),
+      const SizedBox(height: 12),
+      const Text('Start your first activity to build your daily streak.', style: TextStyle(color: Colors.white, fontSize: 12)),
+    ]),
+  );
+
+  Widget _sectionTitle(String title, String subtitle, Color foreground, Color muted) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(title, style: TextStyle(color: foreground, fontSize: 18, fontWeight: FontWeight.w800)),
+    const SizedBox(height: 3),
+    Text(subtitle, style: TextStyle(color: muted, fontSize: 12)),
+  ]);
+
+  Widget _skillCard(Color surface, Color foreground, Color muted, String title, String subtitle, IconData icon, Color accent) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(19),
+      onTap: () => _showInfo(title, '$title lessons will open here.'),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(19), border: Border.all(color: accent.withValues(alpha: .13))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+          Container(height: 37, width: 37, decoration: BoxDecoration(color: accent.withValues(alpha: .13), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: accent, size: 21)),
+          const SizedBox(height: 9),
+          Text(title, style: TextStyle(color: foreground, fontWeight: FontWeight.w800, fontSize: 14)),
+          const SizedBox(height: 2),
+          Text(subtitle, style: TextStyle(color: muted, fontSize: 10)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _dailyList(Color surface, Color foreground, Color muted) {
+    const items = [
+      ('Vocabulary', Icons.translate_rounded), ('Grammar', Icons.spellcheck_rounded),
+      ('Listening', Icons.headphones_rounded), ('Writing', Icons.edit_rounded),
+      ('Reading', Icons.menu_book_rounded), ('Speaking', Icons.mic_none_rounded),
+    ];
+    return Container(
+      decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(19)),
+      child: Column(children: [
+        for (var i = 0; i < items.length; i++) ...[
+          ListTile(
+            dense: true, leading: Icon(items[i].$2, color: _blue),
+            title: Text(items[i].$1, style: TextStyle(color: foreground, fontWeight: FontWeight.w600, fontSize: 13)),
+            subtitle: Text('Not started', style: TextStyle(color: muted, fontSize: 11)),
+            trailing: Icon(Icons.chevron_right_rounded, color: muted),
+            onTap: () => _showInfo(items[i].$1, 'The activity will be connected to the lesson engine.'),
+          ),
+          if (i != items.length - 1) const Divider(height: 1, indent: 55),
+        ],
+      ]),
+    );
+  }
+
+  Widget _learning(Color surface, Color foreground, Color muted) => ListView(padding: const EdgeInsets.all(20), children: [
+    Text('Learning overview', style: TextStyle(color: foreground, fontSize: 23, fontWeight: FontWeight.w800)),
+    const SizedBox(height: 6),
+    Text('Your daily progress and practice history', style: TextStyle(color: muted)),
+    const SizedBox(height: 20),
+    _progressCard(),
+    const SizedBox(height: 18),
+    _statTile(surface, foreground, muted, 'Days completed', '0 of 28', Icons.calendar_month_rounded),
+    for (final skill in LearningSkillLabel.values)
+      _statTile(surface, foreground, muted, '${skill.name} mistakes', '0', skill.icon),
+  ]);
+
+  Widget _statTile(Color surface, Color foreground, Color muted, String title, String value, IconData icon) => Card(
+    color: surface, elevation: 0, margin: const EdgeInsets.only(bottom: 9),
+    child: ListTile(leading: Icon(icon, color: _blue), title: Text(title, style: TextStyle(color: foreground, fontWeight: FontWeight.w600)), trailing: Text(value, style: TextStyle(color: muted, fontWeight: FontWeight.w700))),
+  );
+
+  Widget _settings(Color surface, Color foreground, Color muted) => ListView(padding: const EdgeInsets.all(20), children: [
+    Text('Settings', style: TextStyle(color: foreground, fontSize: 23, fontWeight: FontWeight.w800)),
+    const SizedBox(height: 16),
+    SwitchListTile(
+      tileColor: surface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: Text('Dark mode', style: TextStyle(color: foreground)),
+      subtitle: Text('Choose your preferred appearance', style: TextStyle(color: muted)),
+      value: _darkMode, onChanged: (value) => setState(() => _darkMode = value),
+    ),
+    const SizedBox(height: 10),
+    _settingsTile(surface, foreground, 'AI voice speed', 'Normal', Icons.speed_rounded),
+    _settingsTile(surface, foreground, 'App language', 'English / فارسی', Icons.language_rounded),
+    _settingsTile(surface, foreground, 'Sign out', 'Account options', Icons.logout_rounded),
+  ]);
+
+  Widget _settingsTile(Color surface, Color foreground, String title, String subtitle, IconData icon) => Card(
+    color: surface, elevation: 0,
+    child: ListTile(leading: Icon(icon, color: _blue), title: Text(title, style: TextStyle(color: foreground)), subtitle: Text(subtitle), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => _showInfo(title, 'This setting will be connected to account preferences.')),
+  );
+
+  Widget _community(Color surface, Color foreground, Color muted) => ListView(padding: const EdgeInsets.all(20), children: [
+    Text('Community', style: TextStyle(color: foreground, fontSize: 23, fontWeight: FontWeight.w800)),
+    const SizedBox(height: 8),
+    Text('Learn together, encourage each other and practice speaking.', style: TextStyle(color: muted)),
+    const SizedBox(height: 18),
+    _communityTile(surface, foreground, 'Friends', 'Connect with other learners', Icons.people_alt_rounded),
+    _communityTile(surface, foreground, 'Speaking groups', 'Practice English with peers', Icons.forum_rounded),
+    _communityTile(surface, foreground, 'Weekly leaderboard', 'Celebrate learning progress', Icons.emoji_events_rounded),
+    _communityTile(surface, foreground, 'Sharing privacy', 'Choose private or public sharing', Icons.privacy_tip_rounded),
+  ]);
+
+  Widget _communityTile(Color surface, Color foreground, String title, String subtitle, IconData icon) => Card(
+    color: surface, elevation: 0, margin: const EdgeInsets.only(bottom: 10),
+    child: ListTile(leading: Icon(icon, color: _blue), title: Text(title, style: TextStyle(color: foreground, fontWeight: FontWeight.w700)), subtitle: Text(subtitle), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => _showInfo(title, 'The feature needs its community backend and moderation rules.')),
+  );
+
+  void _showInfo(String title, String message) {
+    if (!mounted) return;
+    showDialog<void>(context: context, builder: (context) => AlertDialog(
+      title: Text(title), content: Text(message),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+    ));
+  }
+}
+
+enum LearningSkillLabel {
+  grammar(Icons.spellcheck_rounded),
+  vocabulary(Icons.translate_rounded),
+  listening(Icons.headphones_rounded),
+  reading(Icons.menu_book_rounded),
+  speaking(Icons.record_voice_over_rounded),
+  writing(Icons.edit_note_rounded);
+
+  const LearningSkillLabel(this.icon);
+  final IconData icon;
+}
