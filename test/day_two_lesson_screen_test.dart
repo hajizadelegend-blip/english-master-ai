@@ -23,8 +23,8 @@ void main() {
 
     expect(find.text('People and family'), findsOneWidget);
     expect(find.textContaining('sister'), findsWidgets);
-    await tester.ensureVisible(find.text('sister'));
-    await tester.tap(find.text('خواهر').last);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('lesson-choice-1')), 250);
+    await tester.tap(find.byKey(const ValueKey('lesson-choice-1')));
     await tester.pumpAndSettle();
     await tester.pump();
     await tester.pump();
