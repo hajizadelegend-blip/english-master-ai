@@ -1,0 +1,34 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:english_master_ai/screens/conversation_practice_screen.dart';
+
+void main() {
+  testWidgets('scripted cafe conversation accepts replies and completes all turns', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ConversationPracticeScreen()));
+    expect(find.textContaining('What would you like to drink?'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'A tea please');
+    await tester.tap(find.text('Send reply'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Good job!'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'A sandwich please');
+    await tester.tap(find.text('Send reply'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'No thank you');
+    await tester.tap(find.text('Send reply'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Conversation complete!'), findsOneWidget);
+    expect(find.text('You: A tea please'), findsOneWidget);
+    expect(find.text('You: A sandwich please'), findsOneWidget);
+    expect(find.text('You: No thank you'), findsOneWidget);
+  });
+}
