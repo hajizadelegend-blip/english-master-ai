@@ -52,7 +52,7 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
   static const _lessons = <String, _Lesson>{
     'vocabulary': _Lesson('Everyday greetings', 'Learn five useful greetings.', 'Hello = سلام • Goodbye = خداحافظ • Please = لطفاً • Thank you = تشکر • Sorry = ببخشید', 'Which phrase means «تشکر»?', ['Please', 'Thank you', 'Goodbye'], 1, '“Thank you” is used to show gratitude.'),
     'grammar': _Lesson('The verb “to be”', 'Use am, is and are.', 'I am a student. You are kind. He is happy. Use am with I, is with he/she/it, and are with you/we/they.', 'Choose the correct sentence.', ['She are happy.', 'She am happy.', 'She is happy.'], 2, 'Use “is” with she: She is happy.'),
-    'listening': _Lesson('Understand an introduction', 'Practice comprehension from a short transcript.', 'Practice transcript (audio is not connected yet): “Hi! My name is Sara. I am from Herat. I am a student.” Read it slowly, then answer.', 'Where is Sara from?', ['Kabul', 'Herat', 'London'], 1, 'The transcript says: “I am from Herat.” Audio playback will be added later.'),
+    'listening': _Lesson('Understand an introduction', 'Practice comprehension from a short transcript.', 'Listen to the introduction, then answer the question.', 'Where is Sara from?', ['Kabul', 'Herat', 'London'], 1, 'Sara says she is from Herat.'),
     'writing': _Lesson('Write a simple introduction', 'Build a clear sentence about yourself.', 'Use this pattern: “My name is ___. I am from ___.” Start with a capital letter and finish with a full stop.', 'Which sentence is written correctly?', ['my name is Ali', 'My name is Ali.', 'My Name is ali'], 1, 'Start with a capital letter and end with a full stop.'),
     'reading': _Lesson('Read a short profile', 'Find facts in a short paragraph.', '“Omar is 18 years old. He lives in Herat. He likes books and football.”', 'What does Omar like?', ['Books and football', 'Cooking and music', 'Cars and films'], 0, 'The paragraph says Omar likes books and football.'),
     'speaking': _Lesson('Introduce yourself', 'Prepare a short spoken introduction.', 'Say aloud: “Hello. My name is ___. I am from ___. I am learning English.” Recording and pronunciation scoring are not connected yet.', 'Which is a good opening?', ['Hello, my name is ___.', 'Yesterday because blue.', 'At the under table.'], 0, 'Practice saying the sentence aloud three times. Voice feedback will be added with speech services.'),
@@ -328,7 +328,7 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                     style: TextStyle(color: Color(0xFF102B4E), fontSize: 21, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 8),
-                  Text(lesson.prompt, style: const TextStyle(color: Color(0xFF26364A), fontWeight: FontWeight.w600, height: 1.5)),
+                  const Text('Write a short introduction about yourself using the pattern in the lesson above.', style: TextStyle(color: Color(0xFF26364A), fontWeight: FontWeight.w600, height: 1.5)),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _writingController,
