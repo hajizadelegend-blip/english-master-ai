@@ -51,6 +51,9 @@ void main() {
     expect(game.profile.hearts, 5);
     await game.awardGems(12);
     expect(game.profile.gems, 12);
+    expect(await game.spendGems(20), isFalse);
+    expect(await game.spendGems(5), isTrue);
+    expect(game.profile.gems, 7);
 
     for (var i = 0; i < 5; i++) {
       expect(await game.spendHeart(), isTrue);
