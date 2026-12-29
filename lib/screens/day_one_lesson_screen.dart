@@ -184,15 +184,12 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('Day ${widget.day} • Beginner')),
       body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
+        child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
-            child: SingleChildScrollView(
+            child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+              children: [
                 Row(
                   children: [
                     Container(
@@ -214,19 +211,20 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                     const Spacer(),
                     const Icon(Icons.school_outlined, color: Color(0xFF153A6B), size: 19),
                     const SizedBox(width: 6),
-                    const Text('Beginner', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    const Text('Beginner', style: TextStyle(color: Color(0xFF102B4E), fontSize: 12, fontWeight: FontWeight.w600)),
                   ],
                 ),
                 const SizedBox(height: 18),
                 Text(
                   lesson.title,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: const Color(0xFF102B4E),
+                  style: const TextStyle(
+                    color: Color(0xFF102B4E),
+                    fontSize: 24,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 7),
-                Text(lesson.goal, style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.45)),
+                Text(lesson.goal, style: const TextStyle(color: Color(0xFF46566D), fontSize: 16, height: 1.45)),
                 const SizedBox(height: 22),
                 Card(
                   elevation: 0,
@@ -240,37 +238,32 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        const Row(
                           children: [
-                            const Icon(Icons.auto_stories_outlined, color: Color(0xFF153A6B)),
-                            const SizedBox(width: 9),
-                            Text('Learn', style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: const Color(0xFF153A6B),
-                              fontWeight: FontWeight.w800,
-                            )),
+                            Icon(Icons.auto_stories_outlined, color: Color(0xFF153A6B)),
+                            SizedBox(width: 9),
+                            Text('Learn', style: TextStyle(color: Color(0xFF153A6B), fontSize: 18, fontWeight: FontWeight.w800)),
                           ],
                         ),
                         const SizedBox(height: 13),
-                        Text(lesson.explanation, style: const TextStyle(height: 1.7, fontSize: 15)),
+                        Text(lesson.explanation, style: const TextStyle(color: Color(0xFF26364A), height: 1.7, fontSize: 15)),
                       ],
                     ),
                   ),
                 ),
                 const SizedBox(height: 24),
-                Text(
+                const Text(
                   'Quick check',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: const Color(0xFF102B4E),
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: TextStyle(color: Color(0xFF102B4E), fontSize: 21, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 8),
-                Text(lesson.prompt, style: const TextStyle(fontWeight: FontWeight.w600, height: 1.5)),
+                Text(lesson.prompt, style: const TextStyle(color: Color(0xFF26364A), fontWeight: FontWeight.w600, height: 1.5)),
                 const SizedBox(height: 12),
                 for (var i = 0; i < lesson.choices.length; i++)
                   Card(
                     margin: const EdgeInsets.only(bottom: 9),
                     elevation: 0,
+                    color: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                       side: BorderSide(
@@ -283,7 +276,7 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                       value: i,
                       groupValue: _answer,
-                      title: Text(lesson.choices[i]),
+                      title: Text(lesson.choices[i], style: const TextStyle(color: Color(0xFF26364A))),
                       onChanged: _saving ? null : (value) => setState(() => _answer = value),
                     ),
                   ),
@@ -296,10 +289,10 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                 const Text(
                   'A correct answer is required to save this activity as complete.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                  style: TextStyle(color: Colors.grey, fontSize: 12),
                 ),
-                  ],
-              ),
+                const SizedBox(height: 16),
+              ],
             ),
           ),
         ),
