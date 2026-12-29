@@ -129,14 +129,14 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
   String? _message;
 
   void _checkTypedReply() {
-    final typed = _replyController.text.toLowerCase().replaceAll(RegExp(r'[^a-z\\s]'), ' ').trim();
+    final typed = _replyController.text.toLowerCase().replaceAll(RegExp(r'[^a-z\s]'), ' ').trim();
     final expected = _scenes[_scene].choices[_scenes[_scene].correct]
         .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z\\s]'), ' ')
-        .split(RegExp(r'\\s+'))
+        .replaceAll(RegExp(r'[^a-z\s]'), ' ')
+        .split(RegExp(r'\s+'))
         .where((word) => word.length > 2)
         .toSet();
-    final words = typed.split(RegExp(r'\\s+')).toSet();
+    final words = typed.split(RegExp(r'\s+')).toSet();
     final matches = typed.isNotEmpty && expected.every(words.contains);
     setState(() {
       _replyFeedback = matches
