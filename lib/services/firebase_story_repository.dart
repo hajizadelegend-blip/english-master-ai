@@ -11,9 +11,14 @@ class CloudStoryResult {
     if (value is! Map || value['passed'] is! bool || value['score'] is! int || value['rewarded'] is! bool) {
       throw const FormatException('Invalid story completion response.');
     }
+    final score = value['score'] as int;
+    final passed = value['passed'] as bool;
+    if (score < 0 || score > 3 || passed != (score >= 2)) {
+      throw const FormatException('Invalid story score.');
+    }
     final gems = value['gems'];
     if (gems != null && (gems is! int || gems < 0)) throw const FormatException('Invalid story wallet balance.');
-    return CloudStoryResult(passed: value['passed'] as bool, score: value['score'] as int, rewarded: value['rewarded'] as bool, gems: gems as int?);
+    return CloudStoryResult(passed: passed, score: score, rewarded: value['rewarded'] as bool, gems: gems as int?);
   }
 }
 
