@@ -26,6 +26,7 @@ void main() {
     expect(find.text('Present simple'), findsOneWidget);
     await tester.tap(find.text('He studies every day.'));
     await tester.pump();
+    await tester.scrollUntilVisible(find.text('Check answer and complete lesson'), 350);
     await tester.tap(find.text('Check answer and complete lesson'));
     await tester.pumpAndSettle();
 
