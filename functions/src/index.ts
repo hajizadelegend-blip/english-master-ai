@@ -5,6 +5,7 @@ import { getAssessmentQuestions, gradeDailyAssessment, getFinalExamQuestions, gr
 import { normalizeCompletedActivities, parseActivityId, parseDay } from "./validation";
 import { parseConversationSubmission } from "./conversation";
 import { buyHeart, canSpendHeart, normalizeWallet } from "./wallet";
+import { rewardForNewActivity, claimDailyQuest } from "./gamification";
 
 initializeApp();
 const db = getFirestore();
@@ -86,6 +87,8 @@ export const markMyActivityComplete = onCall(async (request) => {
   const userRef = db.collection("users").doc(uid);
   const currentRef = db.doc(dayPath(uid, day));
   const previousRef = day > 1 ? db.doc(dayPath(uid, day - 1)) : null;
+  const gamificationRef = db.doc(`users/${uid}/gamification/main`);
+  const dateKey = new Date().toISOString().slice(0, 10);
 
   await db.runTransaction(async (transaction) => {
     if (previousRef) {
@@ -95,9 +98,12 @@ export const markMyActivityComplete = onCall(async (request) => {
       }
     }
     const current = await transaction.get(currentRef);
+    const gameSnapshot = await transaction.get(gamificationRef);
     const data = (current.data() ?? {}) as ProgressDay;
     const completed = new Set(normalizeCompletedActivities(data.completedActivities));
+    const isNewCompletion = !completed.has(activityId);
     completed.add(activityId);
+    if (isNewCompletion) transaction.set(gamificationRef, { ...rewardForNewActivity(gameSnapshot.data(), dateKey), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     transaction.set(userRef, { updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     transaction.set(currentRef, {
       completedActivities: [...completed].sort(),
@@ -238,6 +244,35 @@ function walletPath(uid: string): string {
   return `users/${uid}/wallet/main`;
 }
 
+/** Reads server-owned XP and daily quest counters. */
+export const getMyGamification = onCall(async (request) => {
+  const uid = requireUid(request);
+  const snapshot = await db.doc(`users/${uid}/gamification/main`).get();
+  const data = snapshot.data() ?? {};
+  const dateKey = new Date().toISOString().slice(0, 10);
+  const safe = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+  return { xp: safe(data.xp), completedActivityCount: safe(data.completedActivityCount), dailyActivities: data.dailyDate === dateKey ? safe(data.dailyActivities) : 0, dailyQuestClaimed: data.dailyQuestClaimedDate === dateKey };
+});
+
+/** Grants 10 gems once per UTC day after three server-recorded activities. */
+export const claimMyDailyQuest = onCall(async (request) => {
+  const uid = requireUid(request);
+  const dateKey = new Date().toISOString().slice(0, 10);
+  const gameRef = db.doc(`users/${uid}/gamification/main`);
+  const walletRef = db.doc(walletPath(uid));
+  let claimed = false;
+  await db.runTransaction(async (transaction) => {
+    const gameSnapshot = await transaction.get(gameRef);
+    const walletSnapshot = await transaction.get(walletRef);
+    const result = claimDailyQuest(gameSnapshot.data(), dateKey);
+    if (!result.claimed) return;
+    const wallet = normalizeWallet(walletSnapshot.data());
+    transaction.set(gameRef, { ...result.state, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    transaction.set(walletRef, { ...wallet, gems: wallet.gems + 10, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    claimed = true;
+  });
+  return { claimed };
+});
 /** Returns the authenticated user's server-owned heart and gem balances. */
 export const getMyWallet = onCall(async (request) => {
   const uid = requireUid(request);
