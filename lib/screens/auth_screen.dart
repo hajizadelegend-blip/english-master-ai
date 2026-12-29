@@ -85,6 +85,12 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       final user = await widget.authService.signInWithGoogle();
       if (!mounted) return;
+      if (!user.emailVerified) {
+        await widget.authService.signOut();
+        if (!mounted) return;
+        _showMessage('تأیید ایمیل حساب گوگل دریافت نشد؛ ورود امکان‌پذیر نیست.');
+        return;
+      }
       widget.onAuthenticated?.call(user);
       if (widget.onAuthenticated == null) {
         _showMessage('ورود گوگل تأیید شد؛ صفحهٔ بعدی باید به برنامه متصل شود.');
