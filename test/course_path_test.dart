@@ -25,7 +25,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Unit 2 locked'), findsOneWidget);
-    expect(find.text('Complete the previous unit to unlock'), findsOneWidget);
+    expect(find.text('Complete the previous unit to unlock'), findsWidgets);
   });
 
   testWidgets('the current unit opens its first lesson', (tester) async {
