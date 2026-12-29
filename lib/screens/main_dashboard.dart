@@ -159,6 +159,7 @@ class _MainDashboardState extends State<MainDashboard> {
           activityId: id,
           day: _currentDay,
           progressRepository: _progressStore,
+          useCloudWallet: widget.useCloudAssessment,
         ),
       ),
     );
@@ -175,6 +176,7 @@ class _MainDashboardState extends State<MainDashboard> {
           activityId: mistake.activityId,
           day: mistake.day,
           progressRepository: _progressStore,
+          useCloudWallet: widget.useCloudAssessment,
         ),
       ),
     );
