@@ -41,6 +41,7 @@ void main() {
     await tester.tap(find.text('Learning').first);
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(find.text('Mistake review'), 250, scrollable: find.byType(Scrollable).last);
     expect(find.text('Mistake review'), findsOneWidget);
     expect(find.text('Recent incorrect answers'), findsOneWidget);
     expect(find.text('Choose the correct sentence.'), findsOneWidget);
