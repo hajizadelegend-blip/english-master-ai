@@ -18,6 +18,10 @@ class DayOneLessonScreen extends StatefulWidget {
   final int day;
   final VoidCallback? onCompleted;
 
+  /// Returns the six skill checks for a day, derived from its lesson content.
+  static List<DailyLessonQuestion> dailyQuestionsForDay(int day) =>
+      _DayOneLessonScreenState.dailyQuestionsForDay(day);
+
   @override
   State<DayOneLessonScreen> createState() => _DayOneLessonScreenState();
 }
