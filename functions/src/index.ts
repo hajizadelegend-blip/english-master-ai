@@ -475,7 +475,8 @@ export const importMyLegacyMistakes = onCall(async (request) => {
         typeof value.day !== "number" || !Number.isInteger(value.day) || value.day < 1 || value.day > 28 ||
         value.activityId !== value.skill ||
         !["prompt", "selectedAnswer", "correctAnswer", "recordedAt"].every((key) =>
-          typeof value[key] === "string" && (value[key] as string).trim().length > 0 && (value[key] as string).length <= 500)) {
+          typeof value[key] === "string" && (value[key] as string).trim().length > 0 && (value[key] as string).length <= 500) ||
+        typeof value.recordedAt !== "string" || !Number.isFinite(Date.parse(value.recordedAt))) {
       throw new HttpsError("invalid-argument", "Mistake record fields are invalid.");
     }
     return {
@@ -498,7 +499,7 @@ export const importMyLegacyMistakes = onCall(async (request) => {
     for (let index = 0; index < entries.length; index++) {
       transaction.create(mistakeRefs[index], {
         ...entries[index],
-        recordedAt: Timestamp.fromDate(new Date(entries[index].recordedAt as string)),
+        recordedAt: new Date(entries[index].recordedAt as string),
         importedFromDevice: true,
       });
     }
