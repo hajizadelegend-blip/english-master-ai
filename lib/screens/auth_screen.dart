@@ -61,6 +61,8 @@ class _AuthScreenState extends State<AuthScreen> {
         try {
           await widget.authService.sendEmailVerification();
           verificationSent = true;
+        } catch (_) {
+          // Keep the failure generic; still close the unverified session below.
         } finally {
           // Never leave an unverified provider session active if email
           // delivery fails. The router also rejects unverified snapshots.
