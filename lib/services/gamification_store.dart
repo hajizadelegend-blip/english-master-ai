@@ -72,7 +72,7 @@ class GamificationStore {
       level: xp ~/ 100 + 1,
       completedActivities: ids.length,
       lastStudyDate: data['lastStudyDate'] is String ? data['lastStudyDate'] as String : null,
-      hearts: data['hearts'] is int ? (data['hearts'] as int).clamp(0, 5) : 5,
+      hearts: data['hearts'] is int ? (data['hearts'] as int).clamp(0, 5).toInt() : 5,
       gems: data['gems'] is int && data['gems'] >= 0 ? data['gems'] as int : 0,
     );
   }
@@ -132,7 +132,7 @@ class GamificationStore {
     if (amount < 1) throw RangeError.range(amount, 1, 5, 'amount');
     final data = _read();
     final hearts = data['hearts'] is int ? (data['hearts'] as int).clamp(0, 5) : 5;
-    data['hearts'] = (hearts + amount).clamp(0, 5);
+    data['hearts'] = (hearts + amount).clamp(0, 5).toInt();
     await _write(data);
   }
 
