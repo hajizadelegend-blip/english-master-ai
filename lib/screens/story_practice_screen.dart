@@ -173,7 +173,7 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
     setState(() => _saving = true);
     try {
       final prefs = await SharedPreferences.getInstance();
-      final key = 'english_master_story_$_storyId_completed_${widget.userKey}';
+      final key = 'english_master_story_${_storyId}_completed_${widget.userKey}';
       final firstCompletion = !(prefs.getBool(key) ?? false);
       if (firstCompletion) {
         final game = await GamificationStore.open(userKey: widget.userKey);
