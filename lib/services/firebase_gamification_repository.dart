@@ -1,11 +1,13 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
 class CloudGamificationState {
-  const CloudGamificationState({required this.xp, required this.completedActivityCount, required this.dailyActivities, required this.dailyQuestClaimed});
+  const CloudGamificationState({required this.xp, required this.completedActivityCount, required this.dailyActivities, required this.dailyQuestClaimed, required this.streakDays, required this.lastStudyDate});
   final int xp;
   final int completedActivityCount;
   final int dailyActivities;
   final bool dailyQuestClaimed;
+  final int streakDays;
+  final String lastStudyDate;
 
   static CloudGamificationState fromCallableData(Object? value) {
     if (value is! Map) throw const FormatException('Gamification response must be an object.');
@@ -16,7 +18,9 @@ class CloudGamificationState {
     }
     final claimed = value['dailyQuestClaimed'];
     if (claimed is! bool) throw const FormatException('Invalid dailyQuestClaimed value.');
-    return CloudGamificationState(xp: read('xp'), completedActivityCount: read('completedActivityCount'), dailyActivities: read('dailyActivities'), dailyQuestClaimed: claimed);
+    final lastStudyDate = value['lastStudyDate'];
+    if (lastStudyDate is! String) throw const FormatException('Invalid lastStudyDate value.');
+    return CloudGamificationState(xp: read('xp'), completedActivityCount: read('completedActivityCount'), dailyActivities: read('dailyActivities'), dailyQuestClaimed: claimed, streakDays: read('streakDays'), lastStudyDate: lastStudyDate);
   }
 
   int get level => xp ~/ 100 + 1;
