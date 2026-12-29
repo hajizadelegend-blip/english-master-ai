@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../models/learning_rules.dart';
 import '../services/learning_progress_store.dart';
 import '../services/gamification_store.dart';
+import '../services/firebase_wallet_repository.dart';
 
 /// Beginner Day 1 lessons. Listening and Speaking are guided text activities
 /// until real audio playback, recording and speech scoring are integrated.
@@ -16,6 +18,7 @@ class DayOneLessonScreen extends StatefulWidget {
     this.day = 1,
     this.onCompleted,
     this.progressRepository,
+    this.useCloudWallet = false,
   });
 
   final String userKey;
@@ -23,6 +26,7 @@ class DayOneLessonScreen extends StatefulWidget {
   final int day;
   final VoidCallback? onCompleted;
   final LearningProgressRepository? progressRepository;
+  final bool useCloudWallet;
 
   /// Returns the six skill checks for a day, derived from its lesson content.
   static List<DailyLessonQuestion> dailyQuestionsForDay(int day) =>
@@ -415,14 +419,30 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
         final repository = widget.progressRepository ?? await LearningProgressStore.open(userKey: widget.userKey);
         await repository.recordWrongAnswer(
           skill: LearningSkill.values.byName(widget.activityId),
-          day: widget.day,
-          activityId: widget.activityId,
-          prompt: lesson.prompt,
-          selectedAnswer: lesson.choices[_answer!],
-          correctAnswer: lesson.choices[lesson.correct],
+          day: widget.day, activityId: widget.activityId, prompt: lesson.prompt,
+          selectedAnswer: lesson.choices[_answer!], correctAnswer: lesson.choices[lesson.correct],
         );
       } catch (_) {
         // A failed review-history write must not hide the incorrect-answer feedback.
+      }
+      if (widget.useCloudWallet) {
+        try {
+          final updatedWallet = await FirebaseWalletRepository.open().spendHeart();
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('One heart used. ${updatedWallet.hearts}/5 hearts remain.')),
+          );
+        } on FirebaseFunctionsException catch (error) {
+          if (!mounted) return;
+          setState(() => _error = error.code == 'failed-precondition'
+              ? 'No hearts left. Visit the Lion’s Reward Shop to restore one.'
+              : 'Could not update your cloud hearts. Please try again.');
+          return;
+        } catch (_) {
+          if (!mounted) return;
+          setState(() => _error = 'Could not update your cloud hearts. Please try again.');
+          return;
+        }
       }
       if (!mounted) return;
       setState(() => _error = 'Not quite. Your answer was saved to Mistake review. Try again.');
