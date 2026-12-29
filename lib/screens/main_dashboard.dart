@@ -595,6 +595,30 @@ class _MainDashboardState extends State<MainDashboard> {
               trailing: const Icon(Icons.arrow_forward_rounded, color: _blue),
               onTap: () => _selectActivity(skill.name[0].toUpperCase() + skill.name.substring(1)),
             ),
+        if ((store?.recentMistakes ?? const <LearningMistake>[]).isNotEmpty) ...[
+          const Divider(height: 22),
+          Text('Recent incorrect answers', style: TextStyle(color: foreground, fontWeight: FontWeight.w800, fontSize: 13)),
+          const SizedBox(height: 8),
+          for (final mistake in (store!.recentMistakes.take(3)))
+            Container(
+              margin: const EdgeInsets.only(bottom: 9),
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(color: muted.withValues(alpha: .06), borderRadius: BorderRadius.circular(13)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Day ${mistake.day} · ${mistake.skill}', style: TextStyle(color: _blue, fontSize: 10, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text(mistake.prompt, style: TextStyle(color: foreground, fontSize: 12, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 5),
+                Text('Your answer: ${mistake.selectedAnswer}', style: TextStyle(color: Colors.red.shade700, fontSize: 11)),
+                Text('Correct answer: ${mistake.correctAnswer}', style: TextStyle(color: Colors.green.shade700, fontSize: 11, fontWeight: FontWeight.w700)),
+                Align(alignment: Alignment.centerRight, child: TextButton.icon(
+                  onPressed: () => _selectActivity(mistake.activityId[0].toUpperCase() + mistake.activityId.substring(1)),
+                  icon: const Icon(Icons.replay_rounded, size: 16),
+                  label: const Text('Practice this skill again'),
+                )),
+              ]),
+            ),
+        ],
       ]),
     );
   }
