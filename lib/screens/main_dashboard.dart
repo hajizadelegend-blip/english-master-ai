@@ -497,6 +497,8 @@ class _MainDashboardState extends State<MainDashboard> {
       const SizedBox(height: 16),
       _coursePath(surface, foreground, muted),
       const SizedBox(height: 24),
+      _mistakeReviewCard(surface, foreground, muted),
+      const SizedBox(height: 24),
       Text('Learning overview', style: TextStyle(color: foreground, fontSize: 20, fontWeight: FontWeight.w800)),
       const SizedBox(height: 12),
       _progressCard(),
@@ -507,6 +509,35 @@ class _MainDashboardState extends State<MainDashboard> {
     ],
   );
 
+  Widget _mistakeReviewCard(Color surface, Color foreground, Color muted) {
+    final store = _progressStore;
+    final skills = LearningSkillLabel.values
+        .where((skill) => (store?.mistakesFor(skill.learningSkill) ?? 0) > 0)
+        .toList();
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE2A52B).withValues(alpha: .35))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [const Icon(Icons.replay_circle_filled_rounded, color: Color(0xFFE2A52B)), const SizedBox(width: 8), Expanded(child: Text('Mistake review', style: TextStyle(color: foreground, fontWeight: FontWeight.w800)))]),
+        const SizedBox(height: 6),
+        Text('Revisit the skills where you have made mistakes.', style: TextStyle(color: muted, fontSize: 12)),
+        const SizedBox(height: 10),
+        if (skills.isEmpty)
+          Text('No recorded mistakes yet. Keep practicing!', style: TextStyle(color: muted, fontSize: 12))
+        else
+          for (final skill in skills)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: Icon(skill.icon, color: _blue),
+              title: Text(skill.name[0].toUpperCase() + skill.name.substring(1), style: TextStyle(color: foreground, fontWeight: FontWeight.w700)),
+              subtitle: Text('${store!.mistakesFor(skill.learningSkill)} recorded mistakes', style: TextStyle(color: muted, fontSize: 11)),
+              trailing: const Icon(Icons.arrow_forward_rounded, color: _blue),
+              onTap: () => _selectActivity(skill.name[0].toUpperCase() + skill.name.substring(1)),
+            ),
+      ]),
+    );
+  }
   Widget _coursePath(Color surface, Color foreground, Color muted) {
     const unitNames = [
       'First words', 'Everyday routines', 'People and places', 'Food and ordering',
