@@ -59,4 +59,51 @@ void main() {
     expect(find.textContaining('airport role-play'), findsOneWidget);
   });
 
+  testWidgets('hotel role-play accepts natural replies and completes', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ConversationPracticeScreen()));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Hotel'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Yes, I have a reservation');
+    await tester.tap(find.text('Send reply'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Good job!'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'My name is Alex Smith');
+    await tester.tap(find.text('Send reply'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'A double room, please');
+    await tester.tap(find.text('Send reply'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Conversation complete!'), findsOneWidget);
+    expect(find.textContaining('hotel role-play'), findsOneWidget);
+  });
+
+  testWidgets('keyword matching does not accept a keyword inside another word', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ConversationPracticeScreen()));
+    await tester.enterText(find.byType(TextField), 'A tea please');
+    await tester.tap(find.text('Send reply'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'A sandwich please');
+    await tester.tap(find.text('Send reply'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'I know the answer');
+    await tester.tap(find.text('Send reply'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Keep going.'), findsOneWidget);
+  });
+
 }
