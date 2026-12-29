@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../models/learning_rules.dart';
+import '../services/learning_progress_store.dart';
+
 /// Main English Master AI dashboard UI foundation.
 /// Kept separate from main.dart to avoid replacing existing app flows.
 class MainDashboard extends StatefulWidget {
-  const MainDashboard({super.key});
+  const MainDashboard({super.key, this.userKey});
+
+  /// Pass a stable authenticated user ID. If omitted, progress remains in demo mode.
+  final String? userKey;
 
   @override
   State<MainDashboard> createState() => _MainDashboardState();
@@ -11,9 +17,58 @@ class MainDashboard extends StatefulWidget {
 
 class _MainDashboardState extends State<MainDashboard> {
   int _tab = 0;
+  LearningProgressStore? _progressStore;
+  double _todayProgress = 0;
+  int _completedDays = 0;
+  bool _progressLoading = false;
+  static const int _currentDay = 1;
   bool _darkMode = false;
   static const _blue = Color(0xFF246BFD);
   static const _navy = Color(0xFF10234A);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProgress();
+  }
+
+  Future<void> _loadProgress() async {
+    final key = widget.userKey;
+    if (key == null || key.trim().isEmpty) return;
+    setState(() => _progressLoading = true);
+    try {
+      final store = await LearningProgressStore.open(userKey: key);
+      if (!mounted) return;
+      setState(() {
+        _progressStore = store;
+        _todayProgress = store.dailyCompletion(_currentDay);
+        _completedDays = store.completedDays;
+        _progressLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _progressLoading = false);
+      _showInfo('Progress unavailable', 'Could not load local learning progress.');
+    }
+  }
+
+  String _activityId(String label) => label.toLowerCase();
+
+  Future<void> _markActivityComplete(String label) async {
+    final store = _progressStore;
+    if (store == null) {
+      _showInfo(label, 'Connect this dashboard to the authenticated account to save progress.');
+      return;
+    }
+    try {
+      await store.markActivityComplete(_currentDay, _activityId(label));
+      if (!mounted) return;
+      setState(() => _todayProgress = store.dailyCompletion(_currentDay));
+      _showInfo(label, 'Activity marked complete on this device.');
+    } catch (_) {
+      _showInfo('Could not save', 'The activity progress could not be saved.');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -125,14 +180,14 @@ class _MainDashboardState extends State<MainDashboard> {
       const Row(children: [Expanded(child: Text('Daily Activity', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700))), Icon(Icons.calendar_today_rounded, color: Colors.white70, size: 19)]),
       const SizedBox(height: 17),
       const Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Text('0%', style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800)),
+        Text('${(_todayProgress * 100).round()}%', style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800)),
         SizedBox(width: 8),
         Padding(padding: EdgeInsets.only(bottom: 6), child: Text('completed today', style: TextStyle(color: Colors.white70, fontSize: 12))),
       ]),
       const SizedBox(height: 10),
-      ClipRRect(borderRadius: BorderRadius.circular(20), child: const LinearProgressIndicator(value: 0, minHeight: 8, backgroundColor: Color(0x665C8CF5), valueColor: AlwaysStoppedAnimation<Color>(Colors.white))),
+      ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: _todayProgress, minHeight: 8, backgroundColor: const Color(0x665C8CF5), valueColor: const AlwaysStoppedAnimation<Color>(Colors.white))),
       const SizedBox(height: 12),
-      const Text('Start your first activity to build your daily streak.', style: TextStyle(color: Colors.white, fontSize: 12)),
+      Text(_progressLoading ? 'Loading your progress…' : '$_completedDays of 28 days completed', style: const TextStyle(color: Colors.white, fontSize: 12)),
     ]),
   );
 
@@ -173,9 +228,9 @@ class _MainDashboardState extends State<MainDashboard> {
           ListTile(
             dense: true, leading: Icon(items[i].$2, color: _blue),
             title: Text(items[i].$1, style: TextStyle(color: foreground, fontWeight: FontWeight.w600, fontSize: 13)),
-            subtitle: Text('Not started', style: TextStyle(color: muted, fontSize: 11)),
+            subtitle: Text(_progressStore?.completedActivities(_currentDay).contains(_activityId(items[i].$1)) == true ? 'Completed' : 'Not started', style: TextStyle(color: muted, fontSize: 11)),
             trailing: Icon(Icons.chevron_right_rounded, color: muted),
-            onTap: () => _showInfo(items[i].$1, 'The activity will be connected to the lesson engine.'),
+            onTap: () => _markActivityComplete(items[i].$1),
           ),
           if (i != items.length - 1) const Divider(height: 1, indent: 55),
         ],
@@ -190,9 +245,9 @@ class _MainDashboardState extends State<MainDashboard> {
     const SizedBox(height: 20),
     _progressCard(),
     const SizedBox(height: 18),
-    _statTile(surface, foreground, muted, 'Days completed', '0 of 28', Icons.calendar_month_rounded),
+    _statTile(surface, foreground, muted, 'Days completed', '$_completedDays of 28', Icons.calendar_month_rounded),
     for (final skill in LearningSkillLabel.values)
-      _statTile(surface, foreground, muted, '${skill.name} mistakes', '0', skill.icon),
+      _statTile(surface, foreground, muted, '${skill.name} mistakes', '${_progressStore?.mistakesFor(skill.learningSkill) ?? 0}', skill.icon),
   ]);
 
   Widget _statTile(Color surface, Color foreground, Color muted, String title, String value, IconData icon) => Card(
@@ -255,4 +310,6 @@ enum LearningSkillLabel {
 
   const LearningSkillLabel(this.icon);
   final IconData icon;
+
+  LearningSkill get learningSkill => LearningSkill.values.byName(name);
 }
