@@ -67,3 +67,8 @@ After creating the Firebase project and selecting it locally, review the rules a
 - Verify the complete flow in Firebase emulators and then in a controlled test project.
 
 Until those steps are complete and tested, the default auth service deliberately fails closed and no real account can be created.
+
+
+## Email verification gate
+
+For email/password accounts, enable the provider's email verification flow. The Flutter auth contract exposes `sendEmailVerification()`; the registration/login screen requests verification for an unverified account and signs out the pending session. The app router also rejects provider snapshots and auth-state events where `emailVerified` is false. A real Firebase adapter must map Firebase's verified-email state from the provider user object and must never accept a client-supplied verification flag.
