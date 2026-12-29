@@ -3,6 +3,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/learning_rules.dart';
 import '../services/learning_progress_store.dart';
@@ -420,7 +421,9 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     setState(() { _error = null; _isPlayingAudio = true; });
     try {
       await _tts.setLanguage('en-US');
-      await _tts.setSpeechRate(0.42);
+      final prefs = await SharedPreferences.getInstance();
+      final rate = prefs.getDouble('english_master_voice_rate') ?? 0.42;
+      await _tts.setSpeechRate(rate.clamp(0.25, 0.65).toDouble());
       await _tts.setPitch(1.0);
       await _tts.awaitSpeakCompletion(true);
       await _tts.speak(_spokenLessonText(lesson));
