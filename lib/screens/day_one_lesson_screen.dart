@@ -260,7 +260,10 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                           ],
                         ),
                         const SizedBox(height: 13),
-                        Text(lesson.explanation, style: const TextStyle(color: Color(0xFF26364A), height: 1.7, fontSize: 15)),
+                        if (widget.activityId == 'vocabulary')
+                          ..._buildVocabularyEntries(lesson.explanation)
+                        else
+                          Text(lesson.explanation, style: const TextStyle(color: Color(0xFF26364A), height: 1.7, fontSize: 15)),
                       ],
                     ),
                   ),
@@ -430,6 +433,28 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     );
   }
 
+
+  List<Widget> _buildVocabularyEntries(String content) {
+    return content.split('•').map((entry) {
+      final parts = entry.split('=');
+      final word = parts.first.trim();
+      final meaning = parts.length > 1 ? parts.sublist(1).join('=').trim() : '';
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(word, style: const TextStyle(color: Color(0xFF153A6B), fontWeight: FontWeight.w800, fontSize: 16)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(meaning, textAlign: TextAlign.end, style: const TextStyle(color: Color(0xFF46566D), fontSize: 15)),
+            ),
+          ],
+        ),
+      );
+    }).toList();
+  }
 
   String _spokenLessonText(_Lesson lesson) {
     if (widget.activityId == 'vocabulary') {
