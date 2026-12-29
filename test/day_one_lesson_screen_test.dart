@@ -18,7 +18,7 @@ void main() {
 
     expect(find.text('Everyday greetings'), findsOneWidget);
     await tester.ensureVisible(find.text('Thank you'));
-    await tester.tap(find.widgetWithText(RadioListTile<int>, 'Thank you'));
+    await tester.tap(find.text('Thank you').last);
     await tester.pumpAndSettle();
     await tester.pump();
     await tester.pump();
@@ -58,7 +58,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('Please'));
-    await tester.tap(find.widgetWithText(RadioListTile<int>, 'Please'));
+    await tester.tap(find.text('Please').last);
     await tester.pump();
     await tester.pump();
     await tester.ensureVisible(find.text('Check answer and complete lesson'));
