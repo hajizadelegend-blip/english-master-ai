@@ -4,6 +4,8 @@ import 'package:cloud_functions/cloud_functions.dart';
 import '../models/learning_rules.dart';
 import '../services/learning_progress_store.dart';
 import '../services/gamification_store.dart';
+import '../services/firebase_wallet_repository.dart';
+import '../services/firebase_gamification_repository.dart';
 import 'day_one_lesson_screen.dart';
 import 'daily_test_screen.dart';
 import 'level_final_exam_screen.dart';
@@ -37,6 +39,10 @@ class _MainDashboardState extends State<MainDashboard> {
   bool _finalExamPassed = false;
   GamificationProfile? _gameProfile;
   GamificationStore? _gameStore;
+  CloudGamificationState? _cloudGame;
+  CloudWalletBalance? _cloudWallet;
+  bool _cloudRewardBusy = false;
+  String? _cloudGameError;
   bool _progressLoading = false;
   String? _conversationHistoryError;
   Map<String, Map<String, dynamic>> _conversationHistory = {};
@@ -64,6 +70,17 @@ class _MainDashboardState extends State<MainDashboard> {
       if (!mounted) return;
       final game = await GamificationStore.open(userKey: key);
       final gameProfile = game.profile;
+      CloudGamificationState? cloudGame;
+      CloudWalletBalance? cloudWallet;
+      String? cloudGameError;
+      if (widget.useCloudAssessment) {
+        try {
+          cloudGame = await FirebaseGamificationRepository.open().getState();
+          cloudWallet = await FirebaseWalletRepository.open().getBalance();
+        } catch (_) {
+          cloudGameError = 'Cloud rewards are unavailable. Local balances are shown only as device data.';
+        }
+      }
       Map<String, Map<String, dynamic>> conversationHistory = {};
       String? conversationHistoryError;
       if (widget.useCloudAssessment) {
@@ -99,6 +116,9 @@ class _MainDashboardState extends State<MainDashboard> {
         _progressStore = store;
         _gameProfile = gameProfile;
         _gameStore = game;
+        _cloudGame = cloudGame;
+        _cloudWallet = cloudWallet;
+        _cloudGameError = cloudGameError;
         _completedDays = completed;
         _finalExamScore = store.finalExamScore;
         _finalExamPassed = store.finalExamPassed;
@@ -411,9 +431,11 @@ class _MainDashboardState extends State<MainDashboard> {
 
   Widget _gameCard(Color surface, Color foreground, Color muted) {
     final game = _gameProfile;
-    final xp = game?.xp ?? 0;
-    final level = game?.level ?? 1;
-    final intoLevel = game?.xpIntoLevel ?? 0;
+    final cloud = widget.useCloudAssessment ? _cloudGame : null;
+    final wallet = widget.useCloudAssessment ? _cloudWallet : null;
+    final xp = cloud?.xp ?? game?.xp ?? 0;
+    final level = cloud?.level ?? game?.level ?? 1;
+    final intoLevel = cloud?.xpIntoLevel ?? game?.xpIntoLevel ?? 0;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -462,7 +484,9 @@ class _MainDashboardState extends State<MainDashboard> {
 
   Widget _dailyQuestCard(Color surface, Color foreground, Color muted) {
     const goal = 3;
-    final completed = (_gameProfile?.dailyActivities ?? 0).clamp(0, goal);
+    final cloud = widget.useCloudAssessment ? _cloudGame : null;
+    final completed = (cloud?.dailyActivities ?? _gameProfile?.dailyActivities ?? 0).clamp(0, goal);
+    final claimed = cloud?.dailyQuestClaimed ?? _gameProfile?.dailyQuestClaimed ?? false;
     final progress = completed / goal;
     return Container(
       padding: const EdgeInsets.all(16),
@@ -479,18 +503,31 @@ class _MainDashboardState extends State<MainDashboard> {
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
-            onPressed: completed < goal || (_gameProfile?.dailyQuestClaimed ?? false)
+            onPressed: completed < goal || claimed || _cloudRewardBusy
                 ? null
                 : () async {
-                    final claimed = await _gameStore?.claimDailyQuestReward();
-                    if (!mounted) return;
-                    if (claimed == true) {
-                      setState(() => _gameProfile = _gameStore?.profile);
-                      _showInfo('Reward claimed', 'You earned 10 gems for today’s quest!');
+                    if (widget.useCloudAssessment) {
+                      setState(() => _cloudRewardBusy = true);
+                      try {
+                        final didClaim = await FirebaseGamificationRepository.open().claimDailyQuest();
+                        final game = await FirebaseGamificationRepository.open().getState();
+                        final wallet = await FirebaseWalletRepository.open().getBalance();
+                        if (!mounted) return;
+                        setState(() { _cloudGame = game; _cloudWallet = wallet; _cloudRewardBusy = false; });
+                        _showInfo(didClaim ? 'Reward claimed' : 'Already claimed', didClaim ? 'You earned 10 gems for today’s quest!' : 'Today’s reward has already been claimed.');
+                      } catch (_) {
+                        if (!mounted) return;
+                        setState(() => _cloudRewardBusy = false);
+                        _showInfo('Reward unavailable', 'Could not claim the cloud reward. Please try again.');
+                      }
+                    } else {
+                      final didClaim = await _gameStore?.claimDailyQuestReward();
+                      if (!mounted) return;
+                      if (didClaim == true) { setState(() => _gameProfile = _gameStore?.profile); _showInfo('Reward claimed', 'You earned 10 gems for today’s quest!'); }
                     }
                   },
-            icon: Icon((_gameProfile?.dailyQuestClaimed ?? false) ? Icons.check_circle_rounded : Icons.diamond_rounded),
-            label: Text((_gameProfile?.dailyQuestClaimed ?? false) ? 'Reward claimed' : 'Claim 10 gems'),
+            icon: Icon(claimed ? Icons.check_circle_rounded : Icons.diamond_rounded),
+            label: Text(_cloudRewardBusy ? 'Claiming…' : claimed ? 'Reward claimed' : 'Claim 10 gems'),
           ),
         ),
       ]),
