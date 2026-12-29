@@ -4,6 +4,7 @@ import '../models/learning_rules.dart';
 import '../services/learning_progress_store.dart';
 import 'day_one_lesson_screen.dart';
 import 'daily_test_screen.dart';
+import 'level_final_exam_screen.dart';
 
 /// Main English Master AI dashboard UI foundation.
 /// Kept separate from main.dart to avoid replacing existing app flows.
@@ -23,6 +24,8 @@ class _MainDashboardState extends State<MainDashboard> {
   LearningProgressStore? _progressStore;
   double _todayProgress = 0;
   int _completedDays = 0;
+  int? _finalExamScore;
+  bool _finalExamPassed = false;
   bool _progressLoading = false;
   int get _currentDay => _completedDays < 28 ? _completedDays + 1 : 28;
   bool _darkMode = false;
@@ -47,6 +50,8 @@ class _MainDashboardState extends State<MainDashboard> {
       setState(() {
         _progressStore = store;
         _completedDays = completed;
+        _finalExamScore = store.finalExamScore;
+        _finalExamPassed = store.finalExamPassed;
         _todayProgress = store.dailyCompletion(currentDay);
         _progressLoading = false;
       });
@@ -179,7 +184,8 @@ class _MainDashboardState extends State<MainDashboard> {
       _sectionTitle('Today’s activity', 'Your six daily learning areas', foreground, muted),
       const SizedBox(height: 12),
       _dailyList(surface, foreground, muted),
-      if (_progressStore?.completedActivities(_currentDay).length == LearningProgressStore.dailyActivities.length) ...[
+      if (_completedDays < 28 &&
+          _progressStore?.completedActivities(_currentDay).length == LearningProgressStore.dailyActivities.length) ...[
         const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: () async {
@@ -193,6 +199,30 @@ class _MainDashboardState extends State<MainDashboard> {
           icon: const Icon(Icons.assignment_turned_in_rounded),
           label: const Text('Take daily test'),
         ),
+      ],
+      if (_completedDays == 28) ...[
+        const SizedBox(height: 16),
+        if (_finalExamPassed)
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.workspace_premium_rounded, color: _blue),
+              title: const Text('Level exam passed'),
+              subtitle: Text('Your saved score: ${_finalExamScore ?? 0}/100'),
+            ),
+          )
+        else
+          FilledButton.icon(
+            onPressed: () async {
+              final key = widget.userKey;
+              if (key == null) return;
+              await Navigator.of(context).push<int>(MaterialPageRoute(
+                builder: (_) => LevelFinalExamScreen(userKey: key),
+              ));
+              await _loadProgress();
+            },
+            icon: const Icon(Icons.school_rounded),
+            label: const Text('Take 28-day level exam'),
+          ),
       ],
     ]);
   }
