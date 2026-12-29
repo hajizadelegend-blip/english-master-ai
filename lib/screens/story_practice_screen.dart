@@ -13,7 +13,7 @@ class StoryPracticeScreen extends StatefulWidget {
 }
 
 class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
-  static const _scenes = <_StoryScene>[
+  static const _bookshopScenes = <_StoryScene>[
     _StoryScene(
       speaker: 'Sara',
       line: 'Good morning! Welcome to the little bookshop. How can I help you?',
@@ -43,6 +43,42 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
     ),
   ];
 
+  static const _cafeScenes = <_StoryScene>[
+    _StoryScene(
+      speaker: 'Waiter',
+      line: 'Hello! Welcome to Sunny Café. What would you like to drink?',
+      translation: 'سلام! به کافهٔ آفتاب خوش آمدید. چه نوشیدنی میل دارید؟',
+      question: 'How do you politely order tea?',
+      choices: ['Tea, please.', 'I tea yesterday.', 'Where is your school?'],
+      correct: 0,
+      explanation: 'A short “Tea, please” is polite and natural when ordering.',
+    ),
+    _StoryScene(
+      speaker: 'Waiter',
+      line: 'Would you like milk or sugar with your tea?',
+      translation: 'چای‌تان را با شیر میل دارید یا شکر؟',
+      question: 'How can you ask for sugar?',
+      choices: ['No, I am sugar.', 'Sugar, please.', 'I have a blue.'],
+      correct: 1,
+      explanation: '“Sugar, please” clearly tells the waiter what you want.',
+    ),
+    _StoryScene(
+      speaker: 'Waiter',
+      line: 'Certainly. Your tea is ready. Would you like anything else?',
+      translation: 'حتماً. چای شما آماده است. چیز دیگری میل دارید؟',
+      question: 'Which reply politely says you need nothing else?',
+      choices: ['Nothing else, thank you.', 'I am nothing yesterday.', 'Give me Monday.'],
+      correct: 0,
+      explanation: '“Nothing else, thank you” is a polite way to finish your order.',
+    ),
+  ];
+
+  List<_StoryScene> get _scenes => _storyIndex == 0 ? _bookshopScenes : _cafeScenes;
+  String get _storyId => _storyIndex == 0 ? 'bookshop' : 'cafe';
+  String get _storyLabel => _storyIndex == 0 ? 'BOOKSHOP' : 'CAFE';
+  String get _storyTitle => _storyIndex == 0 ? 'A visit to the bookshop' : 'A morning at Sunny Café';
+
+  int _storyIndex = 0;
   int _scene = 0;
   int? _selected;
   bool _checked = false;
@@ -75,7 +111,7 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
     setState(() => _saving = true);
     try {
       final prefs = await SharedPreferences.getInstance();
-      final key = 'english_master_story_bookshop_completed_${widget.userKey}';
+      final key = 'english_master_story_$_storyId_completed_${widget.userKey}';
       final firstCompletion = !(prefs.getBool(key) ?? false);
       if (firstCompletion) {
         final game = await GamificationStore.open(userKey: widget.userKey);
@@ -122,7 +158,7 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
                     const SizedBox(height: 8),
                     const Text('Your first completion earns 5 gems.', style: TextStyle(color: brown)),
                     const SizedBox(height: 20),
-                    FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Back to learning')),
+                    if (_storyIndex == 0) ...[\n                      FilledButton.icon(\n                        onPressed: () => setState(() { _storyIndex = 1; _scene = 0; _selected = null; _checked = false; _finished = false; _score = 0; _message = null; }),\n                        icon: const Icon(Icons.local_cafe_rounded),\n                        label: const Text('Try another story'),\n                      ),\n                      const SizedBox(height: 10),\n                    ],\n                    OutlinedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Back to learning')),
                   ]),
                 ),
               )
@@ -130,7 +166,7 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
                 padding: const EdgeInsets.all(20),
                 children: [
                   Row(children: [
-                    Expanded(child: Text('BOOKSHOP · SCENE ${_scene + 1}/${_scenes.length}', style: const TextStyle(color: brown, fontWeight: FontWeight.w800, letterSpacing: .7))),
+                    Expanded(child: Text('$_storyLabel · SCENE ${_scene + 1}/${_scenes.length}', style: const TextStyle(color: brown, fontWeight: FontWeight.w800, letterSpacing: .7))),
                     Text('$_score correct', style: const TextStyle(color: gold, fontWeight: FontWeight.w800)),
                   ]),
                   const SizedBox(height: 10),
@@ -143,7 +179,7 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: gold.withValues(alpha: .22))),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('📚  A visit to the bookshop', style: TextStyle(color: brown, fontSize: 18, fontWeight: FontWeight.w900)),
+                      Text((_storyIndex == 0 ? '📚  ' : '☕  ') + _storyTitle, style: const TextStyle(color: brown, fontSize: 18, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 18),
                       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         const CircleAvatar(backgroundColor: Color(0xFFFFE8B0), child: Text('🧑‍🏫')),
