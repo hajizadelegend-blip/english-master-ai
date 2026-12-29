@@ -137,3 +137,10 @@ idempotent reward events so the cloud shop cannot mix local and cloud balances.
 `markMyActivityComplete` awards 10 XP only when an activity is newly added to that day's completion set. The completion and XP increment share one Firestore transaction, so retries do not award duplicate XP. The server tracks a UTC daily activity count. `claimMyDailyQuest` requires three server-recorded activities and grants 10 gems once per UTC day, atomically updating gamification and wallet documents. `getMyGamification` returns the authenticated user's XP and daily quest state.
 
 This is backend groundwork only. Flutter still uses local XP and wallet values; no local balances are migrated. Functions have not been deployed or emulator-integration-tested. Daily quest dates currently use UTC rather than the learner's local timezone.
+
+
+## Flutter dashboard rollout status
+
+The opt-in cloud dashboard now reads `getMyGamification` and `getMyWallet` when `ENABLE_CLOUD_LEARNING_PROGRESS=true`. In that mode, displayed XP/level and daily quest progress come from the callable gamification endpoint; heart and gem balances come from the callable wallet endpoint. The daily quest button calls `claimMyDailyQuest`, then refreshes both server snapshots. Callable response parsing is covered by Flutter unit tests. If cloud reward reads fail, the dashboard shows a warning and falls back to device-local display values; a cloud claim still goes through the server and can fail safely.
+
+The dashboard does not yet migrate legacy local XP, hearts, gems, streaks, story rewards, or placement results. It also does not yet expose cloud heart spending or the 20-gem heart purchase in the shop UI. Cloud mode remains opt-in and requires deployed Functions plus successful emulator/integration tests before production use.
