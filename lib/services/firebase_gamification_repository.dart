@@ -42,12 +42,16 @@ class FirebaseGamificationRepository {
     required int completedActivityCount,
     required int hearts,
     required int gems,
+    required int streakDays,
+    required String lastStudyDate,
   }) async {
     final result = await _functions.httpsCallable('importMyLegacyProgress').call({
       'xp': xp,
       'completedActivityCount': completedActivityCount,
       'hearts': hearts,
       'gems': gems,
+      'streakDays': streakDays,
+      'lastStudyDate': lastStudyDate,
     });
     final data = result.data;
     if (data is! Map || data['imported'] is! bool) {
