@@ -14,6 +14,7 @@ class GamificationProfile {
     required this.hearts,
     required this.gems,
     required this.dailyActivities,
+    required this.dailyQuestClaimed,
   });
 
   final int xp;
@@ -24,6 +25,7 @@ class GamificationProfile {
   final int hearts;
   final int gems;
   final int dailyActivities;
+  final bool dailyQuestClaimed;
 
   int get xpIntoLevel => xp % 100;
   int get xpToNextLevel => 100 - xpIntoLevel;
@@ -79,6 +81,7 @@ class GamificationStore {
       dailyActivities: data['dailyDate'] == _dateKey(DateTime.now()) && data['dailyActivities'] is int
           ? (data['dailyActivities'] as int).clamp(0, 100).toInt()
           : 0,
+      dailyQuestClaimed: data['dailyQuestClaimedDate'] == _dateKey(DateTime.now()),
     );
   }
 
@@ -114,6 +117,20 @@ class GamificationStore {
     return true;
   }
 
+  /// Claims the daily three-activity quest once per local calendar day.
+  /// Returns false until the goal is reached or if already claimed today.
+  Future<bool> claimDailyQuestReward({DateTime? now}) async {
+    final today = _dateKey(now ?? DateTime.now());
+    final data = _read();
+    final count = data['dailyDate'] == today && data['dailyActivities'] is int
+        ? (data['dailyActivities'] as int)
+        : 0;
+    if (count < 3 || data['dailyQuestClaimedDate'] == today) return false;
+    data['dailyQuestClaimedDate'] = today;
+    data['gems'] = (data['gems'] is int ? data['gems'] as int : 0) + 10;
+    await _write(data);
+    return true;
+  }
   /// Awards a one-time 50 XP bonus for passing each day's test.
   Future<bool> awardDailyPass({required int day}) async {
     if (day < 1 || day > 28) throw RangeError.range(day, 1, 28, 'day');
