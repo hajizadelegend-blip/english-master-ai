@@ -73,10 +73,44 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
     ),
   ];
 
-  List<_StoryScene> get _scenes => _storyIndex == 0 ? _bookshopScenes : _cafeScenes;
-  String get _storyId => _storyIndex == 0 ? 'bookshop' : 'cafe';
-  String get _storyLabel => _storyIndex == 0 ? 'BOOKSHOP' : 'CAFE';
-  String get _storyTitle => _storyIndex == 0 ? 'A visit to the bookshop' : 'A morning at Sunny Café';
+  static const _airportScenes = <_StoryScene>[
+    _StoryScene(
+      speaker: 'Airport agent',
+      line: 'Good afternoon. May I see your passport and ticket, please?',
+      translation: 'بعدازظهر بخیر. ممکن است پاسپورت و تکت شما را ببینم؟',
+      question: 'What should you say when you hand over your passport?',
+      choices: ['Here you are.', 'I am a passport.', 'Yesterday is blue.'],
+      correct: 0,
+      explanation: '“Here you are” is a natural phrase when giving someone an item.',
+    ),
+    _StoryScene(
+      speaker: 'Airport agent',
+      line: 'Thank you. Are you checking in any bags today?',
+      translation: 'تشکر. امروز باری برای تحویل‌دادن دارید؟',
+      question: 'Which answer says you have one bag?',
+      choices: ['I have one bag.', 'I one bag yesterday.', 'The bag is hungry.'],
+      correct: 0,
+      explanation: 'Use “I have…” to tell the agent what you have.',
+    ),
+    _StoryScene(
+      speaker: 'Airport agent',
+      line: 'Your gate is number twelve. Have a pleasant flight!',
+      translation: 'دروازهٔ پرواز شما شمارهٔ دوازده است. پرواز خوبی داشته باشید!',
+      question: 'How can you politely respond?',
+      choices: ['Thank you very much.', 'I am gate twelve.', 'Good night yesterday.'],
+      correct: 0,
+      explanation: '“Thank you very much” is a polite response.',
+    ),
+  ];
+
+  List<_StoryScene> get _scenes => switch (_storyIndex) {
+    0 => _bookshopScenes,
+    1 => _cafeScenes,
+    _ => _airportScenes,
+  };
+  String get _storyId => const ['bookshop', 'cafe', 'airport'][_storyIndex];
+  String get _storyLabel => const ['BOOKSHOP', 'CAFE', 'AIRPORT'][_storyIndex];
+  String get _storyTitle => const ['A visit to the bookshop', 'A morning at Sunny Café', 'At the airport'][_storyIndex];
 
   int _storyIndex = 0;
   int _scene = 0;
@@ -158,7 +192,23 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
                     const SizedBox(height: 8),
                     const Text('Your first completion earns 5 gems.', style: TextStyle(color: brown)),
                     const SizedBox(height: 20),
-                    if (_storyIndex == 0) ...[\n                      FilledButton.icon(\n                        onPressed: () => setState(() { _storyIndex = 1; _scene = 0; _selected = null; _checked = false; _finished = false; _score = 0; _message = null; }),\n                        icon: const Icon(Icons.local_cafe_rounded),\n                        label: const Text('Try another story'),\n                      ),\n                      const SizedBox(height: 10),\n                    ],\n                    OutlinedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Back to learning')),
+                    if (_storyIndex < 2) ...[
+                      FilledButton.icon(
+                        onPressed: () => setState(() {
+                          _storyIndex++;
+                          _scene = 0;
+                          _selected = null;
+                          _checked = false;
+                          _finished = false;
+                          _score = 0;
+                          _message = null;
+                        }),
+                        icon: Icon(_storyIndex == 0 ? Icons.local_cafe_rounded : Icons.flight_takeoff_rounded),
+                        label: Text(_storyIndex == 0 ? 'Try the café story' : 'Try the airport story'),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    OutlinedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Back to learning')),
                   ]),
                 ),
               )
@@ -179,7 +229,7 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: gold.withValues(alpha: .22))),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text((_storyIndex == 0 ? '📚  ' : '☕  ') + _storyTitle, style: const TextStyle(color: brown, fontSize: 18, fontWeight: FontWeight.w900)),
+                      Text((const ['📚  ', '☕  ', '✈️  '][_storyIndex]) + _storyTitle, style: const TextStyle(color: brown, fontSize: 18, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 18),
                       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         const CircleAvatar(backgroundColor: Color(0xFFFFE8B0), child: Text('🧑‍🏫')),
