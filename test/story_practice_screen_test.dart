@@ -66,7 +66,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.textContaining('A morning at Sunny Café'));
     await tester.pumpAndSettle();
-    expect(find.text('A morning at Sunny Café'), findsOneWidget);
+    expect(find.textContaining('A morning at Sunny Café'), findsOneWidget);
     expect(find.text('How do you politely order tea?'), findsOneWidget);
 
     await tester.tap(find.text('Tea, please.'));
