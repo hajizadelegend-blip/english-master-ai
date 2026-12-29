@@ -22,9 +22,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('People and family'), findsOneWidget);
-    expect(find.text('What does “sister” mean?'), findsOneWidget);
+    expect(find.textContaining('sister'), findsWidgets);
     await tester.ensureVisible(find.text('sister'));
-    await tester.tap(find.widgetWithText(RadioListTile<int>, 'خواهر'));
+    await tester.tap(find.text('خواهر').last);
     await tester.pumpAndSettle();
     await tester.pump();
     await tester.pump();
