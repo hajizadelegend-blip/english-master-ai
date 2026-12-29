@@ -32,9 +32,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Day 1 test'), findsOneWidget);
+    expect(find.textContaining('70/100'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Submit daily test'), 400);
     expect(find.text('Submit daily test'), findsOneWidget);
-    expect(find.textContaining('70/100'), findsOneWidget);
   });
   testWidgets('failed daily test identifies the skills to review before retry', (tester) async {
     final store = await LearningProgressStore.open(userKey: 'retry-user');
