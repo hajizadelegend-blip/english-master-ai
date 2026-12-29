@@ -13,6 +13,7 @@ class GamificationProfile {
     required this.lastStudyDate,
     required this.hearts,
     required this.gems,
+    required this.dailyActivities,
   });
 
   final int xp;
@@ -22,6 +23,7 @@ class GamificationProfile {
   final String? lastStudyDate;
   final int hearts;
   final int gems;
+  final int dailyActivities;
 
   int get xpIntoLevel => xp % 100;
   int get xpToNextLevel => 100 - xpIntoLevel;
@@ -74,6 +76,9 @@ class GamificationStore {
       lastStudyDate: data['lastStudyDate'] is String ? data['lastStudyDate'] as String : null,
       hearts: data['hearts'] is int ? (data['hearts'] as int).clamp(0, 5).toInt() : 5,
       gems: data['gems'] is int && data['gems'] >= 0 ? data['gems'] as int : 0,
+      dailyActivities: data['dailyDate'] == _dateKey(DateTime.now()) && data['dailyActivities'] is int
+          ? (data['dailyActivities'] as int).clamp(0, 100)
+          : 0,
     );
   }
 
@@ -96,6 +101,12 @@ class GamificationStore {
       streak = last == yesterday ? streak + 1 : 1;
     }
     data['activities'] = activities.toList()..sort();
+    final dailyDate = data['dailyDate'] as String?;
+    final previousDailyCount = dailyDate == today && data['dailyActivities'] is int
+        ? (data['dailyActivities'] as int)
+        : 0;
+    data['dailyDate'] = today;
+    data['dailyActivities'] = previousDailyCount + 1;
     data['xp'] = (data['xp'] is int ? data['xp'] as int : 0) + 10;
     data['streak'] = streak;
     data['lastStudyDate'] = today;
