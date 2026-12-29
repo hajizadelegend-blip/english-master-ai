@@ -6,10 +6,11 @@ import '../services/learning_progress_store.dart';
 /// Main English Master AI dashboard UI foundation.
 /// Kept separate from main.dart to avoid replacing existing app flows.
 class MainDashboard extends StatefulWidget {
-  const MainDashboard({super.key, this.userKey});
+  const MainDashboard({super.key, this.userKey, this.onActivitySelected});
 
   /// Pass a stable authenticated user ID. If omitted, progress remains in demo mode.
   final String? userKey;
+  final ValueChanged<String>? onActivitySelected;
 
   @override
   State<MainDashboard> createState() => _MainDashboardState();
@@ -54,20 +55,13 @@ class _MainDashboardState extends State<MainDashboard> {
 
   String _activityId(String label) => label.toLowerCase();
 
-  Future<void> _markActivityComplete(String label) async {
-    final store = _progressStore;
-    if (store == null) {
-      _showInfo(label, 'Connect this dashboard to the authenticated account to save progress.');
+  void _selectActivity(String label) {
+    final callback = widget.onActivitySelected;
+    if (callback == null) {
+      _showInfo(label, 'The lesson flow is not connected yet. Progress is only marked complete after a lesson is actually finished.');
       return;
     }
-    try {
-      await store.markActivityComplete(_currentDay, _activityId(label));
-      if (!mounted) return;
-      setState(() => _todayProgress = store.dailyCompletion(_currentDay));
-      _showInfo(label, 'Activity marked complete on this device.');
-    } catch (_) {
-      _showInfo('Could not save', 'The activity progress could not be saved.');
-    }
+    callback(_activityId(label));
   }
 
   @override
@@ -230,7 +224,7 @@ class _MainDashboardState extends State<MainDashboard> {
             title: Text(items[i].$1, style: TextStyle(color: foreground, fontWeight: FontWeight.w600, fontSize: 13)),
             subtitle: Text(_progressStore?.completedActivities(_currentDay).contains(_activityId(items[i].$1)) == true ? 'Completed' : 'Not started', style: TextStyle(color: muted, fontSize: 11)),
             trailing: Icon(Icons.chevron_right_rounded, color: muted),
-            onTap: () => _markActivityComplete(items[i].$1),
+            onTap: () => _selectActivity(items[i].$1),
           ),
           if (i != items.length - 1) const Divider(height: 1, indent: 55),
         ],
