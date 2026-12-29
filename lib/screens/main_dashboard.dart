@@ -480,7 +480,7 @@ class _MainDashboardState extends State<MainDashboard> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: _blue.withValues(alpha: .18))),
           child: Row(children: [
-            Container(width: 48, height: 48, decoration: BoxDecoration(color: _blue.withValues(alpha: .12), borderRadius: BorderRadius.circular(15)), child: const Center(child: Text('📚', style: TextStyle(fontSize: 25))),
+            Container(width: 48, height: 48, decoration: BoxDecoration(color: _blue.withValues(alpha: .12), borderRadius: BorderRadius.circular(15)), child: const Center(child: Text('📚', style: TextStyle(fontSize: 25)))),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Story time', style: TextStyle(color: foreground, fontWeight: FontWeight.w900, fontSize: 15)),
