@@ -1,18 +1,12 @@
 import { initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { ACTIVITY_IDS, parseActivityId, parseDay } from "./validation";
 
 initializeApp();
 const db = getFirestore();
 
-const ACTIVITY_IDS = new Set([
-  "vocabulary",
-  "grammar",
-  "listening",
-  "writing",
-  "reading",
-  "speaking",
-]);
+
 
 type ProgressDay = {
   completedActivities?: string[];
@@ -28,13 +22,6 @@ function requireUid(request: { auth?: { uid: string } | null }): string {
   return uid;
 }
 
-function parseDay(value: unknown): number {
-  if (!Number.isInteger(value) || (value as number) < 1 || (value as number) > 28) {
-    throw new HttpsError("invalid-argument", "Day must be an integer from 1 to 28.");
-  }
-  return value as number;
-}
-
 function dayPath(uid: string, day: number): string {
   return `users/${uid}/progress/day-${day}`;
 }
@@ -48,7 +35,23 @@ export const getMyProgress = onCall(async (request) => {
   const snapshot = await db.collection("users").doc(uid).collection("progress").get();
   const days: Record<string, unknown> = {};
   for (const document of snapshot.docs) {
-    days[document.id] = document.data();
+    if (!/^day-(?:[1-9]|1[0-9]|2[0-8])$/.test(document.id)) continue;
+    const data = document.data();
+    days[document.id] = {
+      completedActivities: Array.isArray(data.completedActivities)
+        ? data.completedActivities.filter(
+            (item): item is string =>
+              typeof item === "string" && ACTIVITY_IDS.has(item),
+          )
+        : [],
+      ...(typeof data.testScore === "number" &&
+      Number.isInteger(data.testScore) &&
+      data.testScore >= 0 &&
+      data.testScore <= 100
+        ? { testScore: data.testScore }
+        : {}),
+      ...(data.passed === true ? { passed: true } : {}),
+    };
   }
   return { days };
 });
@@ -63,10 +66,7 @@ export const markMyActivityComplete = onCall(async (request) => {
   const uid = requireUid(request);
   const payload = request.data as { day?: unknown; activityId?: unknown };
   const day = parseDay(payload?.day);
-  const activityId = payload?.activityId;
-  if (typeof activityId !== "string" || !ACTIVITY_IDS.has(activityId)) {
-    throw new HttpsError("invalid-argument", "Unknown daily activity.");
-  }
+  const activityId = parseActivityId(payload?.activityId);
 
   const userRef = db.collection("users").doc(uid);
   const currentRef = db.doc(dayPath(uid, day));
