@@ -23,8 +23,12 @@ void main() {
 
     expect(find.text('People and family'), findsOneWidget);
     expect(find.text('What does “sister” mean?'), findsOneWidget);
+    await tester.ensureVisible(find.text('خواهر'), alignment: 0.5);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('خواهر'));
     await tester.pump();
+    await tester.ensureVisible(find.text('Check answer and complete lesson'), alignment: 0.5);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer and complete lesson'));
     await tester.pumpAndSettle();
 
