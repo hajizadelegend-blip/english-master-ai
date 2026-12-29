@@ -145,6 +145,18 @@ class GamificationStore {
     await _write(data);
   }
 
+
+  /// Spend gems for an in-app reward. Returns false when the balance is too low.
+  Future<bool> spendGems(int amount) async {
+    if (amount < 1) throw RangeError.range(amount, 1, 100000, 'amount');
+    final data = _read();
+    final gems = data['gems'] is int && data['gems'] >= 0 ? data['gems'] as int : 0;
+    if (gems < amount) return false;
+    data['gems'] = gems - amount;
+    await _write(data);
+    return true;
+  }
+
   String _dateKey(DateTime value) {
     final local = value.toLocal();
     final y = local.year.toString().padLeft(4, '0');
