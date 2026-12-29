@@ -17,9 +17,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Everyday greetings'), findsOneWidget);
-    await tester.ensureVisible(find.byType(RadioListTile<int>).at(1));
+    await tester.ensureVisible(find.text('Thank you'));
+    await tester.tap(find.text('Thank you'));
     await tester.pumpAndSettle();
-    tester.widget<RadioListTile<int>>(find.byType(RadioListTile<int>).at(1)).onChanged!(1);
     await tester.pump();
     await tester.pump();
     await tester.ensureVisible(find.text('Check answer and complete lesson'));
@@ -41,6 +41,8 @@ void main() {
     expect(find.text('Your turn to write'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'I am learning English.');
     await tester.ensureVisible(find.text('Check answer and complete lesson'));
+    final action = tester.widget<FilledButton>(find.ancestor(of: find.text('Check answer and complete lesson'), matching: find.byType(FilledButton)));
+    expect(action.onPressed, isNotNull);
     await tester.tap(find.text('Check answer and complete lesson'));
     await tester.pumpAndSettle();
 
@@ -55,8 +57,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.byType(RadioListTile<int>).at(0));
-    tester.widget<RadioListTile<int>>(find.byType(RadioListTile<int>).at(0)).onChanged!(0);
+    await tester.ensureVisible(find.text('Please'));
+    await tester.tap(find.text('Please'));
     await tester.pump();
     await tester.pump();
     await tester.ensureVisible(find.text('Check answer and complete lesson'));
@@ -87,9 +89,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DayOneLessonScreen), findsOneWidget);
 
-    await tester.ensureVisible(find.byType(RadioListTile<int>).at(1));
+    await tester.ensureVisible(find.text('Thank you'));
+    await tester.tap(find.text('Thank you'));
     await tester.pumpAndSettle();
-    tester.widget<RadioListTile<int>>(find.byType(RadioListTile<int>).at(1)).onChanged!(1);
     await tester.pump();
     await tester.pump();
     await tester.ensureVisible(find.text('Check answer and complete lesson').first);
