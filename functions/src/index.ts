@@ -1,6 +1,7 @@
 import { initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { defineSecret } from "firebase-functions/params";
 import { getAssessmentQuestions, gradeDailyAssessment, getFinalExamQuestions, gradeFinalExam } from "./assessment";
 import { normalizeCompletedActivities, parseActivityId, parseDay } from "./validation";
 import { parseConversationSubmission } from "./conversation";
@@ -12,6 +13,7 @@ import { parseMistakeSubmission, mistakeSkills } from "./mistakes";
 
 initializeApp();
 const db = getFirestore();
+const geminiApiKey = defineSecret('GEMINI_API_KEY');
 
 type ProgressDay = {
   completedActivities?: string[];
@@ -558,4 +560,63 @@ export const completeMyStory = onCall(async (request) => {
     }
   });
   return { passed: true, score: grade.score, rewarded, gems };
+});
+
+
+/**
+ * Secure AI English tutor. The provider key is stored in Firebase Secret Manager,
+ * never shipped to the Flutter client. Requires GEMINI_API_KEY to be configured.
+ */
+export const askMasterAI = onCall({ secrets: [geminiApiKey] }, async (request) => {
+  requireUid(request);
+  const payload = request.data as { message?: unknown };
+  const message = typeof payload?.message === "string" ? payload.message.trim() : "";
+  if (!message || message.length > 1200) {
+    throw new HttpsError("invalid-argument", "Send a message between 1 and 1,200 characters.");
+  }
+
+  const key = geminiApiKey.value();
+  if (!key) {
+    throw new HttpsError("failed-precondition", "The AI tutor is not configured yet. Add GEMINI_API_KEY to Firebase Secret Manager.");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": key,
+        },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{
+              text: "You are English Master AI, a patient, encouraging English tutor. Help the learner practise practical English. Reply in simple English and briefly explain important mistakes in Persian when useful. Correct grammar kindly, give one natural example, and ask one short follow-up question. Never claim to hear audio or assess pronunciation in this text chat.",
+            }],
+          },
+          contents: [{ role: "user", parts: [{ text: message }] }],
+          generationConfig: { temperature: 0.6, maxOutputTokens: 500 },
+        }),
+      },
+    );
+  } catch (_) {
+    throw new HttpsError("unavailable", "The AI tutor could not reach its language service.");
+  }
+
+  if (!response.ok) {
+    throw new HttpsError("unavailable", "The AI language service is temporarily unavailable.");
+  }
+  const result = await response.json() as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const answer = result.candidates?.[0]?.content?.parts
+    ?.map((part) => part.text ?? "")
+    .join("")
+    .trim();
+  if (!answer) {
+    throw new HttpsError("unavailable", "The AI tutor returned an empty response. Please try again.");
+  }
+  return { answer };
 });
