@@ -113,46 +113,119 @@ class _MainDashboardState extends State<MainDashboard> {
     final surface = _darkMode ? const Color(0xFF172238) : Colors.white;
     final foreground = _darkMode ? Colors.white : _navy;
     final muted = _darkMode ? Colors.white70 : const Color(0xFF68758B);
+    final isWide = MediaQuery.sizeOf(context).width >= 900;
+    final pages = IndexedStack(index: _tab, children: [
+      _home(surface, foreground, muted),
+      _learning(surface, foreground, muted),
+      _settings(surface, foreground, muted),
+      _community(surface, foreground, muted),
+    ]);
+
     return Theme(
       data: ThemeData(
         brightness: _darkMode ? Brightness.dark : Brightness.light,
-        colorScheme: ColorScheme.fromSeed(seedColor: _blue, brightness: _darkMode ? Brightness.dark : Brightness.light),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: _blue,
+          brightness: _darkMode ? Brightness.dark : Brightness.light,
+        ),
         useMaterial3: true,
       ),
       child: Scaffold(
         backgroundColor: background,
         body: SafeArea(
-          child: IndexedStack(index: _tab, children: [
-            _home(surface, foreground, muted),
-            _learning(surface, foreground, muted),
-            _settings(surface, foreground, muted),
-            _community(surface, foreground, muted),
-          ]),
+          child: isWide
+              ? Row(children: [
+                  NavigationRail(
+                    extended: MediaQuery.sizeOf(context).width >= 1180,
+                    minExtendedWidth: 220,
+                    backgroundColor: surface,
+                    selectedIndex: _tab,
+                    onDestinationSelected: (index) => setState(() => _tab = index),
+                    leading: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 22),
+                      child: Icon(Icons.school_rounded, color: _blue, size: 32),
+                    ),
+                    destinations: const [
+                      NavigationRailDestination(
+                        icon: Icon(Icons.home_outlined),
+                        selectedIcon: Icon(Icons.home_rounded),
+                        label: Text('Home'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.menu_book_outlined),
+                        selectedIcon: Icon(Icons.menu_book_rounded),
+                        label: Text('Learning'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.settings_outlined),
+                        selectedIcon: Icon(Icons.settings_rounded),
+                        label: Text('Settings'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.people_outline_rounded),
+                        selectedIcon: Icon(Icons.people_alt_rounded),
+                        label: Text('Community'),
+                      ),
+                    ],
+                  ),
+                  const VerticalDivider(width: 1, thickness: 1),
+                  Expanded(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1240),
+                        child: pages,
+                      ),
+                    ),
+                  ),
+                ])
+              : pages,
         ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-        floatingActionButton: FloatingActionButton.large(
-          heroTag: 'master-ai-voice',
-          backgroundColor: _blue,
-          foregroundColor: Colors.white,
-          onPressed: () => _showInfo('Master AI', 'Voice assistant connection will be added with secure AI and speech services.'),
-          child: const Icon(Icons.graphic_eq_rounded, size: 32),
-        ),
-        bottomNavigationBar: BottomAppBar(
-          color: surface,
-          elevation: 14,
-          shape: const CircularNotchedRectangle(),
-          notchMargin: 9,
-          child: SizedBox(height: 68, child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _navItem(Icons.menu_book_rounded, 'Learning', 1),
-              _navItem(Icons.people_alt_rounded, 'Community', 3),
-              const SizedBox(width: 52),
-              _navItem(Icons.settings_rounded, 'Setting', 2),
-              _navItem(Icons.home_rounded, 'Home', 0),
-            ],
-          )),
-        ),
+        floatingActionButtonLocation: isWide
+            ? FloatingActionButtonLocation.endFloat
+            : FloatingActionButtonLocation.centerDocked,
+        floatingActionButton: isWide
+            ? FloatingActionButton.extended(
+                heroTag: 'master-ai-voice',
+                backgroundColor: _blue,
+                foregroundColor: Colors.white,
+                onPressed: () => _showInfo(
+                  'Master AI',
+                  'Voice assistant connection will be added with secure AI and speech services.',
+                ),
+                icon: const Icon(Icons.graphic_eq_rounded),
+                label: const Text('Master AI'),
+              )
+            : FloatingActionButton.large(
+                heroTag: 'master-ai-voice',
+                backgroundColor: _blue,
+                foregroundColor: Colors.white,
+                onPressed: () => _showInfo(
+                  'Master AI',
+                  'Voice assistant connection will be added with secure AI and speech services.',
+                ),
+                child: const Icon(Icons.graphic_eq_rounded, size: 32),
+              ),
+        bottomNavigationBar: isWide
+            ? null
+            : BottomAppBar(
+                color: surface,
+                elevation: 14,
+                shape: const CircularNotchedRectangle(),
+                notchMargin: 9,
+                child: SizedBox(
+                  height: 68,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _navItem(Icons.menu_book_rounded, 'Learning', 1),
+                      _navItem(Icons.people_alt_rounded, 'Community', 3),
+                      const SizedBox(width: 52),
+                      _navItem(Icons.settings_rounded, 'Setting', 2),
+                      _navItem(Icons.home_rounded, 'Home', 0),
+                    ],
+                  ),
+                ),
+              ),
       ),
     );
   }
@@ -191,16 +264,23 @@ class _MainDashboardState extends State<MainDashboard> {
       const SizedBox(height: 24),
       _sectionTitle('Improve your skills', 'Practice one skill at a time', foreground, muted),
       const SizedBox(height: 13),
-      GridView.count(
-        crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 13, crossAxisSpacing: 13, childAspectRatio: 1.32,
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 820
+            ? 4
+            : constraints.maxWidth >= 520
+                ? 3
+                : 2;
+        return GridView.count(
+        crossAxisCount: columns, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 13, crossAxisSpacing: 13, childAspectRatio: constraints.maxWidth >= 820 ? 1.15 : 1.32,
         children: [
           _skillCard(surface, foreground, muted, 'Speaking', 'Talk with confidence', Icons.record_voice_over_rounded, const Color(0xFF6B7CFF)),
           _skillCard(surface, foreground, muted, 'Listening', 'Train your ears', Icons.headphones_rounded, const Color(0xFF18A999)),
           _skillCard(surface, foreground, muted, 'Writing', 'Write more clearly', Icons.edit_note_rounded, const Color(0xFFEC9B3B)),
           _skillCard(surface, foreground, muted, 'Reading', 'Understand more', Icons.auto_stories_rounded, const Color(0xFFB06CE8)),
         ],
-      ),
+      );
+      }),
       const SizedBox(height: 23),
       _sectionTitle('Today’s activity', 'Your six daily learning areas', foreground, muted),
       const SizedBox(height: 12),
