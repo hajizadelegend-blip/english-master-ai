@@ -38,7 +38,7 @@ Implemented foundations include the Persian registration/login interface, the le
 
 Important limitations:
 
-- A Firebase Auth adapter is implemented for email/password, Google provider sign-in, password-reset email, email verification, sign-out, and auth-state streaming. The Firebase SDK dependencies are declared, but the adapter is not active in the default app because project-specific Firebase configuration and platform setup have not yet been generated.
+- A Firebase Auth adapter is implemented for email/password, native Google sign-in on Android/iOS and Firebase popup sign-in on Web, password-reset email, email verification, sign-out, and auth-state streaming. The Firebase SDK dependencies are declared, but the adapter is not active in the default app because project-specific Firebase configuration and platform setup have not yet been generated.
 - The app routes an injected verified identity to the learning-start screen; the default auth service remains intentionally unconfigured, so real account sign-in is not yet available.
 
 - Learning progress currently uses device-local storage; it is not synchronized across devices. A repository interface and restrictive Firestore rules baseline are present, but no cloud adapter or trusted write backend is connected.
