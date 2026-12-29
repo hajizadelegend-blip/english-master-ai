@@ -89,10 +89,12 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
     setState(() => _submitting = true);
     final store = await LearningProgressStore.open(userKey: widget.userKey);
     var score = 0;
+    final missedSkills = <String>[];
     for (var i = 0; i < _questions.length; i++) {
       if (_answers[i] == _questions[i].correctIndex) {
         score += _questions[i].points;
       } else {
+        missedSkills.add(_questions[i].category);
         await store.recordMistake(_questions[i].skill);
       }
     }
@@ -105,7 +107,7 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
         title: Text(passed ? 'Daily test passed!' : 'Keep practising'),
         content: Text(passed
             ? 'Your score is $score/100. You passed and the next day is unlocked.'
-            : 'Your score is $score/100. You need at least 70/100. Review the lessons and try this test again. The next day remains locked.'),
+            : 'Your score is $score/100. You need at least 70/100. Review these areas: ${missedSkills.toSet().join(', ')}. Practise the matching lessons, then retake the test. The next day remains locked.'),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Continue'))],
       ),
     );
