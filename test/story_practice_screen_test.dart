@@ -98,6 +98,36 @@ void main() {
     expect(afterAirport.profile.gems, 15);
   });
 
+  testWidgets('story does not award gems when fewer than two answers are correct',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MaterialApp(
+      home: StoryPracticeScreen(userKey: 'story-failed-user'),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('I am from Herat.'));
+    await tester.tap(find.text('Check answer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('A storybook, please.'));
+    await tester.tap(find.text('Check answer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('It is very hungry.'));
+    await tester.tap(find.text('Check answer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finish story'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('You answered 1 of 3 questions correctly.'), findsOneWidget);
+    expect(find.textContaining('answer at least two questions correctly'), findsOneWidget);
+    final game = await GamificationStore.open(userKey: 'story-failed-user');
+    expect(game.profile.gems, 0);
+  });
+
   testWidgets('story can be replayed without awarding duplicate gems',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
