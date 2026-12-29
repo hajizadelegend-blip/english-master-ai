@@ -108,12 +108,15 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
     final store = await LearningProgressStore.open(userKey: widget.userKey);
     var score = 0;
     final missedSkills = <String>[];
+    final reviewNotes = <String>[];
     for (var i = 0; i < _questions.length; i++) {
       if (_answers[i] == _questions[i].correctIndex) {
         score += _questions[i].points;
       } else {
         missedSkills.add(_questions[i].category);
-        await store.recordMistake(_questions[i].skill);
+        final missed = _questions[i];
+        reviewNotes.add('• ${missed.category}: ${missed.prompt} Correct answer: ${missed.options[missed.correctIndex]}.');
+        await store.recordMistake(missed.skill);
       }
     }
     final passed = await store.saveDailyTestScore(widget.day, score);
@@ -125,7 +128,7 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
         title: Text(passed ? 'Daily test passed!' : 'Keep practising'),
         content: Text(passed
             ? 'Your score is $score/100. You passed and the next day is unlocked.'
-            : 'Your score is $score/100. You need at least 70/100. Review these areas: ${missedSkills.toSet().join(', ')}. Practise the matching lessons, then retake the test. The next day remains locked.'),
+            : 'Your score is $score/100. You need at least 70/100. Review these areas: ${missedSkills.toSet().join(', ')}.\\n\\nAnswer review:\\n${reviewNotes.join('\\n')}\\n\\nRead the matching lesson again, practise making your own example, then retake the test. The next day remains locked.'),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Continue'))],
       ),
     );
