@@ -38,7 +38,12 @@ class EnglishMasterAI extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'English Master AI',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF153A6B)),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFFE2A52B),
+          primary: const Color(0xFFC88918),
+          secondary: const Color(0xFF80552B),
+          surface: const Color(0xFFFFFCF4),
+        ),
         useMaterial3: true,
       ),
       home: AppSessionRouter(authService: authService),
