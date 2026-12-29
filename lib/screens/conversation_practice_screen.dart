@@ -11,11 +11,20 @@ class ConversationPracticeScreen extends StatefulWidget {
 
 class _ConversationPracticeScreenState extends State<ConversationPracticeScreen> {
   final _controller = TextEditingController();
-  final List<_Turn> _turns = const [
+  static const _cafeTurns = <_Turn>[
     _Turn('Waiter', 'Hello! Welcome to Sunny Café. What would you like to drink?', ['tea', 'coffee', 'water'], 'You ordered a drink politely. Try adding “please” to sound friendlier.', 'A tea, please.'),
     _Turn('Waiter', 'Would you like anything to eat?', ['sandwich', 'cake', 'nothing', 'no'], 'Good response. You can say “No, thank you” or name a food.', 'A sandwich, please.'),
     _Turn('Waiter', 'Certainly. Would you like anything else?', ['no', 'nothing', 'that is all', 'that\'s all'], 'Nice! “That is all, thank you” is a natural way to finish.', 'That is all, thank you.'),
   ];
+  static const _airportTurns = <_Turn>[
+    _Turn('Check-in agent', 'Good morning. Where are you flying today?', ['london', 'dubai', 'kabul', 'herat', 'istanbul'], 'You told the agent your destination. You can also say “I am flying to…”.', 'I am flying to Dubai.'),
+    _Turn('Check-in agent', 'May I see your passport, please?', ['here', 'passport'], 'Good response. “Here you are” is a polite way to hand over a document.', 'Here you are.'),
+    _Turn('Check-in agent', 'Do you have any bags to check in?', ['yes', 'one', 'two', 'no', 'bag'], 'You answered the baggage question. Add the number of bags if needed.', 'Yes, I have one bag.'),
+  ];
+  int _scenarioIndex = 0;
+  List<_Turn> get _turns => _scenarioIndex == 0 ? _cafeTurns : _airportTurns;
+  String get _scenarioTitle => _scenarioIndex == 0 ? '☕  AT SUNNY CAFÉ' : '✈️  AT THE AIRPORT';
+  String get _scenarioName => _scenarioIndex == 0 ? 'café' : 'airport';
   final List<String> _history = [];
   int _step = 0;
   String? _feedback;
@@ -65,7 +74,14 @@ class _ConversationPracticeScreenState extends State<ConversationPracticeScreen>
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const Text('☕  AT SUNNY CAFÉ', style: TextStyle(color: gold, fontWeight: FontWeight.w900, letterSpacing: .8)),
+            const Text('CHOOSE A SCENARIO', style: TextStyle(color: gold, fontWeight: FontWeight.w900, letterSpacing: .8)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, children: [
+              ChoiceChip(label: const Text('Café'), selected: _scenarioIndex == 0, onSelected: _finished || _step != 0 || _history.isNotEmpty ? null : (_) => setState(() { _scenarioIndex = 0; _feedback = null; _controller.clear(); })),
+              ChoiceChip(label: const Text('Airport'), selected: _scenarioIndex == 1, onSelected: _finished || _step != 0 || _history.isNotEmpty ? null : (_) => setState(() { _scenarioIndex = 1; _feedback = null; _controller.clear(); })),
+            ]),
+            const SizedBox(height: 14),
+            Text(_scenarioTitle, style: const TextStyle(color: gold, fontWeight: FontWeight.w900, letterSpacing: .8)),
             const SizedBox(height: 8),
             Text(_finished ? 'Conversation complete!' : 'Turn ${_step + 1} of ${_turns.length}', style: const TextStyle(color: brown, fontSize: 23, fontWeight: FontWeight.w900)),
             const SizedBox(height: 14),
@@ -84,7 +100,7 @@ class _ConversationPracticeScreenState extends State<ConversationPracticeScreen>
               FilledButton(onPressed: _feedback == null ? _submit : _continue, child: Text(_feedback == null ? 'Send reply' : 'Continue')),
             ] else ...[
               const Text('🦁', textAlign: TextAlign.center, style: TextStyle(fontSize: 58)),
-              const Text('You completed the café role-play. Practise again to make your replies more natural.', textAlign: TextAlign.center, style: TextStyle(color: brown, height: 1.5)),
+              const Text('You completed the $_scenarioName role-play. Practise again to make your replies more natural.', textAlign: TextAlign.center, style: TextStyle(color: brown, height: 1.5)),
               const SizedBox(height: 16),
               OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Back to learning')),
             ],
