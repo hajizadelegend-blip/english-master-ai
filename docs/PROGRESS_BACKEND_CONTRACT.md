@@ -130,3 +130,10 @@ write Firestore directly. Unit tests cover valid and malformed wallet response
 payloads. This adapter is not yet injected into the dashboard/shop: local gem
 earning and story/daily-test rewards must first be migrated to server-validated,
 idempotent reward events so the cloud shop cannot mix local and cloud balances.
+
+
+## Server-authoritative XP and daily quest
+
+`markMyActivityComplete` awards 10 XP only when an activity is newly added to that day's completion set. The completion and XP increment share one Firestore transaction, so retries do not award duplicate XP. The server tracks a UTC daily activity count. `claimMyDailyQuest` requires three server-recorded activities and grants 10 gems once per UTC day, atomically updating gamification and wallet documents. `getMyGamification` returns the authenticated user's XP and daily quest state.
+
+This is backend groundwork only. Flutter still uses local XP and wallet values; no local balances are migrated. Functions have not been deployed or emulator-integration-tested. Daily quest dates currently use UTC rather than the learner's local timezone.
