@@ -63,10 +63,14 @@ class _AuthScreenState extends State<AuthScreen> {
           verificationSent = true;
         } catch (_) {
           // Keep the failure generic; still close the unverified session below.
-        } finally {
-          // Never leave an unverified provider session active if email
-          // delivery fails. The router also rejects unverified snapshots.
+        }
+        // Best-effort cleanup: even if provider sign-out fails, this screen
+        // never invokes onAuthenticated for an unverified identity and the
+        // session router independently rejects unverified auth snapshots.
+        try {
           await widget.authService.signOut();
+        } catch (_) {
+          // Keep the verification result generic and access denied locally.
         }
         if (!mounted) return;
         _showMessage(
@@ -97,7 +101,11 @@ class _AuthScreenState extends State<AuthScreen> {
       final user = await widget.authService.signInWithGoogle();
       if (!mounted) return;
       if (!user.emailVerified) {
-        await widget.authService.signOut();
+        try {
+          await widget.authService.signOut();
+        } catch (_) {
+          // The router still rejects unverified provider snapshots.
+        }
         if (!mounted) return;
         _showMessage('تأیید ایمیل حساب گوگل دریافت نشد؛ ورود امکان‌پذیر نیست.');
         return;
