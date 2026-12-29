@@ -25,6 +25,9 @@ abstract interface class AuthService {
 
   Future<AuthenticatedUser> signInWithGoogle();
 
+  /// Requests a provider-managed password reset email for the given address.
+  Future<void> sendPasswordResetEmail({required String email});
+
   Future<void> signOut();
 }
 
@@ -58,6 +61,10 @@ class UnconfiguredAuthService implements AuthService {
 
   @override
   Future<AuthenticatedUser> signInWithGoogle() async => throw _error();
+
+  @override
+  Future<void> sendPasswordResetEmail({required String email}) async =>
+      throw _error();
 
   @override
   Future<void> signOut() async => throw _error();
