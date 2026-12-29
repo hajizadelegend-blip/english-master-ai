@@ -395,28 +395,34 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                 const SizedBox(height: 8),
                 Text(lesson.prompt, style: const TextStyle(color: Color(0xFF26364A), fontWeight: FontWeight.w600, height: 1.5)),
                 const SizedBox(height: 12),
-                for (var i = 0; i < lesson.choices.length; i++)
-                  Card(
-                    margin: const EdgeInsets.only(bottom: 9),
-                    elevation: 0,
-                    color: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: BorderSide(
-                        color: _answer == i ? const Color(0xFF153A6B) : const Color(0xFFDCE5F0),
-                        width: _answer == i ? 1.5 : 1,
-                      ),
-                    ),
-                    child: RadioListTile<int>(
-                      key: ValueKey('lesson-choice-$i'),
-                      activeColor: const Color(0xFF153A6B),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                      value: i,
-                      groupValue: _answer,
-                      title: Text(lesson.choices[i], style: const TextStyle(color: Color(0xFF26364A))),
-                      onChanged: _saving ? null : (value) => setState(() => _answer = value),
-                    ),
+                RadioGroup<int>(
+                  groupValue: _answer,
+                  onChanged: _saving ? null : (value) => setState(() => _answer = value),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < lesson.choices.length; i++)
+                        Card(
+                          margin: const EdgeInsets.only(bottom: 9),
+                          elevation: 0,
+                          color: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: BorderSide(
+                              color: _answer == i ? const Color(0xFF153A6B) : const Color(0xFFDCE5F0),
+                              width: _answer == i ? 1.5 : 1,
+                            ),
+                          ),
+                          child: RadioListTile<int>(
+                            key: ValueKey('lesson-choice-$i'),
+                            activeColor: const Color(0xFF153A6B),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                            value: i,
+                            title: Text(lesson.choices[i], style: const TextStyle(color: Color(0xFF26364A))),
+                          ),
+                        ),
+                    ],
                   ),
+                ),
                 ],
                 if (_error != null)
                   Padding(
@@ -621,6 +627,12 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
   }
 
   Future<void> _finish(_Lesson lesson) async {
+    if (widget.activityId != 'writing' &&
+        widget.activityId != 'speaking' &&
+        _answer == null) {
+      setState(() => _error = 'Choose an answer before continuing.');
+      return;
+    }
     if (widget.activityId == 'writing' && !_isWritingResponseAcceptable) {
       setState(() => _error = 'Write at least four words, start with a capital letter, and finish with punctuation.');
       return;
