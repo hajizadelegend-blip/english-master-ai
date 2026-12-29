@@ -1,6 +1,6 @@
 # Firebase project setup for English Master AI
 
-This guide prepares the project for a real authentication adapter. It does not claim that Firebase is connected.
+This guide explains how to configure and activate the Firebase Authentication adapter already implemented in the repository. The default application remains intentionally unconfigured until the real Firebase project and platform settings are supplied.
 
 ## 1. Create and register the project
 
