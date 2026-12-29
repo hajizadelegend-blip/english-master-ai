@@ -74,4 +74,26 @@ void main() {
       throwsArgumentError,
     );
   });
+  test('final exam is locked until all 28 daily tests pass', () async {
+    final store = await LearningProgressStore.open(userKey: 'level-exam-user');
+
+    await expectLater(store.saveFinalExamScore(80), throwsStateError);
+
+    for (var day = 1; day <= 28; day++) {
+      for (final activity in LearningProgressStore.dailyActivities) {
+        await store.markActivityComplete(day, activity);
+      }
+      expect(await store.saveDailyTestScore(day, 70), isTrue);
+    }
+
+    expect(store.completedDays, 28);
+    expect(await store.saveFinalExamScore(59), isFalse);
+    expect(store.finalExamScore, 59);
+    expect(store.finalExamPassed, isFalse);
+
+    expect(await store.saveFinalExamScore(60), isTrue);
+    expect(store.finalExamScore, 60);
+    expect(store.finalExamPassed, isTrue);
+  });
+
 }
