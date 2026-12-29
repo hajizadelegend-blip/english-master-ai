@@ -4,11 +4,32 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/learning_rules.dart';
 
+
+/// Contract used by learning screens. A future cloud implementation can
+/// implement this interface without changing dashboard or lesson UI code.
+abstract interface class LearningProgressRepository {
+  int? get finalExamScore;
+  bool get finalExamPassed;
+  int get completedDays;
+  Set<String> completedActivities(int day);
+  double dailyCompletion(int day);
+  int mistakesFor(LearningSkill skill);
+  bool isDayUnlocked(int day);
+  Future<void> recordMistake(LearningSkill skill);
+  Future<void> markActivityComplete(int day, String activityId);
+  Future<bool> saveDailyTestScore(int day, int score);
+  Future<bool> saveFinalExamScore(int score);
+}
+
+/// Creates a progress repository for the authenticated provider UID.
+typedef LearningProgressRepositoryFactory =
+    Future<LearningProgressRepository> Function(String userKey);
+
 /// Local progress cache for the learning UI.
 ///
 /// This is a device-local foundation, not a cross-device account database.
 /// Replace or synchronize it with an authenticated backend before production.
-class LearningProgressStore {
+class LearningProgressStore implements LearningProgressRepository {
   LearningProgressStore._(this._preferences, this._userKey);
 
   final SharedPreferences _preferences;
