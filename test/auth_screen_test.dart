@@ -38,6 +38,8 @@ void main() {
     expect(find.text('رمز عبور حداقل ۸ کاراکتر باشد'), findsOneWidget);
     expect(find.textContaining('هنوز به سرویس احراز هویت وصل نشده است'), findsNothing);
   });
+
+  authServiceIntegrationTests();
 }
 
 
