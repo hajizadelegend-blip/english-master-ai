@@ -77,13 +77,13 @@ class _MainDashboardState extends State<MainDashboard> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('\${selected.toStringAsFixed(2)}×', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+              Text('${selected.toStringAsFixed(2)}×', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
               Slider(
                 min: 0.25,
                 max: 0.65,
                 divisions: 8,
                 value: selected,
-                label: '\${selected.toStringAsFixed(2)}×',
+                label: '${selected.toStringAsFixed(2)}×',
                 onChanged: (value) => refresh(() => selected = value),
               ),
               const Text('This controls the spoken lesson audio.', style: TextStyle(fontSize: 12)),
