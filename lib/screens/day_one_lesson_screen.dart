@@ -387,7 +387,6 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                   ],
                   const SizedBox(height: 8),
                   const Text('Basic completion check: use at least four words, a capital letter and ending punctuation. The AI feedback button checks grammar and clarity.', style: TextStyle(color: Colors.grey, fontSize: 12)),
- use at least four words, a capital letter and ending punctuation. AI grammar feedback is not connected yet.', style: TextStyle(color: Colors.grey, fontSize: 12)),
                 ] else ...[
                 const Text(
                   'Quick check',
