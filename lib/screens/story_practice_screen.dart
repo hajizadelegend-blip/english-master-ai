@@ -242,7 +242,7 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
                     const SizedBox(height: 8),
                     Text('You answered $_score of ${_scenes.length} questions correctly.', style: const TextStyle(color: brown)),
                     const SizedBox(height: 8),
-                    Text(widget.useCloudRewards ? (_rewardEarned ? 'You earned 5 gems!' : (_score >= 2 ? 'First-completion reward already claimed.' : 'Answer at least two questions correctly to earn the reward.')) : 'Your first completion earns 5 gems.', style: const TextStyle(color: brown)),
+                    Text(_message ?? (widget.useCloudRewards ? (_rewardEarned ? 'You earned 5 gems!' : 'First-completion reward already claimed.') : 'Your first completion earns 5 gems.'), style: const TextStyle(color: brown)),
                     const SizedBox(height: 20),
                     if (_storyIndex < 2) ...[
                       FilledButton.icon(
