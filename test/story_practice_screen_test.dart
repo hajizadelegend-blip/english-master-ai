@@ -19,6 +19,12 @@ void main() {
     expect(find.text('A visit to the bookshop'), findsOneWidget);
     expect(find.text('What is the best reply if you want to buy a book?'), findsOneWidget);
 
+    await tester.enterText(find.byType(TextField), 'I would like a book please');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Check my sentence'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Nice work! You used the key words.'), findsOneWidget);
+
     await tester.tap(find.text('I would like a book, please.'));
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
