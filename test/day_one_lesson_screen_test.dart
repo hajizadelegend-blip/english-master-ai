@@ -17,8 +17,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Everyday greetings'), findsOneWidget);
-    await tester.ensureVisible(find.text('Thank you'));
-    await tester.tap(find.text('Thank you').last);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('lesson-choice-1')), 250);
+    await tester.tap(find.byKey(const ValueKey('lesson-choice-1')));
     await tester.pumpAndSettle();
     await tester.pump();
     await tester.pump();
@@ -57,8 +57,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Please'));
-    await tester.tap(find.text('Please').last);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('lesson-choice-0')), 250);
+    await tester.tap(find.byKey(const ValueKey('lesson-choice-0')));
     await tester.pump();
     await tester.pump();
     await tester.ensureVisible(find.text('Check answer and complete lesson'));
@@ -89,8 +89,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DayOneLessonScreen), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Thank you'));
-    await tester.tap(find.widgetWithText(RadioListTile<int>, 'Thank you'));
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('lesson-choice-1')), 250);
+    await tester.tap(find.byKey(const ValueKey('lesson-choice-1')));
     await tester.pumpAndSettle();
     await tester.pump();
     await tester.pump();
