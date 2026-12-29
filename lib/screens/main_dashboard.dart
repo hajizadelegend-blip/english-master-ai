@@ -460,11 +460,11 @@ class _MainDashboardState extends State<MainDashboard> {
         Row(children: [
           const Icon(Icons.favorite_rounded, color: Color(0xFFE35D6A), size: 18),
           const SizedBox(width: 5),
-          Text('${game?.hearts ?? 5}/5 hearts', style: TextStyle(color: foreground, fontSize: 12, fontWeight: FontWeight.w700)),
+          Text('${wallet?.hearts ?? game?.hearts ?? 5}/5 hearts', style: TextStyle(color: foreground, fontSize: 12, fontWeight: FontWeight.w700)),
           const SizedBox(width: 18),
           const Icon(Icons.diamond_rounded, color: Color(0xFF65A9C8), size: 18),
           const SizedBox(width: 5),
-          Text('${game?.gems ?? 0} gems', style: TextStyle(color: foreground, fontSize: 12, fontWeight: FontWeight.w700)),
+          Text('${wallet?.gems ?? game?.gems ?? 0} gems', style: TextStyle(color: foreground, fontSize: 12, fontWeight: FontWeight.w700)),
         ]),
         const SizedBox(height: 8),
         ClipRRect(
