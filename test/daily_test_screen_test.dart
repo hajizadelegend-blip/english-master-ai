@@ -36,4 +36,44 @@ void main() {
     expect(find.text('Submit daily test'), findsOneWidget);
     expect(find.textContaining('You need 70/100'), findsOneWidget);
   });
+  testWidgets('failed daily test identifies the skills to review before retry', (tester) async {
+    final store = await LearningProgressStore.open(userKey: 'retry-user');
+    for (final activity in LearningProgressStore.dailyActivities) {
+      await store.markActivityComplete(1, activity);
+    }
+
+    await tester.pumpWidget(const MaterialApp(
+      home: DailyTestScreen(userKey: 'retry-user', day: 1),
+    ));
+    await tester.pumpAndSettle();
+
+    const firstChoices = <String>[
+      'She are happy.',
+      'Gratitude',
+      'Kabul',
+      'A teacher',
+      'Good morning!',
+      'My name are Ali.',
+    ];
+    for (final choice in firstChoices) {
+      await tester.scrollUntilVisible(find.text(choice), 320);
+      await tester.tap(find.text(choice));
+      await tester.pump();
+    }
+
+    await tester.scrollUntilVisible(find.text('Submit daily test'), 400);
+    await tester.tap(find.text('Submit daily test'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Keep practising'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Review and retry: focus on Grammar, Listening, Reading, Writing'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Practice again:'), findsNWidgets(6));
+  });
+
 }
