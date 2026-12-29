@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'models/authenticated_user.dart';
@@ -32,9 +34,8 @@ class EnglishMasterAI extends StatelessWidget {
   }
 }
 
-/// Routes only after the injected identity provider returns a user.
-/// The default provider is deliberately unconfigured and never creates a
-/// session, so the app remains on the authentication screen until configured.
+/// Routes from the provider's session snapshot and subsequent session events.
+/// The default provider is unconfigured and never creates a session.
 class AppSessionRouter extends StatefulWidget {
   const AppSessionRouter({super.key, required this.authService});
 
@@ -46,6 +47,26 @@ class AppSessionRouter extends StatefulWidget {
 
 class _AppSessionRouterState extends State<AppSessionRouter> {
   late AuthenticatedUser? _user = widget.authService.currentUser;
+  StreamSubscription<AuthenticatedUser?>? _authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _authSubscription = widget.authService.authStateChanges.listen(
+      _onAuthStateChanged,
+      onError: (_) {
+        // Keep the last known UI state; provider errors must not invent a session.
+      },
+    );
+  }
+
+  void _onAuthStateChanged(AuthenticatedUser? user) {
+    if (!mounted) return;
+    if (user == null && _user != null) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
+    setState(() => _user = user);
+  }
 
   void _onAuthenticated(AuthenticatedUser user) {
     setState(() => _user = user);
@@ -63,6 +84,12 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
         const SnackBar(content: Text('خروج انجام نشد؛ دوباره تلاش کن.')),
       );
     }
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
   }
 
   @override
@@ -89,7 +116,10 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
       onPlacementCompleted: (_) {
         Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => MainDashboard(userKey: user.storageKey),
+            builder: (_) => MainDashboard(
+              userKey: user.storageKey,
+              onSignOut: _signOut,
+            ),
           ),
         );
       },
