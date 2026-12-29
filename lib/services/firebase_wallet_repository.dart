@@ -37,13 +37,7 @@ class FirebaseWalletRepository {
 
   Future<CloudWalletBalance> spendHeart() async {
     final result = await _functions.httpsCallable('spendMyHeart').call();
-    final data = result.data;
-    if (data is! Map || data['hearts'] is! int ||
-        (data['hearts'] as int) < 0 || (data['hearts'] as int) > 5) {
-      throw const FormatException('Heart spending returned an invalid balance.');
-    }
-    final current = await getBalance();
-    return CloudWalletBalance(hearts: data['hearts'] as int, gems: current.gems);
+    return CloudWalletBalance.fromCallableData(result.data);
   }
 
   Future<CloudWalletBalance> buyHeart() async {
