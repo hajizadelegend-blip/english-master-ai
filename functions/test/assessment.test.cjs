@@ -77,7 +77,7 @@ test("final exam grades objective answers and awards writing points for seven no
     "d18-reading": 1,
     "d22-speaking": 0,
   };
-  const paragraph = "Line one\\nLine two\\nLine three\\nLine four\\nLine five\\nLine six\\nLine seven";
+  const paragraph = "Line one\nLine two\nLine three\nLine four\nLine five\nLine six\nLine seven";
   assert.deepEqual(gradeFinalExam(answers, paragraph),
     { score: 100, passed: true, writingLines: 7 });
   const short = gradeFinalExam(answers, "Only one line");
