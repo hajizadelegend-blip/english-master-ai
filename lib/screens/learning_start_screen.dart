@@ -33,8 +33,8 @@ class LearningStartScreen extends StatelessWidget {
     );
   }
 
-  static const _blue = Color(0xFF3478E5);
-  static const _navy = Color(0xFF142B52);
+  static const _blue = Color(0xFF153A6B);
+  static const _navy = Color(0xFF102B4E);
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +57,7 @@ class LearningStartScreen extends StatelessWidget {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(21),
                         gradient: const LinearGradient(
-                          colors: [Color(0xFF67A5FF), Color(0xFF245CCB)],
+                          colors: [Color(0xFF294F7D), Color(0xFF102F58)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -179,13 +179,13 @@ class _ChoiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = primary ? Colors.white : const Color(0xFF142B52);
+    final foreground = primary ? Colors.white : const Color(0xFF102B4E);
     final muted = primary ? Colors.white70 : const Color(0xFF74839B);
     return Material(
-      color: primary ? const Color(0xFF2869DA) : Colors.white,
+      color: primary ? const Color(0xFF153A6B) : Colors.white,
       borderRadius: BorderRadius.circular(22),
       elevation: primary ? 5 : 0,
-      shadowColor: const Color(0xFF2869DA).withValues(alpha: .2),
+      shadowColor: const Color(0xFF153A6B).withValues(alpha: .2),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
@@ -208,16 +208,16 @@ class _ChoiceCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: primary
                           ? Colors.white.withValues(alpha: .16)
-                          : const Color(0xFFEAF2FF),
+                          : const Color(0xFFE8EEF6),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(icon,
-                        color: primary ? Colors.white : const Color(0xFF3478E5),
+                        color: primary ? Colors.white : const Color(0xFF153A6B),
                         size: 23),
                   ),
                   const Spacer(),
                   Icon(Icons.arrow_forward_rounded,
-                      color: primary ? Colors.white : const Color(0xFF3478E5)),
+                      color: primary ? Colors.white : const Color(0xFF153A6B)),
                 ],
               ),
               const SizedBox(height: 15),
@@ -236,12 +236,12 @@ class _ChoiceCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: primary
                       ? Colors.white.withValues(alpha: .15)
-                      : const Color(0xFFF0F5FD),
+                      : const Color(0xFFF0F3F8),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(tag,
                     style: TextStyle(
-                        color: primary ? Colors.white : const Color(0xFF4F6F9E),
+                        color: primary ? Colors.white : const Color(0xFF526985),
                         fontSize: 10,
                         fontWeight: FontWeight.w700)),
               ),
