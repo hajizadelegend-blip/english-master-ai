@@ -151,7 +151,21 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
     try {
       final preferences = await SharedPreferences.getInstance();
       final saved = await preferences.setBool(_placementKey(user), true);
-      if (!saved) throw StateError('Placement result could not be saved.');
+      final correctSaved = await preferences.setInt(
+        'english_master_placement_correct_${user.storageKey}',
+        result.correct,
+      );
+      final totalSaved = await preferences.setInt(
+        'english_master_placement_total_${user.storageKey}',
+        result.total,
+      );
+      final levelSaved = await preferences.setString(
+        'english_master_placement_level_${user.storageKey}',
+        result.estimatedLevel,
+      );
+      if (!saved || !correctSaved || !totalSaved || !levelSaved) {
+        throw StateError('Placement result could not be saved.');
+      }
       if (!mounted || _user?.uid != user.uid) return;
       setState(() => _placementCompleted = true);
       _openDashboard(user);
