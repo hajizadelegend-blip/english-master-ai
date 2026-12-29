@@ -71,4 +71,20 @@ void main() {
     expect(game.profile.level, 2);
     expect(game.profile.xpIntoLevel, 0);
   });
+  test('daily quest grants 10 gems once after three activities', () async {
+    final game = await GamificationStore.open(userKey: 'daily-quest-user');
+    final today = DateTime(2026, 12, 29, 10);
+    await game.awardActivity(day: 1, activityId: 'vocabulary', now: today);
+    await game.awardActivity(day: 1, activityId: 'grammar', now: today);
+    expect(await game.claimDailyQuestReward(now: today), isFalse);
+    await game.awardActivity(day: 1, activityId: 'reading', now: today);
+    expect(game.profile.dailyActivities, 3);
+    expect(game.profile.dailyQuestClaimed, isFalse);
+    expect(await game.claimDailyQuestReward(now: today), isTrue);
+    expect(game.profile.gems, 10);
+    expect(game.profile.dailyQuestClaimed, isTrue);
+    expect(await game.claimDailyQuestReward(now: today), isFalse);
+    expect(game.profile.gems, 10);
+    expect(game.profile.dailyQuestClaimed, isFalse == false);
+  });
 }
