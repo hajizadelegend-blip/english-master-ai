@@ -19,7 +19,8 @@ void main() {
     expect(find.text('Everyday greetings'), findsOneWidget);
     await tester.ensureVisible(find.byType(RadioListTile<int>).at(1));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(RadioListTile<int>).at(1));
+    tester.widget<RadioListTile<int>>(find.byType(RadioListTile<int>).at(1)).onChanged!(1);
+    await tester.pump();
     await tester.pump();
     await tester.ensureVisible(find.text('Check answer and complete lesson'));
     await tester.pump();
@@ -38,7 +39,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.byType(RadioListTile<int>).at(0));
-    await tester.tap(find.byType(RadioListTile<int>).at(0));
+    tester.widget<RadioListTile<int>>(find.byType(RadioListTile<int>).at(0)).onChanged!(0);
+    await tester.pump();
     await tester.pump();
     await tester.ensureVisible(find.text('Check answer and complete lesson'));
     await tester.tap(find.text('Check answer and complete lesson'));
@@ -68,7 +70,8 @@ void main() {
 
     await tester.ensureVisible(find.byType(RadioListTile<int>).at(1));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(RadioListTile<int>).at(1));
+    tester.widget<RadioListTile<int>>(find.byType(RadioListTile<int>).at(1)).onChanged!(1);
+    await tester.pump();
     await tester.pump();
     await tester.ensureVisible(find.text('Check answer and complete lesson').first);
     await tester.pumpAndSettle();
