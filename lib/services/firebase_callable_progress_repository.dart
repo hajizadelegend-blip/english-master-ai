@@ -82,6 +82,14 @@ class FirebaseCallableProgressRepository
   int mistakesFor(LearningSkill skill) => 0;
 
   @override
+  List<LearningMistake> get recentMistakes => const <LearningMistake>[];
+
+  @override
+  Future<void> recordWrongAnswer({required LearningSkill skill, required int day, required String activityId, required String prompt, required String selectedAnswer, required String correctAnswer}) async {
+    throw StateError('Cloud mistake review is not available yet.');
+  }
+
+  @override
   bool isDayUnlocked(int day) {
     if (day < 1 || day > 28) return false;
     return day == 1 || _days[day - 1]?['passed'] == true;
