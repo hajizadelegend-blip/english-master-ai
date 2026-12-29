@@ -50,6 +50,7 @@ class _FakeAuthService implements AuthService {
   String? resetEmail;
   bool verifyEmailCalled = false;
   bool returnUnverifiedUser = false;
+  bool returnUnverifiedGoogleUser = false;
 
   @override
   AuthenticatedUser? get currentUser => signedInUser;
@@ -92,7 +93,7 @@ class _FakeAuthService implements AuthService {
     return signedInUser = AuthenticatedUser(
       uid: 'google-user-1',
       email: 'google@example.com',
-      emailVerified: true,
+      emailVerified: !returnUnverifiedGoogleUser,
     );
   }
 
@@ -181,6 +182,30 @@ void authServiceIntegrationTests() {
     expect(service.resetEmail, 'sara@example.com');
     expect(
       find.text('اگر حسابی با این ایمیل وجود داشته باشد، دستور بازیابی ارسال می‌شود.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('unverified Google identity is signed out and denied access',
+      (tester) async {
+    final service = _FakeAuthService()..returnUnverifiedGoogleUser = true;
+    AuthenticatedUser? received;
+    await tester.pumpWidget(MaterialApp(
+      home: AuthScreen(
+        authService: service,
+        onAuthenticated: (user) => received = user,
+      ),
+    ));
+
+    await tester.ensureVisible(find.text('حساب گوگل'));
+    await tester.tap(find.text('حساب گوگل'));
+    await tester.pumpAndSettle();
+
+    expect(service.googleCalled, isTrue);
+    expect(service.signedInUser, isNull);
+    expect(received, isNull);
+    expect(
+      find.text('تأیید ایمیل حساب گوگل دریافت نشد؛ ورود امکان‌پذیر نیست.'),
       findsOneWidget,
     );
   });
