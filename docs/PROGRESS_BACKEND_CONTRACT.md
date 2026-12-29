@@ -121,3 +121,12 @@ the local SharedPreferences wallet. The callable wallet has not been connected
 to the UI, migrated from existing local balances, or deployed/integration-tested.
 Do not enable it for users until a migration policy and end-to-end tests are
 ready. Firestore's catch-all deny rule keeps direct client wallet access closed.
+
+
+The Flutter client now has a thin `FirebaseWalletRepository` adapter for
+`getMyWallet`, `spendMyHeart`, and `buyMyHeart`. Callable responses are
+validated before being exposed as a `CloudWalletBalance`; the adapter does not
+write Firestore directly. Unit tests cover valid and malformed wallet response
+payloads. This adapter is not yet injected into the dashboard/shop: local gem
+earning and story/daily-test rewards must first be migrated to server-validated,
+idempotent reward events so the cloud shop cannot mix local and cloud balances.
