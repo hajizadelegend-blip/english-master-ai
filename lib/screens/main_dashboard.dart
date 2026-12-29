@@ -143,7 +143,7 @@ class _MainDashboardState extends State<MainDashboard> {
                     onDestinationSelected: (index) => setState(() => _tab = index),
                     leading: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 22),
-                      child: Icon(Icons.school_rounded, color: _blue, size: 32),
+                      child: const Text('🦁', style: TextStyle(fontSize: 34)),
                     ),
                     destinations: const [
                       NavigationRailDestination(
@@ -246,7 +246,7 @@ class _MainDashboardState extends State<MainDashboard> {
   Widget _home(Color surface, Color foreground, Color muted) {
     return ListView(padding: const EdgeInsets.fromLTRB(20, 18, 20, 100), children: [
       Row(children: [
-        Container(height: 46, width: 46, decoration: BoxDecoration(color: _blue.withValues(alpha: .12), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.school_rounded, color: _blue, size: 27)),
+        Container(height: 46, width: 46, decoration: BoxDecoration(color: _blue.withValues(alpha: .12), borderRadius: BorderRadius.circular(15)), child: const Center(child: Text('🦁', style: TextStyle(fontSize: 27)))),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('English Master AI', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: foreground)),
