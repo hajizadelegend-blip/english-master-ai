@@ -133,15 +133,24 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
     _loadPlacementStatus(user);
   }
 
-  void _openDashboard(AuthenticatedUser user) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => MainDashboard(
-          userKey: user.storageKey,
-          onSignOut: _signOut,
+  Future<void> _startFromZero(AuthenticatedUser user) async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = await preferences.setBool(_placementKey(user), true);
+      if (!saved) throw StateError('Learning start could not be saved.');
+      if (!mounted || _user?.uid != user.uid) return;
+      setState(() {
+        _placementCompleted = true;
+        _placementLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Your learning choice could not be saved. Please try again.'),
         ),
-      ),
-    );
+      );
+    }
   }
 
   Future<void> _onPlacementCompleted(
@@ -168,8 +177,10 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
       final saved = await preferences.setBool(_placementKey(user), true);
       if (!saved) throw StateError('Placement result could not be saved.');
       if (!mounted || _user?.uid != user.uid) return;
-      setState(() => _placementCompleted = true);
-      _openDashboard(user);
+      setState(() {
+        _placementCompleted = true;
+        _placementLoading = false;
+      });
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -226,7 +237,7 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
     }
 
     return LearningStartScreen(
-      onStartFromZero: () => _openDashboard(user),
+      onStartFromZero: () => _startFromZero(user),
       onPlacementCompleted: (result) => _onPlacementCompleted(user, result),
     );
   }
