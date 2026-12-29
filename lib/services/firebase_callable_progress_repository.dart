@@ -110,6 +110,17 @@ class FirebaseCallableProgressRepository
       'selectedAnswer': selectedAnswer,
       'correctAnswer': correctAnswer,
     });
+    _mistakesBySkill[skill] = (_mistakesBySkill[skill] ?? 0) + 1;
+    _recentMistakes.insert(0, LearningMistake(
+      skill: skill.name,
+      day: day,
+      activityId: activityId,
+      prompt: prompt,
+      selectedAnswer: selectedAnswer,
+      correctAnswer: correctAnswer,
+      recordedAt: DateTime.now().toUtc().toIso8601String(),
+    ));
+    if (_recentMistakes.length > 50) _recentMistakes.removeLast();
   }
 
   @override
