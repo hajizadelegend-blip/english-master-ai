@@ -231,9 +231,12 @@ class _LevelFinalExamScreenState extends State<LevelFinalExamScreen> {
     }
     return Scaffold(
       appBar: AppBar(title: const Text('28-day level exam')),
-      body: ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 820),
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
           const Text(
             'This exam samples Grammar, Vocabulary, Listening, Reading and Speaking from lessons across the 28-day course. All 28 daily tests must be passed first. You need 60/100 to pass.',
             style: TextStyle(fontWeight: FontWeight.w600),
@@ -275,13 +278,19 @@ class _LevelFinalExamScreenState extends State<LevelFinalExamScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _answers.length == _questions.length && !_submitting
-                ? _submit
-                : null,
-            child: Text(_submitting ? 'Saving…' : 'Submit level exam'),
+          SizedBox(
+            height: 52,
+            child: FilledButton.icon(
+              onPressed: _answers.length == _questions.length && !_submitting
+                  ? _submit
+                  : null,
+              icon: const Icon(Icons.workspace_premium_outlined),
+              label: Text(_submitting ? 'Saving…' : 'Submit level exam'),
+            ),
           ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
