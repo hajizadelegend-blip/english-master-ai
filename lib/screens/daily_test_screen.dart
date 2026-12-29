@@ -4,6 +4,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import '../models/learning_rules.dart';
 import 'day_one_lesson_screen.dart';
 import '../services/learning_progress_store.dart';
+import '../services/gamification_store.dart';
 import '../services/public_assessment_payload.dart';
 
 class DailyTestScreen extends StatefulWidget {
@@ -209,6 +210,10 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
         }
       }
       passed = await store.saveDailyTestScore(widget.day, score);
+    }
+    if (passed) {
+      final game = await GamificationStore.open(userKey: widget.userKey);
+      await game.awardDailyPass(day: widget.day);
     }
     if (!mounted) return;
     await showDialog<void>(
