@@ -186,7 +186,7 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
       body: SafeArea(
         child: SizedBox(
           height: (MediaQuery.sizeOf(context).height - kToolbarHeight - 80)
-              .clamp(240.0, double.infinity),
+              .clamp(240.0, double.infinity).toDouble(),
           child: Center(
             child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
