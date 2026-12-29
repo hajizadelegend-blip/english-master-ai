@@ -835,7 +835,10 @@ class _MainDashboardState extends State<MainDashboard> {
           Text('No recorded mistakes yet. Keep practicing!', style: TextStyle(color: muted, fontSize: 12))
         else
           for (final skill in skills)
-            ListTile(
+            Material(
+              color: surface,
+              borderRadius: BorderRadius.circular(12),
+              child: ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
               leading: Icon(skill.icon, color: _blue),
@@ -843,6 +846,7 @@ class _MainDashboardState extends State<MainDashboard> {
               subtitle: Text('${store!.mistakesFor(skill.learningSkill)} recorded mistakes', style: TextStyle(color: muted, fontSize: 11)),
               trailing: const Icon(Icons.arrow_forward_rounded, color: _blue),
               onTap: () => _selectActivity(skill.name[0].toUpperCase() + skill.name.substring(1)),
+            ),
             ),
         if ((store?.recentMistakes ?? const <LearningMistake>[]).isNotEmpty) ...[
           const Divider(height: 22),
