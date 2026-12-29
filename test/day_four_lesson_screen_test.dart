@@ -24,9 +24,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Present simple'), findsOneWidget);
-    await tester.ensureVisible(find.byType(RadioListTile<int>).at(1));
+    await tester.scrollUntilVisible(find.text('He studies every day.'), 250);
     await tester.pumpAndSettle();
-    tester.widget<RadioListTile<int>>(find.byType(RadioListTile<int>).at(1)).onChanged!(1);
+    await tester.tap(find.text('He studies every day.'));
+    await tester.pumpAndSettle();
     await tester.pump();
     await tester.pump();
     await tester.scrollUntilVisible(find.text('Check answer and complete lesson'), 350);
