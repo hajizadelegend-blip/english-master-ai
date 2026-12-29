@@ -48,7 +48,7 @@ void main() {
 
     final store = await LearningProgressStore.open(userKey: 'lesson-user');
     expect(store.completedActivities(1), isEmpty);
-    expect(find.text('Not quite. Review the lesson and try again.'), findsOneWidget);
+    expect(find.text('Not quite. Your answer was saved to Mistake review. Try again.'), findsOneWidget);
   });
 
   testWidgets('dashboard opens a lesson and refreshes its progress', (tester) async {
