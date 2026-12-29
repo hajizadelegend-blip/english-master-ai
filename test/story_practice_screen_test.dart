@@ -15,6 +15,8 @@ void main() {
       home: StoryPracticeScreen(userKey: 'story-test-user'),
     ));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('A visit to the bookshop'));
+    await tester.pumpAndSettle();
 
     expect(find.text('A visit to the bookshop'), findsOneWidget);
     expect(find.text('What is the best reply if you want to buy a book?'), findsOneWidget);
@@ -25,6 +27,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Nice work! You used the key words.'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('I would like a book, please.'));
     await tester.tap(find.text('I would like a book, please.'));
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
@@ -106,11 +109,13 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('I am from Herat.'));
     await tester.tap(find.text('I am from Herat.'));
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('A storybook, please.'));
     await tester.tap(find.text('A storybook, please.'));
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
@@ -141,6 +146,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('I would like a book, please.'));
     await tester.tap(find.text('I would like a book, please.'));
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
