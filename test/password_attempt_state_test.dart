@@ -57,6 +57,34 @@ void main() {
     expect(state.unlockAfterIdentityVerified().isLockedAt(now), isFalse);
   });
 
+  test('reports remaining attempts and lock duration accurately', () {
+    var state = const PasswordAttemptState();
+    expect(state.remainingAttempts, 15);
+    expect(state.lockRemainingAt(now), Duration.zero);
+
+    for (var attempt = 0; attempt < 14; attempt++) {
+      state = state.recordFailure(
+        now: now,
+        lockDuration: const Duration(minutes: 20),
+      );
+    }
+    expect(state.remainingAttempts, 1);
+
+    state = state.recordFailure(
+      now: now,
+      lockDuration: const Duration(minutes: 20),
+    );
+    expect(state.remainingAttempts, 0);
+    expect(
+      state.lockRemainingAt(now.add(const Duration(minutes: 5))),
+      const Duration(minutes: 15),
+    );
+    expect(
+      state.lockRemainingAt(now.add(const Duration(minutes: 20))),
+      Duration.zero,
+    );
+  });
+
   test('rejects zero or negative lock durations', () {
     expect(
       () => const PasswordAttemptState().recordFailure(
