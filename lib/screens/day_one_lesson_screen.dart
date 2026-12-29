@@ -184,22 +184,9 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('Day ${widget.day} • Beginner')),
       body: SafeArea(
-        child: Column(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
           children: [
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final contentWidth = constraints.maxWidth > 760
-                      ? 760.0
-                      : constraints.maxWidth;
-                  return Align(
-                    alignment: Alignment.topCenter,
-                    child: SizedBox(
-                      width: contentWidth,
-                      height: constraints.maxHeight,
-                      child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-              children: [
                 Row(
                   children: [
                     Container(
@@ -303,13 +290,6 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                 ),
                 const SizedBox(height: 16),
                       ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
         ),
       ),
       bottomNavigationBar: SafeArea(
