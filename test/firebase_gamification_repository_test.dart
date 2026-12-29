@@ -9,11 +9,15 @@ void main() {
         'completedActivityCount': 12,
         'dailyActivities': 3,
         'dailyQuestClaimed': true,
+        'streakDays': 4,
+        'lastStudyDate': '2026-12-29',
       });
       expect(state.level, 2);
       expect(state.xpIntoLevel, 20);
       expect(state.dailyActivities, 3);
       expect(state.dailyQuestClaimed, isTrue);
+      expect(state.streakDays, 4);
+      expect(state.lastStudyDate, '2026-12-29');
     });
 
     test('rejects missing or negative counters', () {
@@ -23,6 +27,8 @@ void main() {
           'completedActivityCount': 1,
           'dailyActivities': 0,
           'dailyQuestClaimed': false,
+          'streakDays': 0,
+          'lastStudyDate': '',
         }),
         throwsFormatException,
       );
