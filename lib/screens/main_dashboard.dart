@@ -369,6 +369,16 @@ class _MainDashboardState extends State<MainDashboard> {
           Icon(Icons.local_fire_department_rounded, color: Colors.deepOrange.shade400, size: 19),
           Text('${game?.streakDays ?? 0} day streak', style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700)),
         ]),
+        const SizedBox(height: 9),
+        Row(children: [
+          const Icon(Icons.favorite_rounded, color: Color(0xFFE35D6A), size: 18),
+          const SizedBox(width: 5),
+          Text('${game?.hearts ?? 5}/5 hearts', style: TextStyle(color: foreground, fontSize: 12, fontWeight: FontWeight.w700)),
+          const SizedBox(width: 18),
+          const Icon(Icons.diamond_rounded, color: Color(0xFF65A9C8), size: 18),
+          const SizedBox(width: 5),
+          Text('${game?.gems ?? 0} gems', style: TextStyle(color: foreground, fontSize: 12, fontWeight: FontWeight.w700)),
+        ]),
         const SizedBox(height: 8),
         ClipRRect(
           borderRadius: BorderRadius.circular(20),
