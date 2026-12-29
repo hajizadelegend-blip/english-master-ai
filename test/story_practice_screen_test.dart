@@ -1,0 +1,78 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:english_master_ai/screens/story_practice_screen.dart';
+import 'package:english_master_ai/services/gamification_store.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('story advances through three scenes and awards first-completion gems',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MaterialApp(
+      home: StoryPracticeScreen(userKey: 'story-test-user'),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('A visit to the bookshop'), findsOneWidget);
+    expect(find.text('What is the best reply if you want to buy a book?'), findsOneWidget);
+
+    await tester.tap(find.text('I would like a book, please.'));
+    await tester.tap(find.text('Check answer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('A dictionary, please.'));
+    await tester.tap(find.text('Check answer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('It is five dollars.'));
+    await tester.tap(find.text('Check answer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finish story'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Story completed!'), findsOneWidget);
+    expect(find.text('You answered 3 of 3 questions correctly.'), findsOneWidget);
+    final game = await GamificationStore.open(userKey: 'story-test-user');
+    expect(game.profile.gems, 5);
+  });
+
+  testWidgets('story can be replayed without awarding duplicate gems',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final game = await GamificationStore.open(userKey: 'story-replay-user');
+    await game.awardGems(5);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('english_master_story_bookshop_completed_story-replay-user', true);
+
+    await tester.pumpWidget(const MaterialApp(
+      home: StoryPracticeScreen(userKey: 'story-replay-user'),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('I would like a book, please.'));
+    await tester.tap(find.text('Check answer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('A dictionary, please.'));
+    await tester.tap(find.text('Check answer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('It is five dollars.'));
+    await tester.tap(find.text('Check answer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finish story'));
+    await tester.pumpAndSettle();
+
+    final refreshed = await GamificationStore.open(userKey: 'story-replay-user');
+    expect(refreshed.profile.gems, 5);
+  });
+}
