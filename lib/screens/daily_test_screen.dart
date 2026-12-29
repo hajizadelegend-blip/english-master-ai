@@ -111,6 +111,7 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
   }
 
   final Map<int, int> _answers = {};
+  final ScrollController _scrollController = ScrollController();
   List<_DailyQuestion>? _cloudQuestions;
   bool _loading = true;
   bool _submitting = false;
@@ -237,7 +238,20 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
         _answers.clear();
         _submitting = false;
       });
+      // The failed attempt ends near the submit button. Return to the top so
+      // the remediation guidance is immediately visible on the next attempt.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scrollController.hasClients) {
+          _scrollController.jumpTo(0);
+        }
+      });
     }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   @override
@@ -249,7 +263,10 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 820),
-          child: ListView(padding: const EdgeInsets.all(20), children: [
+          child: ListView(
+            controller: _scrollController,
+            padding: const EdgeInsets.all(20),
+            children: [
         Text(_remediationMode
             ? 'Review and retry: focus on ${_missedSkills.join(', ')}. The answer choices have been rearranged; review those lessons, then answer all six questions again. You need 70/100 to unlock the next day.'
             : 'Answer all six questions. You need 70/100 to unlock the next day.', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
