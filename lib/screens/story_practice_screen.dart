@@ -246,6 +246,7 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
                     const SizedBox(height: 20),
                     if (_storyIndex < 2) ...[
                       FilledButton.icon(
+                        key: const ValueKey('story-next'),
                         onPressed: () => setState(() {
                           _storyIndex++;
                           _scene = 0;
