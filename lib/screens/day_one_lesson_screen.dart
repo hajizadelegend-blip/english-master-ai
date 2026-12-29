@@ -184,14 +184,15 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('Day ${widget.day} • Beginner')),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: SizedBox(
-              height: (MediaQuery.sizeOf(context).height - kToolbarHeight - 80)
-                  .clamp(240.0, double.infinity).toDouble(),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+        child: LayoutBuilder(
+          builder: (context, constraints) => SizedBox(
+            height: constraints.maxHeight,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
               children: [
                 Row(
                   children: [
@@ -295,7 +296,8 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                   style: TextStyle(color: Colors.grey, fontSize: 12),
                 ),
                 const SizedBox(height: 16),
-              ],
+                ],
+                ),
               ),
             ),
           ),
