@@ -180,32 +180,134 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     if (lesson == null) {
       return Scaffold(appBar: AppBar(title: const Text('Lesson')), body: const Center(child: Text('This lesson is not available yet.')));
     }
+    final skillLabel = widget.activityId[0].toUpperCase() + widget.activityId.substring(1);
     return Scaffold(
       appBar: AppBar(title: Text('Day ${widget.day} • Beginner')),
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(20), children: [
-          Text(lesson.title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          Text(lesson.goal),
-          const SizedBox(height: 18),
-          Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Learn', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-            const SizedBox(height: 10),
-            Text(lesson.explanation, style: const TextStyle(height: 1.55)),
-          ]))),
-          const SizedBox(height: 18),
-          Text('Quick check', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          Text(lesson.prompt, style: const TextStyle(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 10),
-          for (var i = 0; i < lesson.choices.length; i++)
-            Card(child: RadioListTile<int>(value: i, groupValue: _answer, title: Text(lesson.choices[i]), onChanged: _saving ? null : (value) => setState(() => _answer = value))),
-          if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: const TextStyle(color: Colors.red))),
-          const SizedBox(height: 16),
-          FilledButton(onPressed: _answer == null || _saving ? null : () => _finish(lesson), child: Text(_saving ? 'Saving…' : 'Check answer and complete lesson')),
-          const SizedBox(height: 8),
-          const Text('A correct answer is required to save this activity as complete.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
-        ]),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE8EEF6),
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      child: Text(
+                        'DAY ${widget.day}  •  $skillLabel',
+                        style: const TextStyle(
+                          color: Color(0xFF153A6B),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: .6,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    const Icon(Icons.school_outlined, color: Color(0xFF153A6B), size: 19),
+                    const SizedBox(width: 6),
+                    const Text('Beginner', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  lesson.title,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: const Color(0xFF102B4E),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Text(lesson.goal, style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.45)),
+                const SizedBox(height: 22),
+                Card(
+                  elevation: 0,
+                  color: const Color(0xFFF5F8FC),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: const BorderSide(color: Color(0xFFDCE5F0)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.auto_stories_outlined, color: Color(0xFF153A6B)),
+                            const SizedBox(width: 9),
+                            Text('Learn', style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              color: const Color(0xFF153A6B),
+                              fontWeight: FontWeight.w800,
+                            )),
+                          ],
+                        ),
+                        const SizedBox(height: 13),
+                        Text(lesson.explanation, style: const TextStyle(height: 1.7, fontSize: 15)),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  'Quick check',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: const Color(0xFF102B4E),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(lesson.prompt, style: const TextStyle(fontWeight: FontWeight.w600, height: 1.5)),
+                const SizedBox(height: 12),
+                for (var i = 0; i < lesson.choices.length; i++)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 9),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: BorderSide(
+                        color: _answer == i ? const Color(0xFF153A6B) : const Color(0xFFDCE5F0),
+                        width: _answer == i ? 1.5 : 1,
+                      ),
+                    ),
+                    child: RadioListTile<int>(
+                      activeColor: const Color(0xFF153A6B),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                      value: i,
+                      groupValue: _answer,
+                      title: Text(lesson.choices[i]),
+                      onChanged: _saving ? null : (value) => setState(() => _answer = value),
+                    ),
+                  ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(_error!, style: const TextStyle(color: Colors.red)),
+                  ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  height: 52,
+                  child: FilledButton.icon(
+                    onPressed: _answer == null || _saving ? null : () => _finish(lesson),
+                    icon: Icon(_saving ? Icons.hourglass_top : Icons.check_circle_outline),
+                    label: Text(_saving ? 'Saving…' : 'Check answer and complete lesson'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'A correct answer is required to save this activity as complete.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
