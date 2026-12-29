@@ -115,13 +115,11 @@ void main() {
     final afterCafe = await GamificationStore.open(userKey: 'story-test-user');
     expect(afterCafe.profile.gems, 10);
 
-    await tester.scrollUntilVisible(
-      find.text('Try the airport story'),
-      180,
-      scrollable: find.byType(Scrollable).first,
-    );
+    final airportStoryButton = find.text('Try the airport story');
+    await tester.ensureVisible(airportStoryButton);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Try the airport story'));
+    expect(airportStoryButton, findsOneWidget);
+    await tester.tap(airportStoryButton);
     await tester.pumpAndSettle();
     expect(find.text('At the airport'), findsOneWidget);
     expect(find.text('What should you say when you hand over your passport?'), findsOneWidget);
