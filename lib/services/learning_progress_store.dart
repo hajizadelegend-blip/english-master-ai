@@ -81,6 +81,13 @@ class LearningProgressStore {
   double dailyCompletion(int day) =>
       completedActivities(day).length / dailyActivities.length;
 
+  int? get finalExamScore {
+    final value = _read()['finalExamScore'];
+    return value is int ? value : null;
+  }
+
+  bool get finalExamPassed => _read()['finalExamPassed'] == true;
+
   int get completedDays {
     final data = _read();
     final days = (data['days'] as Map?)?.cast<String, dynamic>() ?? const {};
@@ -141,6 +148,22 @@ class LearningProgressStore {
     final passed = DailyTestResult(score).passed;
     current['testScore'] = score;
     current['passed'] = passed;
+    await _write(data);
+    return passed;
+  }
+
+  /// Saves the level exam result only after all 28 daily tests have passed.
+  Future<bool> saveFinalExamScore(int score) async {
+    if (score < 0 || score > 100) {
+      throw RangeError.range(score, 0, 100, 'score');
+    }
+    if (completedDays != 28) {
+      throw StateError('Complete all 28 daily tests before taking the level exam.');
+    }
+    final data = _read();
+    final passed = score >= LevelExamWeights.passMark;
+    data['finalExamScore'] = score;
+    data['finalExamPassed'] = passed;
     await _write(data);
     return passed;
   }
