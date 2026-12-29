@@ -1,0 +1,51 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:english_master_ai/services/gamification_store.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('awards lesson XP once even if completion is repeated', () async {
+    final game = await GamificationStore.open(userKey: 'game-user');
+    final date = DateTime(2026, 12, 28, 10);
+
+    expect(await game.awardActivity(day: 1, activityId: 'vocabulary', now: date), isTrue);
+    expect(await game.awardActivity(day: 1, activityId: 'vocabulary', now: date), isFalse);
+    expect(game.profile.xp, 10);
+    expect(game.profile.level, 1);
+    expect(game.profile.completedActivities, 1);
+  });
+
+  test('increments streak on consecutive study dates and resets after a gap', () async {
+    final game = await GamificationStore.open(userKey: 'streak-user');
+
+    await game.awardActivity(day: 1, activityId: 'vocabulary', now: DateTime(2026, 12, 27, 9));
+    await game.awardActivity(day: 1, activityId: 'grammar', now: DateTime(2026, 12, 28, 9));
+    expect(game.profile.streakDays, 2);
+
+    await game.awardActivity(day: 1, activityId: 'reading', now: DateTime(2026, 12, 30, 9));
+    expect(game.profile.streakDays, 1);
+  });
+
+  test('awards a one-time 50 XP daily pass bonus', () async {
+    final game = await GamificationStore.open(userKey: 'pass-user');
+
+    expect(await game.awardDailyPass(day: 1), isTrue);
+    expect(await game.awardDailyPass(day: 1), isFalse);
+    expect(game.profile.xp, 50);
+    expect(game.profile.level, 1);
+  });
+
+  test('levels up for every 100 XP', () async {
+    final game = await GamificationStore.open(userKey: 'level-user');
+    for (var day = 1; day <= 10; day++) {
+      await game.awardActivity(day: day, activityId: 'vocabulary', now: DateTime(2026, 12, day));
+    }
+    expect(game.profile.xp, 100);
+    expect(game.profile.level, 2);
+    expect(game.profile.xpIntoLevel, 0);
+  });
+}
