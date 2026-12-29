@@ -154,7 +154,13 @@ class FirebaseAuthService implements AuthService {
   Future<void> signOut() async {
     await _auth.signOut();
     if (!kIsWeb) {
-      await GoogleSignIn().signOut();
+      // Firebase sign-out is authoritative; a cached Google account cleanup
+      // failure must not make the app treat the Firebase session as active.
+      try {
+        await GoogleSignIn().signOut();
+      } catch (_) {
+        // Ignore provider-side cache cleanup errors after Firebase sign-out.
+      }
     }
   }
 }
