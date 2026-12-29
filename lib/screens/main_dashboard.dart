@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/learning_rules.dart';
 import '../services/learning_progress_store.dart';
+import 'day_one_lesson_screen.dart';
 
 /// Main English Master AI dashboard UI foundation.
 /// Kept separate from main.dart to avoid replacing existing app flows.
@@ -57,13 +58,28 @@ class _MainDashboardState extends State<MainDashboard> {
 
   String _activityId(String label) => label.toLowerCase();
 
-  void _selectActivity(String label) {
+  Future<void> _selectActivity(String label) async {
+    final id = _activityId(label);
     final callback = widget.onActivitySelected;
-    if (callback == null) {
-      _showInfo(label, 'The lesson flow is not connected yet. Progress is only marked complete after a lesson is actually finished.');
+    if (callback != null) {
+      callback(id);
       return;
     }
-    callback(_activityId(label));
+    final key = widget.userKey;
+    if (key == null || key.trim().isEmpty) {
+      _showInfo(label, 'Sign in with an account to save lesson progress on this device.');
+      return;
+    }
+    if (_currentDay != 1) {
+      _showInfo(label, 'The next lesson pack is being prepared. Your completed days remain saved.');
+      return;
+    }
+    final completed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DayOneLessonScreen(userKey: key, activityId: id),
+      ),
+    );
+    if (completed == true) await _loadProgress();
   }
 
   @override
@@ -196,7 +212,7 @@ class _MainDashboardState extends State<MainDashboard> {
   Widget _skillCard(Color surface, Color foreground, Color muted, String title, String subtitle, IconData icon, Color accent) {
     return InkWell(
       borderRadius: BorderRadius.circular(19),
-      onTap: () => _showInfo(title, '$title lessons will open here.'),
+      onTap: () => _selectActivity(title),
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(19), border: Border.all(color: accent.withValues(alpha: .13))),
