@@ -184,13 +184,14 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('Day ${widget.day} • Beginner')),
       body: SafeArea(
-        child: SizedBox.expand(
-          child: Center(
-            child: ConstrainedBox(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
-            child: SizedBox.expand(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                 Row(
                   children: [
@@ -298,7 +299,6 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                   style: TextStyle(fontSize: 12, color: Colors.grey),
                 ),
                   ],
-                ),
               ),
             ),
           ),
