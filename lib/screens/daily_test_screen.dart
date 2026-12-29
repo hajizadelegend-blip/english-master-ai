@@ -128,7 +128,7 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
         title: Text(passed ? 'Daily test passed!' : 'Keep practising'),
         content: Text(passed
             ? 'Your score is $score/100. You passed and the next day is unlocked.'
-            : 'Your score is $score/100. You need at least 70/100. Review these areas: ${missedSkills.toSet().join(', ')}.\\n\\nAnswer review:\\n${reviewNotes.join('\\n')}\\n\\nRead the matching lesson again, practise making your own example, then retake the test. The next day remains locked.'),
+            : 'Your score is $score/100. You need at least 70/100. Review these areas: ${missedSkills.toSet().join(', ')}.\n\nAnswer review:\n${reviewNotes.join('\n')}\n\nRead the matching lesson again, practise making your own example, then retake the test. The next day remains locked.'),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Continue'))],
       ),
     );
