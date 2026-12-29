@@ -21,7 +21,7 @@ English Master AI is a Flutter-based English learning application designed to he
 - 28-day learning path and daily tests
 - Placement assessment foundation
 - Learning progress and mistake tracking
-- Master AI assistant interface foundation
+- Master AI chat tutor (secure callable integration; Gemini secret and function deployment required)
 
 ## Technologies
 
@@ -43,7 +43,10 @@ Important limitations:
 
 - Learning progress still uses device-local storage in the active screens. A Firebase callable repository adapter and authenticated Cloud Functions endpoints are implemented as a foundation. Server-side daily assessment retrieval and grading are implemented for all 28 daily question sets, with server-side score persistence. The 28-day level exam also has callable question retrieval, server-side objective grading and score persistence; writing currently receives its 20 points based on seven non-empty lines rather than language quality. Firebase project configuration is pending. The dashboard can now inject the cloud progress repository into lesson completion, and exposes an explicit `useCloudAssessment: true` option for server-graded daily tests when a cloud repository factory is supplied. Both remain opt-in; the default app continues to use local storage until Firebase is configured and deployed.
 - Owner/Admin policies and the 15-failed-attempt lock rule are domain models and documentation only. They are not enforced by a trusted backend.
-- Audio-based listening, speech recognition, and AI-scored writing are not yet implemented.
+- Listening, vocabulary and speaking lessons now have device/browser text-to-speech playback. Speaking capture uses speech-to-text only; it does not yet provide phoneme-level pronunciation scoring.
+- Writing now accepts learner-entered sentences and performs a basic format check. AI grammar correction is not yet connected.
+- Master AI uses a Firebase callable backed by Gemini. Before it can answer, configure `GEMINI_API_KEY` in Firebase Secret Manager and deploy the callable. From the project root, run `firebase functions:secrets:set GEMINI_API_KEY`, then `firebase deploy --only functions:askMasterAI`. Never put the provider key in Flutter code or commit it.
+- Lesson audio speed and dark-mode preferences are saved on the device.
 
 See [the authentication backend contract](docs/AUTHENTICATION_BACKEND_CONTRACT.md), [Firebase setup guide](docs/FIREBASE_SETUP.md), and [progress backend contract](docs/PROGRESS_BACKEND_CONTRACT.md) for setup steps and production security boundaries. Firestore client rules are in `firestore.rules` and intentionally deny client writes until trusted backend validation is implemented.
 
