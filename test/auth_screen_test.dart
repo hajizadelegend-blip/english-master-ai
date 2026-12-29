@@ -50,6 +50,7 @@ class _FakeAuthService implements AuthService {
   String? resetEmail;
   bool verifyEmailCalled = false;
   bool returnUnverifiedUser = false;
+  bool returnUnverifiedEmailSignIn = false;
   bool returnUnverifiedGoogleUser = false;
 
   @override
@@ -83,7 +84,7 @@ class _FakeAuthService implements AuthService {
     return signedInUser = AuthenticatedUser(
       uid: 'test-user-1',
       email: email,
-      emailVerified: true,
+      emailVerified: !returnUnverifiedEmailSignIn,
     );
   }
 
@@ -155,6 +156,34 @@ void authServiceIntegrationTests() {
     await tester.enterText(find.byType(TextFormField).at(3), 'secure-pass-123');
     await tester.ensureVisible(find.text('ساخت حساب').last);
     await tester.tap(find.text('ساخت حساب').last);
+    await tester.pumpAndSettle();
+
+    expect(service.verifyEmailCalled, isTrue);
+    expect(service.signedInUser, isNull);
+    expect(received, isNull);
+    expect(
+      find.text('ایمیل تأیید برایت ارسال شد. ایمیلت را تأیید کن و سپس دوباره وارد شو.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('unverified email login requests verification and signs out',
+      (tester) async {
+    final service = _FakeAuthService()..returnUnverifiedEmailSignIn = true;
+    AuthenticatedUser? received;
+    await tester.pumpWidget(MaterialApp(
+      home: AuthScreen(
+        authService: service,
+        onAuthenticated: (user) => received = user,
+      ),
+    ));
+
+    await tester.tap(find.text('ورود').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'sara@example.com');
+    await tester.enterText(find.byType(TextFormField).at(1), 'secure-pass-123');
+    await tester.ensureVisible(find.text('ورود به حساب'));
+    await tester.tap(find.text('ورود به حساب'));
     await tester.pumpAndSettle();
 
     expect(service.verifyEmailCalled, isTrue);
