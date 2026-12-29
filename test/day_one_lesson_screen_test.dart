@@ -48,6 +48,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: MainDashboard(userKey: 'dashboard-lesson-user')));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(find.text('Vocabulary'), 250);
     await tester.tap(find.text('Vocabulary').first);
     await tester.pumpAndSettle();
     expect(find.byType(DayOneLessonScreen), findsOneWidget);
