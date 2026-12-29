@@ -1,0 +1,32 @@
+name: Firebase security rules
+
+on:
+  push:
+    branches:
+      - main
+      - feature/english-master-ai-foundation
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  firestore-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Set up Java for Firebase Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install rules test dependencies
+        run: npm install
+      - name: Test Firestore security rules
+        run: npm run test:rules
