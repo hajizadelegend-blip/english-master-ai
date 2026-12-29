@@ -125,4 +125,30 @@ void main() {
     expect(find.text('You: A tea please'), findsNothing);
   });
 
+  testWidgets('completed role-play invokes the optional cloud save callback', (tester) async {
+    String? savedScenario;
+    List<String>? savedReplies;
+    await tester.pumpWidget(MaterialApp(
+      home: ConversationPracticeScreen(
+        onCompleted: (scenario, replies) async {
+          savedScenario = scenario;
+          savedReplies = replies;
+        },
+      ),
+    ));
+
+    for (final answer in ['A tea please', 'A sandwich please', 'No thank you']) {
+      await tester.enterText(find.byType(TextField), answer);
+      await tester.tap(find.text('Send reply'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+    }
+    await tester.pumpAndSettle();
+
+    expect(savedScenario, 'cafe');
+    expect(savedReplies, ['A tea please', 'A sandwich please', 'No thank you']);
+    expect(find.text('Saved to your account.'), findsOneWidget);
+  });
+
 }
