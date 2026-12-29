@@ -72,7 +72,7 @@ void main() {
     await tester.ensureVisible(find.textContaining('Review and retry: focus on'));
     expect(find.textContaining('Review and retry: focus on'), findsOneWidget);
     expect(find.textContaining('Grammar, Listening, Reading, Writing'), findsOneWidget);
-    await tester.ensureVisible(find.textContaining('Practice again:'));
+    await tester.ensureVisible(find.textContaining('Practice again:').first);
     expect(find.textContaining('Practice again:'), findsWidgets);
   });
 }
