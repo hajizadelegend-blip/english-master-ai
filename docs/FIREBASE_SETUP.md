@@ -112,3 +112,19 @@ Until project configuration and emulator/platform tests are complete, the defaul
 ## Email verification gate
 
 For email/password accounts, enable the provider's email verification flow. The Flutter auth contract exposes `sendEmailVerification()`; the registration/login screen requests verification for an unverified account and signs out the pending session. The app router also rejects provider snapshots and auth-state events where `emailVerified` is false. A real Firebase adapter must map Firebase's verified-email state from the provider user object and must never accept a client-supplied verification flag.
+
+
+## Flutter callable progress adapter
+
+The Flutter client includes `FirebaseCallableProgressRepository` in
+`lib/services/firebase_callable_progress_repository.dart`. It uses the
+Firebase Functions SDK, which automatically attaches the current Firebase
+Authentication context to callable requests. The adapter can read progress
+and submit activity-completion requests. It intentionally throws for daily
+and final exam score writes until server-side grading exists.
+
+Do not wire this adapter into the production dashboard yet: the app's default
+Firebase initialization remains unconfigured, and the lesson and assessment
+screens still use the local SharedPreferences store. Once Firebase project
+configuration is available, integrate the adapter consistently across those
+screens rather than mixing cloud and local progress stores.
