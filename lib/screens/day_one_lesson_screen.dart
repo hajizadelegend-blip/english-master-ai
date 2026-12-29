@@ -54,9 +54,18 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     'speaking': _Lesson('Describe your home', 'Practise describing a place aloud.', 'Say aloud: “There is a living room in my home. There are two bedrooms.” Recording and pronunciation scoring are not connected yet.', 'Choose the correct phrase for three chairs.', ['There is three chairs.', 'There are three chairs.', 'There are a chair.'], 1, 'Use “There are” with three chairs.'),
   };
 
+  static const _dayFourLessons = <String, _Lesson>{
+    'vocabulary': _Lesson('Daily routines', 'Learn common everyday actions.', 'wake up = بیدار شدن • have breakfast = صبحانه خوردن • go to work = به کار رفتن • study = درس خواندن • go to bed = خوابیدن', 'What does “wake up” mean?', ['خوابیدن', 'بیدار شدن', 'درس خواندن'], 1, 'Wake up means بیدار شدن.'),
+    'grammar': _Lesson('Present simple', 'Use the present simple for habits and routines.', 'Use the base verb with I/you/we/they: “I study.” Add -s with he/she/it: “She studies.”', 'Choose the correct sentence.', ['He study every day.', 'He studies every day.', 'He studying every day.'], 1, 'Use studies with he.'),
+    'listening': _Lesson('A daily schedule', 'Find routine details in a short transcript.', 'Text transcript (audio is not connected yet): “Mina wakes up at seven. She has breakfast at half past seven and studies English in the evening.”', 'When does Mina study English?', ['In the morning', 'At noon', 'In the evening'], 2, 'Mina studies English in the evening.'),
+    'writing': _Lesson('Write about your routine', 'Build a sentence about a daily habit.', 'Pattern: “I study English every day.” Use the base verb with I.', 'Which sentence is correct?', ['I studies English every day.', 'I study English every day.', 'I studying English every day.'], 1, 'Use “I study”, not “I studies”.'),
+    'reading': _Lesson('Read about a routine', 'Understand a short daily schedule.', '“Omid gets up early. He walks to school at eight. After school, he reads a book and helps his family.”', 'How does Omid go to school?', ['By bus', 'By car', 'On foot'], 2, 'He walks to school, so he goes on foot.'),
+    'speaking': _Lesson('Talk about your day', 'Practise describing a daily routine aloud.', 'Say aloud: “I wake up at seven. I study English in the evening.” Recording and pronunciation scoring are not connected yet.', 'Choose the correct sentence.', ['She study at night.', 'She studies at night.', 'She studying at night.'], 1, 'With she, use “studies”.'),
+  };
+
   @override
   Widget build(BuildContext context) {
-    final lessons = widget.day == 1 ? _lessons : widget.day == 2 ? _dayTwoLessons : widget.day == 3 ? _dayThreeLessons : null;
+    final lessons = widget.day == 1 ? _lessons : widget.day == 2 ? _dayTwoLessons : widget.day == 3 ? _dayThreeLessons : widget.day == 4 ? _dayFourLessons : null;
     final lesson = lessons?[widget.activityId];
     if (lesson == null) {
       return Scaffold(appBar: AppBar(title: const Text('Lesson')), body: const Center(child: Text('This lesson is not available yet.')));
