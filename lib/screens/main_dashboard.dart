@@ -22,7 +22,7 @@ class _MainDashboardState extends State<MainDashboard> {
   double _todayProgress = 0;
   int _completedDays = 0;
   bool _progressLoading = false;
-  static const int _currentDay = 1;
+  int get _currentDay => _completedDays < 28 ? _completedDays + 1 : 28;
   bool _darkMode = false;
   static const _blue = Color(0xFF246BFD);
   static const _navy = Color(0xFF10234A);
@@ -40,10 +40,12 @@ class _MainDashboardState extends State<MainDashboard> {
     try {
       final store = await LearningProgressStore.open(userKey: key);
       if (!mounted) return;
+      final completed = store.completedDays;
+      final currentDay = completed < 28 ? completed + 1 : 28;
       setState(() {
         _progressStore = store;
-        _todayProgress = store.dailyCompletion(_currentDay);
-        _completedDays = store.completedDays;
+        _completedDays = completed;
+        _todayProgress = store.dailyCompletion(currentDay);
         _progressLoading = false;
       });
     } catch (_) {
@@ -173,7 +175,7 @@ class _MainDashboardState extends State<MainDashboard> {
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Row(children: [Expanded(child: Text('Daily Activity', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700))), Icon(Icons.calendar_today_rounded, color: Colors.white70, size: 19)]),
       const SizedBox(height: 17),
-      const Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Text('${(_todayProgress * 100).round()}%', style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800)),
         SizedBox(width: 8),
         Padding(padding: EdgeInsets.only(bottom: 6), child: Text('completed today', style: TextStyle(color: Colors.white70, fontSize: 12))),
