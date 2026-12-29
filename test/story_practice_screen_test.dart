@@ -60,9 +60,9 @@ void main() {
     final game = await GamificationStore.open(userKey: 'story-test-user');
     expect(game.profile.gems, 5);
 
-    await tester.ensureVisible(find.text('Try another story'));
+    await tester.ensureVisible(find.text('Try the café story'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Try another story'));
+    await tester.tap(find.text('Try the café story'));
     await tester.pumpAndSettle();
     expect(find.text('A morning at Sunny Café'), findsOneWidget);
     expect(find.text('How do you politely order tea?'), findsOneWidget);
@@ -166,7 +166,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Story completed!'), findsOneWidget);
-    expect(find.textContaining('answer at least two questions correctly'), findsOneWidget);
+    expect(find.text('Answer at least two questions correctly to earn the reward.'), findsOneWidget);
     final game = await GamificationStore.open(userKey: 'story-failed-user');
     expect(game.profile.gems, 0);
   });
