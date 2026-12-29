@@ -74,6 +74,9 @@ class _RouterAuthService implements AuthService {
   }
 
   @override
+  Future<void> sendPasswordResetEmail({required String email}) async {}
+
+  @override
   Future<void> signOut() async {
     simulateProviderSignOut();
   }
