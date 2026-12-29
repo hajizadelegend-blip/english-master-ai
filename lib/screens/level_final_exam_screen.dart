@@ -88,15 +88,31 @@ class _LevelFinalExamScreenState extends State<LevelFinalExamScreen> {
   Future<void> _submit() async {
     if (_answers.length != _questions.length || _submitting) return;
     setState(() => _submitting = true);
-    var score = 0;
+    final objectiveScores = <LearningSkill, int>{
+      LearningSkill.grammar: 0,
+      LearningSkill.vocabulary: 0,
+      LearningSkill.listening: 0,
+      LearningSkill.reading: 0,
+      LearningSkill.speaking: 0,
+    };
     for (var i = 0; i < _questions.length; i++) {
       if (_answers[i] == _questions[i].correctIndex) {
-        score += _questions[i].points;
+        final skill = switch (_questions[i].category) {
+          'Grammar' => LearningSkill.grammar,
+          'Vocabulary' => LearningSkill.vocabulary,
+          'Listening' => LearningSkill.listening,
+          'Reading' => LearningSkill.reading,
+          'Speaking' => LearningSkill.speaking,
+          _ => throw StateError('Unexpected final exam category.'),
+        };
+        objectiveScores[skill] = _questions[i].points;
       }
     }
-    // The writing section checks the required seven-line paragraph length.
-    // Grammar and style assessment will require the connected writing AI.
-    if (_paragraphLines >= 7) score += LevelExamWeights.values[LearningSkill.writing]!;
+    // Writing currently checks seven non-empty lines, not language quality.
+    final score = LevelExamScoring.calculate(
+      objectiveScores: objectiveScores,
+      paragraphLines: _paragraphLines,
+    );
     final store = await LearningProgressStore.open(userKey: widget.userKey);
     final passed = await store.saveFinalExamScore(score);
     if (!mounted) return;
