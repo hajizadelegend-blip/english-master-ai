@@ -24,7 +24,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Food and drinks'), findsOneWidget);
-    await tester.ensureVisible(find.text('Water'));
+    await tester.ensureVisible(find.byType(RadioListTile<int>).at(1));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(RadioListTile<int>).at(1));
     await tester.pump();
