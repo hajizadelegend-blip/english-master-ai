@@ -293,20 +293,15 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
         ),
       ),
       bottomNavigationBar: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: SizedBox(
-                height: 52,
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: _answer == null || _saving ? null : () => _finish(lesson),
-                  icon: Icon(_saving ? Icons.hourglass_top : Icons.check_circle_outline),
-                  label: Text(_saving ? 'Saving…' : 'Check answer and complete lesson'),
-                ),
-              ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: SizedBox(
+            height: 52,
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _answer == null || _saving ? null : () => _finish(lesson),
+              icon: Icon(_saving ? Icons.hourglass_top : Icons.check_circle_outline),
+              label: Text(_saving ? 'Saving…' : 'Check answer and complete lesson'),
             ),
           ),
         ),
