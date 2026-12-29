@@ -156,7 +156,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   InputDecoration _decoration(String hint, IconData icon) => InputDecoration(
         hintText: hint,
-        prefixIcon: Icon(icon, size: 19, color: const Color(0xFF6685B8)),
+        prefixIcon: Icon(icon, size: 19, color: const Color(0xFF61758F)),
         filled: true,
         fillColor: const Color(0xFFF3F7FF),
         contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
@@ -170,14 +170,14 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFF3679E8), width: 1.4),
+          borderSide: const BorderSide(color: Color(0xFF153A6B), width: 1.4),
         ),
       );
 
   @override
   Widget build(BuildContext context) {
     const navy = Color(0xFF102B59);
-    const blue = Color(0xFF3478E5);
+    const blue = Color(0xFF153A6B);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F8FF),
@@ -196,7 +196,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(21),
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF65A4FF), Color(0xFF245CCB)],
+                        colors: [Color(0xFF294F7D), Color(0xFF102F58)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -275,7 +275,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             ),
                             backgroundColor: WidgetStateProperty.resolveWith(
                               (states) => states.contains(WidgetState.selected)
-                                  ? const Color(0xFFEAF2FF)
+                                  ? const Color(0xFFE8EEF6)
                                   : Colors.white,
                             ),
                             foregroundColor: WidgetStateProperty.resolveWith(
