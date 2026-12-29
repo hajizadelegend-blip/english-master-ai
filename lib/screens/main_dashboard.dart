@@ -71,8 +71,8 @@ class _MainDashboardState extends State<MainDashboard> {
       _showInfo(label, 'Sign in with an account to save lesson progress on this device.');
       return;
     }
-    if (_currentDay > 5) {
-      _showInfo(label, 'The next lesson pack is being prepared. Your completed days remain saved.');
+    if (_currentDay > 28) {
+      _showInfo(label, 'You have completed all 28 days. Take the level exam to continue.');
       return;
     }
     final completed = await Navigator.of(context).push<bool>(
