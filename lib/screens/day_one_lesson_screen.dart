@@ -500,7 +500,15 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
           .join(', ');
     }
     final quoted = RegExp("[“\\\"]([^”\\\"]+)[”\\\"]").firstMatch(lesson.explanation);
-    if (quoted != null) return quoted.group(1)!.replaceAll('___', 'your name');
+    if (quoted != null) {
+      var phrase = quoted.group(1)!;
+      if (widget.activityId == 'speaking') {
+        phrase = phrase.replaceFirst('___', 'your name').replaceFirst('___', 'your city');
+      } else {
+        phrase = phrase.replaceAll('___', 'your name');
+      }
+      return phrase;
+    }
     return lesson.explanation
         .replaceAll(RegExp(r'^(Practice transcript|Text transcript|Listening script)[^:]*:\s*', caseSensitive: false), '')
         .replaceAll('___', 'your name');
