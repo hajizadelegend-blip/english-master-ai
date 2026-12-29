@@ -71,7 +71,7 @@ class _MainDashboardState extends State<MainDashboard> {
       _showInfo(label, 'Sign in with an account to save lesson progress on this device.');
       return;
     }
-    if (_currentDay > 4) {
+    if (_currentDay > 5) {
       _showInfo(label, 'The next lesson pack is being prepared. Your completed days remain saved.');
       return;
     }
