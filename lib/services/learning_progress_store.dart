@@ -114,6 +114,9 @@ class LearningProgressStore {
     if (!dailyActivities.contains(activityId)) {
       throw ArgumentError.value(activityId, 'activityId', 'Unknown activity.');
     }
+    if (!isDayUnlocked(day)) {
+      throw StateError('This learning day is still locked.');
+    }
     final data = _read();
     final current = _day(data, day);
     final completed = Set<String>.from(
@@ -126,6 +129,12 @@ class LearningProgressStore {
   Future<bool> saveDailyTestScore(int day, int score) async {
     if (score < 0 || score > 100) {
       throw RangeError.range(score, 0, 100, 'score');
+    }
+    if (!isDayUnlocked(day)) {
+      throw StateError('This learning day is still locked.');
+    }
+    if (completedActivities(day).length != dailyActivities.length) {
+      throw StateError('Complete all daily activities before taking the test.');
     }
     final data = _read();
     final current = _day(data, day);
