@@ -31,8 +31,20 @@ class _LevelFinalExamScreenState extends State<LevelFinalExamScreen> {
   @override
   void initState() {
     super.initState();
-    final dayTwentyEight = DayOneLessonScreen.dailyQuestionsForDay(28);
-    _questions = dayTwentyEight.where((q) => q.category != 'Writing').toList();
+    // Select one assessed item per non-writing skill from different parts
+    // of the 28-day curriculum. The exam gate guarantees every selected
+    // lesson was completed and its daily test was passed.
+    const sourceDays = <String, int>{
+      'Grammar': 1,
+      'Vocabulary': 6,
+      'Listening': 11,
+      'Reading': 16,
+      'Speaking': 21,
+    };
+    _questions = sourceDays.entries.map((entry) {
+      final dayQuestions = DayOneLessonScreen.dailyQuestionsForDay(entry.value);
+      return dayQuestions.firstWhere((question) => question.category == entry.key);
+    }).toList();
     _checkEligibility();
   }
 
@@ -131,7 +143,7 @@ class _LevelFinalExamScreenState extends State<LevelFinalExamScreen> {
         padding: const EdgeInsets.all(18),
         children: [
           const Text(
-            'This exam uses review questions from Day 28, after all 28 daily tests have been passed. You need 60/100 to pass.',
+            'This exam samples Grammar, Vocabulary, Listening, Reading and Speaking from lessons across the 28-day course. All 28 daily tests must be passed first. You need 60/100 to pass.',
             style: TextStyle(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
