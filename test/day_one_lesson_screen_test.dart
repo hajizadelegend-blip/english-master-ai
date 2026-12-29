@@ -50,6 +50,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DayOneLessonScreen), findsOneWidget);
 
+    await tester.scrollUntilVisible(find.text('Thank you'), 250);
     await tester.tap(find.text('Thank you'));
     await tester.pump();
     await tester.scrollUntilVisible(find.text('Check answer and complete lesson'), 350);
