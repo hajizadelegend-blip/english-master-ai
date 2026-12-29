@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
+import 'package:flutter_tts/flutter_tts.dart';
 
 import '../models/learning_rules.dart';
 import '../services/learning_progress_store.dart';
@@ -41,6 +42,8 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
   bool _saving = false;
   String? _error;
   final stt.SpeechToText _speech = stt.SpeechToText();
+  final FlutterTts _tts = FlutterTts();
+  bool _isPlayingAudio = false;
   bool _isListening = false;
   String _spokenWords = '';
 
@@ -259,6 +262,17 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
+                if (widget.activityId == 'listening' || widget.activityId == 'speaking') ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _isPlayingAudio ? _stopLessonAudio : () => _playLessonAudio(lesson),
+                      icon: Icon(_isPlayingAudio ? Icons.stop_circle_outlined : Icons.volume_up_rounded),
+                      label: Text(_isPlayingAudio ? 'Stop audio' : widget.activityId == 'listening' ? 'Play listening audio' : 'Hear an example'),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 if (widget.activityId == 'speaking') ...[
                   const Text(
                     'Speaking practice',
@@ -368,6 +382,36 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
     );
   }
 
+
+  String _spokenLessonText(_Lesson lesson) {
+    final quoted = RegExp("[“\\\"]([^”\\\"]+)[”\\\"]").firstMatch(lesson.explanation);
+    if (quoted != null) return quoted.group(1)!.replaceAll('___', 'your name');
+    return lesson.explanation
+        .replaceAll(RegExp(r'^(Practice transcript|Text transcript|Listening script)[^:]*:\s*', caseSensitive: false), '')
+        .replaceAll('___', 'your name');
+  }
+
+  Future<void> _playLessonAudio(_Lesson lesson) async {
+    if (_isPlayingAudio) return;
+    setState(() { _error = null; _isPlayingAudio = true; });
+    try {
+      await _tts.setLanguage('en-US');
+      await _tts.setSpeechRate(0.42);
+      await _tts.setPitch(1.0);
+      await _tts.awaitSpeakCompletion(true);
+      await _tts.speak(_spokenLessonText(lesson));
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Audio playback is unavailable on this device or browser.');
+    } finally {
+      if (mounted) setState(() => _isPlayingAudio = false);
+    }
+  }
+
+  Future<void> _stopLessonAudio() async {
+    await _tts.stop();
+    if (mounted) setState(() => _isPlayingAudio = false);
+  }
+
   Future<void> _startSpeaking() async {
     setState(() { _error = null; _spokenWords = ''; });
     try {
@@ -406,6 +450,7 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
   @override
   void dispose() {
     _speech.stop();
+    _tts.stop();
     super.dispose();
   }
 
