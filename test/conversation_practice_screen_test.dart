@@ -106,4 +106,23 @@ void main() {
     expect(find.textContaining('Keep going.'), findsOneWidget);
   });
 
+  testWidgets('completed scenario can be replayed without leaving the screen', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ConversationPracticeScreen()));
+
+    for (final answer in ['A tea please', 'A sandwich please', 'No thank you']) {
+      await tester.enterText(find.byType(TextField), answer);
+      await tester.tap(find.text('Send reply'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('Conversation complete!'), findsOneWidget);
+    await tester.tap(find.text('Practise again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Turn 1 of 3'), findsOneWidget);
+    expect(find.textContaining('What would you like to drink?'), findsOneWidget);
+    expect(find.text('You: A tea please'), findsNothing);
+  });
+
 }
