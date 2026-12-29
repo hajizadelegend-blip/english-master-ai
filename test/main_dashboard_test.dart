@@ -7,6 +7,9 @@ import 'package:english_master_ai/screens/main_dashboard.dart';
 import 'package:english_master_ai/services/learning_progress_store.dart';
 
 void main() {
+  setUp(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
+  });
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('dashboard displays saved daily progress and skill mistakes',
@@ -19,6 +22,10 @@ void main() {
     await store.recordWrongAnswer(skill: LearningSkill.grammar, day: 1, activityId: 'grammar', prompt: 'Choose the correct sentence.', selectedAnswer: 'She are happy.', correctAnswer: 'She is happy.');
     await store.recordMistake(LearningSkill.speaking);
 
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       const MaterialApp(home: MainDashboard(userKey: 'dashboard-user')),
     );
@@ -48,6 +55,10 @@ void main() {
   testWidgets('dashboard does not invent progress without a user key',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: MainDashboard()));
     await tester.pumpAndSettle();
 
@@ -58,6 +69,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     var signOutCalled = false;
 
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(MaterialApp(
       home: MainDashboard(
         userKey: 'settings-user',
