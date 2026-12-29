@@ -107,6 +107,7 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
   bool _loading = true;
   bool _submitting = false;
   bool _remediationMode = false;
+  List<String> _missedSkills = <String>[];
   String? _error;
 
   @override
@@ -164,6 +165,7 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
     } else {
       setState(() {
         _remediationMode = true;
+        _missedSkills = missedSkills.toSet().toList();
         _answers.clear();
         _submitting = false;
       });
@@ -178,7 +180,7 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
       appBar: AppBar(title: Text('Day ${widget.day} test')),
       body: ListView(padding: const EdgeInsets.all(18), children: [
         Text(_remediationMode
-            ? 'Targeted retry: the answer choices have been rearranged. Review the missed lessons, then answer all six questions again. You need 70/100 to unlock the next day.'
+            ? 'Review and retry: focus on ${_missedSkills.join(', ')}. The answer choices have been rearranged; review those lessons, then answer all six questions again. You need 70/100 to unlock the next day.'
             : 'Answer all six questions. You need 70/100 to unlock the next day.', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         const Text('Listening and speaking questions are currently text-based checks; audio and voice scoring are not connected yet.', style: TextStyle(color: Colors.grey, fontSize: 12)),
