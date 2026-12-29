@@ -27,12 +27,33 @@ void main() {
     expect(store.isDayUnlocked(1), isTrue);
     expect(store.isDayUnlocked(2), isFalse);
 
+    await expectLater(
+      store.saveDailyTestScore(1, 70),
+      throwsStateError,
+    );
+    for (final activity in LearningProgressStore.dailyActivities) {
+      await store.markActivityComplete(1, activity);
+    }
+
     expect(await store.saveDailyTestScore(1, 69), isFalse);
     expect(store.isDayUnlocked(2), isFalse);
 
     expect(await store.saveDailyTestScore(1, 70), isTrue);
     expect(store.isDayUnlocked(2), isTrue);
     expect(store.completedDays, 1);
+  });
+
+  test('cannot record activities or tests for a locked day', () async {
+    final store = await LearningProgressStore.open(userKey: 'learner-1');
+
+    await expectLater(
+      store.markActivityComplete(2, 'vocabulary'),
+      throwsStateError,
+    );
+    await expectLater(
+      store.saveDailyTestScore(2, 70),
+      throwsStateError,
+    );
   });
 
   test('stores mistake counts separately for each skill', () async {
