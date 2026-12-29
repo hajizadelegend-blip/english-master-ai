@@ -995,6 +995,8 @@ class _MainDashboardState extends State<MainDashboard> {
     _settingsTile(surface, foreground, 'Shop', 'Spend gems to restore hearts', Icons.storefront_rounded, onTap: _openShop),
     if (widget.useCloudAssessment)
       _settingsTile(surface, foreground, 'Import device progress', 'One-time transfer to your cloud account', Icons.cloud_upload_rounded, onTap: _importLegacyProgress),
+    if (widget.useCloudAssessment)
+      _settingsTile(surface, foreground, 'Import mistake history', 'One-time transfer of up to 100 recent mistakes', Icons.history_rounded, onTap: _importLegacyMistakes),
     _settingsTile(surface, foreground, 'AI voice speed', 'Normal', Icons.speed_rounded),
     _settingsTile(surface, foreground, 'App language', 'English / فارسی', Icons.language_rounded),
     _settingsTile(surface, foreground, 'Sign out', 'Account options', Icons.logout_rounded, onTap: widget.onSignOut),
@@ -1075,6 +1077,43 @@ class _MainDashboardState extends State<MainDashboard> {
     } catch (_) {
       if (!mounted) return;
       _showInfo('Import failed', 'Your local data remains available on this device. Please try again later.');
+    }
+  }
+
+  Future<void> _importLegacyMistakes() async {
+    final key = widget.userKey;
+    if (key == null || key.trim().isEmpty) return;
+    final local = await LearningProgressStore.open(userKey: key);
+    final mistakes = local.recentMistakes.take(100).map((mistake) => mistake.toJson()).toList();
+    if (!mounted) return;
+    if (mistakes.isEmpty) {
+      _showInfo('Nothing to import', 'There are no saved device mistakes to transfer.');
+      return;
+    }
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Import mistake history?'),
+        content: Text('Transfer ${mistakes.length} recent incorrect answers from this device to your signed-in cloud account? This import can only be completed once. Your local history will not be deleted.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Import once')),
+        ],
+      ),
+    );
+    if (approved != true || !mounted) return;
+    try {
+      final response = await FirebaseFunctions.instance.httpsCallable('importMyLegacyMistakes').call({'mistakes': mistakes});
+      final count = response.data is Map && response.data['count'] is int ? response.data['count'] as int : mistakes.length;
+      await _loadProgress();
+      if (!mounted) return;
+      _showInfo('Import complete', '$count mistakes were transferred. Device history remains unchanged.');
+    } on FirebaseFunctionsException catch (error) {
+      if (!mounted) return;
+      _showInfo('Import not available', error.code == 'already-exists' ? 'Mistake history has already been imported to this cloud account.' : 'The import could not be completed. Your device history remains unchanged.');
+    } catch (_) {
+      if (!mounted) return;
+      _showInfo('Import failed', 'Your device history remains unchanged. Please try again later.');
     }
   }
 
