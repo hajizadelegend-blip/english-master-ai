@@ -1,12 +1,11 @@
 import { initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { getAssessmentQuestions, gradeDailyAssessment } from "./assessment";
 import { normalizeCompletedActivities, parseActivityId, parseDay } from "./validation";
 
 initializeApp();
 const db = getFirestore();
-
-
 
 type ProgressDay = {
   completedActivities?: string[];
@@ -16,9 +15,7 @@ type ProgressDay = {
 
 function requireUid(request: { auth?: { uid: string } | null }): string {
   const uid = request.auth?.uid;
-  if (!uid) {
-    throw new HttpsError("unauthenticated", "Sign in is required.");
-  }
+  if (!uid) throw new HttpsError("unauthenticated", "Sign in is required.");
   return uid;
 }
 
@@ -26,10 +23,14 @@ function dayPath(uid: string, day: number): string {
   return `users/${uid}/progress/day-${day}`;
 }
 
-/**
- * Returns only the authenticated caller's progress.
- * Admin SDK bypasses Firestore rules, so UID comes exclusively from callable auth.
- */
+async function requirePreviousDayPassed(uid: string, day: number): Promise<void> {
+  if (day === 1) return;
+  const previous = await db.doc(dayPath(uid, day - 1)).get();
+  if (previous.get("passed") !== true) {
+    throw new HttpsError("failed-precondition", "The previous day has not been passed.");
+  }
+}
+
 export const getMyProgress = onCall(async (request) => {
   const uid = requireUid(request);
   const snapshot = await db.collection("users").doc(uid).collection("progress").get();
@@ -39,12 +40,8 @@ export const getMyProgress = onCall(async (request) => {
     const data = document.data();
     days[document.id] = {
       completedActivities: normalizeCompletedActivities(data.completedActivities),
-      ...(typeof data.testScore === "number" &&
-      Number.isInteger(data.testScore) &&
-      data.testScore >= 0 &&
-      data.testScore <= 100
-        ? { testScore: data.testScore }
-        : {}),
+      ...(typeof data.testScore === "number" && Number.isInteger(data.testScore) &&
+      data.testScore >= 0 && data.testScore <= 100 ? { testScore: data.testScore } : {}),
       ...(data.passed === true ? { passed: true } : {}),
     };
   }
@@ -52,17 +49,15 @@ export const getMyProgress = onCall(async (request) => {
 });
 
 /**
- * Records a learner's self-reported completion of one of the six daily activities.
- * This endpoint enforces ownership and day-unlock sequencing. It does not prove
- * that learning content was genuinely completed; production evidence/assessment
- * validation must be added before activity completion is treated as high-trust.
+ * Records self-reported lesson completion. This does not independently prove
+ * the learner completed the lesson; treat it as low-trust until lesson evidence
+ * or server-side activity checks are added.
  */
 export const markMyActivityComplete = onCall(async (request) => {
   const uid = requireUid(request);
   const payload = request.data as { day?: unknown; activityId?: unknown };
   const day = parseDay(payload?.day);
   const activityId = parseActivityId(payload?.activityId);
-
   const userRef = db.collection("users").doc(uid);
   const currentRef = db.doc(dayPath(uid, day));
   const previousRef = day > 1 ? db.doc(dayPath(uid, day - 1)) : null;
@@ -74,31 +69,64 @@ export const markMyActivityComplete = onCall(async (request) => {
         throw new HttpsError("failed-precondition", "The previous day has not been passed.");
       }
     }
-
     const current = await transaction.get(currentRef);
     const data = (current.data() ?? {}) as ProgressDay;
     const completed = new Set(normalizeCompletedActivities(data.completedActivities));
     completed.add(activityId);
-
     transaction.set(userRef, { updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     transaction.set(currentRef, {
       completedActivities: [...completed].sort(),
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
   });
-
   return { ok: true, day, activityId };
 });
 
+/** Returns public question fields only; answer keys stay on the server. */
+export const getDailyAssessment = onCall(async (request) => {
+  const uid = requireUid(request);
+  const payload = request.data as { day?: unknown };
+  const day = parseDay(payload?.day);
+  await requirePreviousDayPassed(uid, day);
+  const progress = await db.doc(dayPath(uid, day)).get();
+  const completed = normalizeCompletedActivities(progress.get("completedActivities"));
+  if (completed.length !== 6) {
+    throw new HttpsError("failed-precondition", "Complete all six daily activities before taking the test.");
+  }
+  return { day, questions: getAssessmentQuestions(day) };
+});
+
 /**
- * Intentionally does not accept a client-computed score or passed flag.
- * A trusted question bank and server-side answer grader must be implemented
- * before daily/final exam submissions can change progression.
+ * Scores submitted option indexes against the trusted server bank.
+ * The client cannot submit a score or passed flag. The result is written by
+ * Admin SDK only after ownership, day gating and all-answer validation pass.
  */
 export const submitDailyTest = onCall(async (request) => {
-  requireUid(request);
-  throw new HttpsError(
-    "failed-precondition",
-    "Server-side assessment grading is not configured; no score was saved.",
-  );
+  const uid = requireUid(request);
+  const payload = request.data as { day?: unknown; answers?: unknown };
+  const day = parseDay(payload?.day);
+  const grade = gradeDailyAssessment(day, payload?.answers);
+  const currentRef = db.doc(dayPath(uid, day));
+  const previousRef = day > 1 ? db.doc(dayPath(uid, day - 1)) : null;
+
+  await db.runTransaction(async (transaction) => {
+    if (previousRef) {
+      const previous = await transaction.get(previousRef);
+      if (previous.get("passed") !== true) {
+        throw new HttpsError("failed-precondition", "The previous day has not been passed.");
+      }
+    }
+    const current = await transaction.get(currentRef);
+    const completed = normalizeCompletedActivities(current.get("completedActivities"));
+    if (completed.length !== 6) {
+      throw new HttpsError("failed-precondition", "Complete all six daily activities before taking the test.");
+    }
+    transaction.set(currentRef, {
+      testScore: grade.score,
+      passed: grade.passed,
+      testedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  });
+  return { day, score: grade.score, passed: grade.passed };
 });
