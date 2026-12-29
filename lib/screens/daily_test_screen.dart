@@ -265,7 +265,7 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
     return Card(
       margin: const EdgeInsets.only(bottom: 13),
       child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${question.category} • ${question.points} points', style: const TextStyle(color: Colors.blue, fontWeight: FontWeight.w700)),
+        Text('${question.category} • ${question.points} points', style: const TextStyle(color: const Color(0xFF153A6B), fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         Text('${index + 1}. ${question.prompt}', style: const TextStyle(fontWeight: FontWeight.w600)),
         for (var option = 0; option < question.options.length; option++)
