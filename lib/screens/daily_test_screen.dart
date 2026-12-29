@@ -132,15 +132,33 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
           throw const FormatException('Invalid daily assessment response.');
         }
         final questions = <_DailyQuestion>[];
+        final questionIds = <String>{};
+        final categories = <String>{};
+        const expectedPoints = <String, int>{
+          'Grammar': 15,
+          'Vocabulary': 15,
+          'Listening': 15,
+          'Reading': 15,
+          'Speaking': 20,
+          'Writing': 20,
+        };
         for (final item in payload['questions'] as List) {
           if (item is! Map || item['id'] is! String || item['category'] is! String ||
               item['prompt'] is! String || item['options'] is! List ||
               item['points'] is! int) {
             throw const FormatException('Invalid daily question.');
           }
-          final options = (item['options'] as List).whereType<String>().toList();
-          if (options.length < 2) throw const FormatException('Invalid question options.');
+          final id = item['id'] as String;
           final category = item['category'] as String;
+          final rawOptions = item['options'] as List;
+          if (id.trim().isEmpty || !questionIds.add(id) ||
+              !categories.add(category) || rawOptions.length != 3 ||
+              rawOptions.any((option) => option is! String || option.trim().isEmpty) ||
+              item['prompt'].toString().trim().isEmpty ||
+              expectedPoints[category] != item['points']) {
+            throw const FormatException('Daily question content is invalid.');
+          }
+          final options = rawOptions.cast<String>();
           final skill = switch (category) {
             'Grammar' => LearningSkill.grammar,
             'Vocabulary' => LearningSkill.vocabulary,
@@ -151,9 +169,11 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
             _ => throw const FormatException('Unknown question category.'),
           };
           questions.add(_DailyQuestion(category, item['prompt'] as String,
-              options, -1, item['points'] as int, skill, id: item['id'] as String));
+              options, -1, item['points'] as int, skill, id: id));
         }
-        if (questions.length != 6) throw const FormatException('Expected six questions.');
+        if (questions.length != 6 || categories.length != expectedPoints.length) {
+          throw const FormatException('Expected six unique skill questions.');
+        }
         setState(() { _cloudQuestions = questions; _loading = false; });
       } else {
         final store = await LearningProgressStore.open(userKey: widget.userKey);
