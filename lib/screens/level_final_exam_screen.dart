@@ -298,7 +298,7 @@ class _LevelFinalExamScreenState extends State<LevelFinalExamScreen> {
             Text(
               '${question.category} • ${question.points} points',
               style: const TextStyle(
-                color: Colors.blue,
+                color: const Color(0xFF153A6B),
                 fontWeight: FontWeight.w700,
               ),
             ),
