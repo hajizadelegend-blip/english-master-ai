@@ -109,6 +109,21 @@ class _MainDashboardState extends State<MainDashboard> {
     if (completed == true) await _loadProgress();
   }
 
+  Future<void> _reviewMistake(LearningMistake mistake) async {
+    final key = widget.userKey;
+    if (key == null || key.trim().isEmpty) return;
+    final completed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DayOneLessonScreen(
+          userKey: key,
+          activityId: mistake.activityId,
+          day: mistake.day,
+          progressRepository: _progressStore,
+        ),
+      ),
+    );
+    if (completed == true) await _loadProgress();
+  }
   @override
   Widget build(BuildContext context) {
     final background = _darkMode ? const Color(0xFF211A12) : const Color(0xFFFFF8E8);
@@ -612,7 +627,7 @@ class _MainDashboardState extends State<MainDashboard> {
                 Text('Your answer: ${mistake.selectedAnswer}', style: TextStyle(color: Colors.red.shade700, fontSize: 11)),
                 Text('Correct answer: ${mistake.correctAnswer}', style: TextStyle(color: Colors.green.shade700, fontSize: 11, fontWeight: FontWeight.w700)),
                 Align(alignment: Alignment.centerRight, child: TextButton.icon(
-                  onPressed: () => _selectActivity(mistake.activityId[0].toUpperCase() + mistake.activityId.substring(1)),
+                  onPressed: () => _reviewMistake(mistake),
                   icon: const Icon(Icons.replay_rounded, size: 16),
                   label: const Text('Practice this skill again'),
                 )),
