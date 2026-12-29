@@ -53,6 +53,15 @@ Status: implementation specification. Items marked "requires backend/service" ar
 - Master AI voice speed: Slow, Normal, Fast.
 - App language: Persian or English.
 
+### Password-attempt lockout implementation rule
+- The 15th consecutive failed password attempt triggers a temporary lock and an Owner security alert.
+- Lock duration is a backend configuration, not a client-side constant.
+- Further password attempts during an active lock must not extend the lock window.
+- Successful login resets the failure counter only after the identity provider verifies the user.
+- Owner-assisted unlock requires a separate identity-verification workflow and must be audit-logged.
+- Attempt counters and lock state must be stored and updated atomically on the backend to prevent bypass across devices and concurrent requests.
+- The app-side `PasswordAttemptState` class is a tested domain policy only; it does not enforce security until connected to server-side authentication.
+
 ## Security and privacy
 - Enforce authorization and per-user data isolation on the server; use HTTPS and encrypt sensitive data at rest where supported.
 - Rate-limit authentication and sensitive endpoints; detect suspicious behavior; protect Premium, scores and leaderboard calculations from client-side tampering.
