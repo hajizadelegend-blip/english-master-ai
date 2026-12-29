@@ -156,3 +156,12 @@ Legacy SharedPreferences values are not cryptographically verifiable; the import
 ## Server-graded story rewards
 
 The three original stories (`bookshop`, `cafe`, and `airport`) can now submit exactly three answer indexes to `completeMyStory`. The callable grades those indexes against answer keys held in the Functions source; clients cannot submit a score or a gem amount. A story passes with at least two correct answers. On the first passing completion only, a Firestore transaction marks the story reward as claimed and grants exactly five gems to the server wallet. Later passing attempts may improve the recorded best score but do not grant additional gems. Failed attempts do not mark completion or grant gems. The Flutter story screen uses this callable only in opt-in cloud mode; local mode retains its existing device-local reward behavior. Callable deployment and emulator/integration tests are still required before production rollout.
+
+
+## Server-side study streaks and daily-test rewards
+
+In cloud mode, every newly recorded activity increments XP by 10 and the server's UTC daily activity count. The first new activity on a calendar day updates the server-owned study streak: it continues when the previous study date was yesterday, remains unchanged for additional activities on the same date, and resets to one after a missed day. `getMyGamification` returns `streakDays` and `lastStudyDate`, and the dashboard displays the cloud streak when available.
+
+A passing daily test now grants 50 XP and five gems exactly once per day number, in the same Firestore transaction that stores the server-graded result. Retakes cannot repeatedly claim the reward. The Flutter daily-test screen no longer awards a second device-local bonus in cloud mode and reports whether the first-pass reward was granted. Local/offline mode keeps its existing local behavior.
+
+The streak and daily activity counters use UTC dates on the server; this can differ from the learner's local calendar near midnight. Streaks are computed from cloud-recorded lesson activity, not from app-open events. Deploy and test the Functions before enabling cloud mode for production.
