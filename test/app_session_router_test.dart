@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,10 +11,22 @@ import 'package:english_master_ai/screens/main_dashboard.dart';
 import 'package:english_master_ai/services/auth_service.dart';
 
 class _RouterAuthService implements AuthService {
+  _RouterAuthService({AuthenticatedUser? initialUser}) : _user = initialUser;
+
   AuthenticatedUser? _user;
+  final StreamController<AuthenticatedUser?> _changes =
+      StreamController<AuthenticatedUser?>.broadcast(sync: true);
 
   @override
   AuthenticatedUser? get currentUser => _user;
+
+  @override
+  Stream<AuthenticatedUser?> get authStateChanges => _changes.stream;
+
+  void simulateProviderSignOut() {
+    _user = null;
+    _changes.add(null);
+  }
 
   @override
   Future<AuthenticatedUser> registerWithEmail({
@@ -21,12 +35,15 @@ class _RouterAuthService implements AuthService {
     required String firstName,
     required String lastName,
   }) async {
-    return _user = AuthenticatedUser(
+    final user = AuthenticatedUser(
       uid: 'stable-router-user',
       email: email,
       displayName: '$firstName $lastName',
       emailVerified: true,
     );
+    _user = user;
+    _changes.add(user);
+    return user;
   }
 
   @override
@@ -34,26 +51,34 @@ class _RouterAuthService implements AuthService {
     required String email,
     required String password,
   }) async {
-    return _user = AuthenticatedUser(
+    final user = AuthenticatedUser(
       uid: 'stable-router-user',
       email: email,
       emailVerified: true,
     );
+    _user = user;
+    _changes.add(user);
+    return user;
   }
 
   @override
   Future<AuthenticatedUser> signInWithGoogle() async {
-    return _user = AuthenticatedUser(
+    final user = AuthenticatedUser(
       uid: 'google-router-user',
       email: 'google@example.com',
       emailVerified: true,
     );
+    _user = user;
+    _changes.add(user);
+    return user;
   }
 
   @override
   Future<void> signOut() async {
-    _user = null;
+    simulateProviderSignOut();
   }
+
+  Future<void> dispose() => _changes.close();
 }
 
 Future<void> _register(WidgetTester tester) async {
@@ -68,12 +93,33 @@ Future<void> _register(WidgetTester tester) async {
 
 void main() {
   testWidgets('signed-out app starts at registration screen', (tester) async {
+    final service = _RouterAuthService();
     await tester.pumpWidget(MaterialApp(
-      home: AppSessionRouter(authService: _RouterAuthService()),
+      home: AppSessionRouter(authService: service),
     ));
 
     expect(find.byType(AuthScreen), findsOneWidget);
     expect(find.byType(LearningStartScreen), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await service.dispose();
+  });
+
+  testWidgets('restores an existing provider session at startup',
+      (tester) async {
+    final service = _RouterAuthService(
+      initialUser: AuthenticatedUser(
+        uid: 'restored-user',
+        email: 'restore@example.com',
+      ),
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: AppSessionRouter(authService: service),
+    ));
+
+    expect(find.byType(LearningStartScreen), findsOneWidget);
+    expect(find.byType(AuthScreen), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await service.dispose();
   });
 
   testWidgets('successful authentication routes to learning choices',
@@ -93,6 +139,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(MainDashboard), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await service.dispose();
+  });
+
+  testWidgets('provider sign-out event returns app to auth screen',
+      (tester) async {
+    final service = _RouterAuthService(
+      initialUser: AuthenticatedUser(
+        uid: 'session-user',
+        email: 'session@example.com',
+      ),
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: AppSessionRouter(authService: service),
+    ));
+
+    service.simulateProviderSignOut();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AuthScreen), findsOneWidget);
+    expect(find.byType(LearningStartScreen), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await service.dispose();
   });
 
   testWidgets('sign out clears the session and returns to auth screen',
@@ -113,5 +182,7 @@ void main() {
 
     expect(service.currentUser, isNull);
     expect(find.byType(AuthScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await service.dispose();
   });
 }
