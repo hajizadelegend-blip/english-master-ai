@@ -332,7 +332,7 @@ export const buyMyHeart = onCall(async (request) => {
  */
 export const importMyLegacyProgress = onCall(async (request) => {
   const uid = requireUid(request);
-  let imported;
+  let imported: ReturnType<typeof parseLegacyProgressImport>;
   try {
     imported = parseLegacyProgressImport(request.data);
   } catch (_) {
