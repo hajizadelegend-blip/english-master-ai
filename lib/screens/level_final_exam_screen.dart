@@ -1,0 +1,217 @@
+import 'package:flutter/material.dart';
+
+import '../models/learning_rules.dart';
+import '../services/learning_progress_store.dart';
+import 'day_one_lesson_screen.dart';
+
+/// A first connected level-exam flow. Its questions come from Day 28 review
+/// content, which is only reachable after the learner passes all 28 daily tests.
+class LevelFinalExamScreen extends StatefulWidget {
+  const LevelFinalExamScreen({
+    super.key,
+    required this.userKey,
+    this.onCompleted,
+  });
+
+  final String userKey;
+  final ValueChanged<int>? onCompleted;
+
+  @override
+  State<LevelFinalExamScreen> createState() => _LevelFinalExamScreenState();
+}
+
+class _LevelFinalExamScreenState extends State<LevelFinalExamScreen> {
+  final Map<int, int> _answers = {};
+  final TextEditingController _paragraph = TextEditingController();
+  bool _loading = true;
+  bool _submitting = false;
+  String? _error;
+  late final List<DailyLessonQuestion> _questions;
+
+  @override
+  void initState() {
+    super.initState();
+    final dayTwentyEight = DayOneLessonScreen.dailyQuestionsForDay(28);
+    _questions = dayTwentyEight.where((q) => q.category != 'Writing').toList();
+    _checkEligibility();
+  }
+
+  @override
+  void dispose() {
+    _paragraph.dispose();
+    super.dispose();
+  }
+
+  Future<void> _checkEligibility() async {
+    try {
+      final store = await LearningProgressStore.open(userKey: widget.userKey);
+      if (!mounted) return;
+      if (store.completedDays != 28) {
+        setState(() {
+          _error = 'Complete and pass all 28 daily tests before taking the level exam.';
+          _loading = false;
+        });
+      } else if (store.finalExamPassed) {
+        setState(() {
+          _error = 'You have already passed this level exam with ${store.finalExamScore}/100.';
+          _loading = false;
+        });
+      } else {
+        setState(() => _loading = false);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load your learning progress.';
+        _loading = false;
+      });
+    }
+  }
+
+  int get _paragraphLines => _paragraph.text
+      .split(RegExp(r'\\r?\\n'))
+      .where((line) => line.trim().isNotEmpty)
+      .length;
+
+  Future<void> _submit() async {
+    if (_answers.length != _questions.length || _submitting) return;
+    setState(() => _submitting = true);
+    var score = 0;
+    for (var i = 0; i < _questions.length; i++) {
+      if (_answers[i] == _questions[i].correctIndex) {
+        score += _questions[i].points;
+      }
+    }
+    // The writing section checks the required seven-line paragraph length.
+    // Grammar and style assessment will require the connected writing AI.
+    if (_paragraphLines >= 7) score += LevelExamWeights.values[LearningSkill.writing]!;
+    final store = await LearningProgressStore.open(userKey: widget.userKey);
+    final passed = await store.saveFinalExamScore(score);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: Text(passed ? 'Level completed!' : 'Repeat this level'),
+        content: Text(passed
+            ? 'Your score is $score/100. You passed the level exam. The next-level curriculum still needs to be added before it can be unlocked.'
+            : 'Your score is $score/100. You need at least 60/100. Review this level and take the exam again.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    widget.onCompleted?.call(score);
+    Navigator.of(context).pop(score);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (_error != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Level exam')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(_error!, textAlign: TextAlign.center),
+          ),
+        ),
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(title: const Text('28-day level exam')),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          const Text(
+            'This exam uses review questions from Day 28, after all 28 daily tests have been passed. You need 60/100 to pass.',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Listening and speaking are currently text-based checks. The paragraph receives its 20 points when it contains at least seven non-empty lines; AI writing-quality scoring is not connected yet.',
+            style: TextStyle(color: Colors.grey, fontSize: 12),
+          ),
+          const SizedBox(height: 18),
+          for (var i = 0; i < _questions.length; i++) _questionCard(i),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Writing • 20 points',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text('Write a paragraph about your English-learning journey in at least seven lines.'),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _paragraph,
+                    minLines: 7,
+                    maxLines: 12,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      border: OutlineInputBorder(),
+                      hintText: 'Write your seven-line paragraph here…',
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text('Non-empty lines: $_paragraphLines / 7'),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _answers.length == _questions.length && !_submitting
+                ? _submit
+                : null,
+            child: Text(_submitting ? 'Saving…' : 'Submit level exam'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _questionCard(int index) {
+    final question = _questions[index];
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${question.category} • ${question.points} points',
+              style: const TextStyle(
+                color: Colors.blue,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text('${index + 1}. ${question.prompt}'),
+            for (var option = 0; option < question.options.length; option++)
+              RadioListTile<int>(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                value: option,
+                groupValue: _answers[index],
+                title: Text(question.options[option]),
+                onChanged: (value) => setState(() => _answers[index] = value!),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
