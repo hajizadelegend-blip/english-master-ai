@@ -76,9 +76,15 @@ class _MainDashboardState extends State<MainDashboard> {
       if (widget.useCloudAssessment) {
         try {
           cloudGame = await FirebaseGamificationRepository.open().getState();
+        } catch (_) {
+          cloudGameError = 'Cloud learning statistics are unavailable. Displayed local statistics are device-only.';
+        }
+        try {
           cloudWallet = await FirebaseWalletRepository.open().getBalance();
         } catch (_) {
-          cloudGameError = 'Cloud rewards are unavailable. Local balances are shown only as device data.';
+          cloudGameError = cloudGameError == null
+              ? 'Cloud wallet is unavailable. Displayed gem and heart balances are device-only.'
+              : '$cloudGameError Cloud wallet is also unavailable.';
         }
       }
       Map<String, Map<String, dynamic>> conversationHistory = {};
@@ -676,9 +682,11 @@ class _MainDashboardState extends State<MainDashboard> {
   }
   Widget _achievementsCard(Color surface, Color foreground, Color muted) {
     final profile = _gameProfile;
-    final xp = profile?.xp ?? 0;
-    final streak = profile?.streakDays ?? 0;
-    final gems = profile?.gems ?? 0;
+    final cloud = widget.useCloudAssessment ? _cloudGame : null;
+    final wallet = widget.useCloudAssessment ? _cloudWallet : null;
+    final xp = cloud?.xp ?? profile?.xp ?? 0;
+    final streak = cloud?.streakDays ?? profile?.streakDays ?? 0;
+    final gems = wallet?.gems ?? profile?.gems ?? 0;
     final achievements = <({String title, String detail, IconData icon, bool earned})>[
       (title: 'First steps', detail: 'Earn 10 XP', icon: Icons.flag_rounded, earned: xp >= 10),
       (title: 'Committed learner', detail: 'Earn 100 XP', icon: Icons.workspace_premium_rounded, earned: xp >= 100),
