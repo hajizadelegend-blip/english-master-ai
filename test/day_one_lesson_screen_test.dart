@@ -56,7 +56,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('Thank you'), 250);
     await tester.tap(find.text('Thank you'));
     await tester.pump();
-    await tester.scrollUntilVisible(find.text('Check answer and complete lesson'), 350);
+    await tester.scrollUntilVisible(find.text('Check answer and complete lesson').first, 350);
     await tester.tap(find.text('Check answer and complete lesson'));
     await tester.pumpAndSettle();
 
