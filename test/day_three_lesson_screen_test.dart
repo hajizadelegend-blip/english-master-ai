@@ -25,11 +25,11 @@ void main() {
 
     expect(find.text('There is and there are'), findsOneWidget);
     expect(find.text('Choose the correct sentence.'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('There are two rooms.'), 250);
-    await tester.ensureVisible(find.byType(RadioListTile<int>).at(2));
-    tester.widget<RadioListTile<int>>(find.byType(RadioListTile<int>).at(2)).onChanged!(2);
-    await tester.pump();
-    await tester.pump();
+    final correctChoice = find.byKey(const ValueKey('lesson-choice-2'));
+    await tester.scrollUntilVisible(correctChoice, 250);
+    await tester.ensureVisible(correctChoice);
+    await tester.tap(correctChoice);
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Check answer and complete lesson'), 350);
     await tester.ensureVisible(find.text('Check answer and complete lesson'));
     await tester.pump();
