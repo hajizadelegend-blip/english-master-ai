@@ -19,7 +19,7 @@ void main() {
     await tester.tap(find.text('Learning').first);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('UNIT 1'), findsOneWidget);
+    expect(find.text('UNIT 1 · First words'), findsOneWidget);
     await tester.scrollUntilVisible(find.textContaining('UNIT 2'), 240);
     await tester.tap(find.textContaining('UNIT 2'));
     await tester.pumpAndSettle();
@@ -37,7 +37,7 @@ void main() {
 
     await tester.tap(find.text('Learning').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('UNIT 1'));
+    await tester.tap(find.text('UNIT 1 · First words'));
     await tester.pumpAndSettle();
 
     expect(find.byType(DayOneLessonScreen), findsOneWidget);
