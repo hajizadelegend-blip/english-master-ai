@@ -60,12 +60,19 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
   ];
 
   List<_DailyQuestion> get _questions {
-    if (widget.day == 1) return _dayOneQuestions;
-    if (widget.day == 2) return _dayTwoQuestions;
-    if (widget.day == 3) return _dayThreeQuestions;
-    if (widget.day == 4) return _dayFourQuestions;
-    if (widget.day == 5) return _dayFiveQuestions;
-    return DayOneLessonScreen.dailyQuestionsForDay(widget.day).map((q) {
+    List<_DailyQuestion> base;
+    if (widget.day == 1) {
+      base = _dayOneQuestions;
+    } else if (widget.day == 2) {
+      base = _dayTwoQuestions;
+    } else if (widget.day == 3) {
+      base = _dayThreeQuestions;
+    } else if (widget.day == 4) {
+      base = _dayFourQuestions;
+    } else if (widget.day == 5) {
+      base = _dayFiveQuestions;
+    } else {
+      base = DayOneLessonScreen.dailyQuestionsForDay(widget.day).map((q) {
       final skill = switch (q.category) {
         'Grammar' => LearningSkill.grammar,
         'Vocabulary' => LearningSkill.vocabulary,
@@ -75,12 +82,31 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
         _ => LearningSkill.writing,
       };
       return _DailyQuestion(q.category, q.prompt, q.options, q.correctIndex, q.points, skill);
+      }).toList();
+    }
+    if (!_remediationMode) return base;
+    // A second attempt presents the same learning objective with options in a
+    // different order, so the learner must recall the answer rather than
+    // memorise its previous position.
+    return base.map((question) {
+      final options = question.options;
+      final shifted = <String>[...options.skip(1), options.first];
+      final correctIndex = (question.correctIndex - 1 + options.length) % options.length;
+      return _DailyQuestion(
+        question.category,
+        'Practice again: ${question.prompt}',
+        shifted,
+        correctIndex,
+        question.points,
+        question.skill,
+      );
     }).toList();
   }
 
   final Map<int, int> _answers = {};
   bool _loading = true;
   bool _submitting = false;
+  bool _remediationMode = false;
   String? _error;
 
   @override
@@ -132,7 +158,16 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Continue'))],
       ),
     );
-    if (mounted) Navigator.pop(context, true);
+    if (!mounted) return;
+    if (passed) {
+      Navigator.pop(context, true);
+    } else {
+      setState(() {
+        _remediationMode = true;
+        _answers.clear();
+        _submitting = false;
+      });
+    }
   }
 
   @override
@@ -142,7 +177,9 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('Day ${widget.day} test')),
       body: ListView(padding: const EdgeInsets.all(18), children: [
-        const Text('Answer all six questions. You need 70/100 to unlock the next day.', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+        Text(_remediationMode
+            ? 'Targeted retry: the answer choices have been rearranged. Review the missed lessons, then answer all six questions again. You need 70/100 to unlock the next day.'
+            : 'Answer all six questions. You need 70/100 to unlock the next day.', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         const Text('Listening and speaking questions are currently text-based checks; audio and voice scoring are not connected yet.', style: TextStyle(color: Colors.grey, fontSize: 12)),
         const SizedBox(height: 18),
