@@ -31,3 +31,6 @@ android/app/*.jks
 android/app/*.keystore
 ios/Runner/GoogleService-Info.plist
 android/app/google-services.json
+
+# Compiled Cloud Functions
+functions/lib/
