@@ -4,6 +4,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import '../models/learning_rules.dart';
 import 'day_one_lesson_screen.dart';
 import '../services/learning_progress_store.dart';
+import '../services/public_assessment_payload.dart';
 
 class DailyTestScreen extends StatefulWidget {
   const DailyTestScreen({super.key, required this.userKey, this.day = 1, this.useCloudAssessment = false, this.functions});
@@ -127,39 +128,19 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
       if (widget.useCloudAssessment) {
         final client = widget.functions ?? FirebaseFunctions.instance;
         final response = await client.httpsCallable('getDailyAssessment').call({'day': widget.day});
-        final payload = response.data;
-        if (payload is! Map || payload['questions'] is! List) {
-          throw const FormatException('Invalid daily assessment response.');
-        }
-        final questions = <_DailyQuestion>[];
-        final questionIds = <String>{};
-        final categories = <String>{};
-        const expectedPoints = <String, int>{
-          'Grammar': 15,
-          'Vocabulary': 15,
-          'Listening': 15,
-          'Reading': 15,
-          'Speaking': 20,
-          'Writing': 20,
-        };
-        for (final item in payload['questions'] as List) {
-          if (item is! Map || item['id'] is! String || item['category'] is! String ||
-              item['prompt'] is! String || item['options'] is! List ||
-              item['points'] is! int) {
-            throw const FormatException('Invalid daily question.');
-          }
-          final id = item['id'] as String;
-          final category = item['category'] as String;
-          final rawOptions = item['options'] as List;
-          if (id.trim().isEmpty || !questionIds.add(id) ||
-              !categories.add(category) || rawOptions.length != 3 ||
-              rawOptions.any((option) => option is! String || option.trim().isEmpty) ||
-              item['prompt'].toString().trim().isEmpty ||
-              expectedPoints[category] != item['points']) {
-            throw const FormatException('Daily question content is invalid.');
-          }
-          final options = rawOptions.cast<String>();
-          final skill = switch (category) {
+        final questions = parsePublicAssessmentQuestions(
+          response.data,
+          expectedCount: 6,
+          expectedPoints: const {
+            'Grammar': 15,
+            'Vocabulary': 15,
+            'Listening': 15,
+            'Reading': 15,
+            'Speaking': 20,
+            'Writing': 20,
+          },
+        ).map((item) {
+          final skill = switch (item.category) {
             'Grammar' => LearningSkill.grammar,
             'Vocabulary' => LearningSkill.vocabulary,
             'Listening' => LearningSkill.listening,
@@ -168,12 +149,9 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
             'Writing' => LearningSkill.writing,
             _ => throw const FormatException('Unknown question category.'),
           };
-          questions.add(_DailyQuestion(category, item['prompt'] as String,
-              options, -1, item['points'] as int, skill, id: id));
-        }
-        if (questions.length != 6 || categories.length != expectedPoints.length) {
-          throw const FormatException('Expected six unique skill questions.');
-        }
+          return _DailyQuestion(item.category, item.prompt, item.options,
+              -1, item.points, skill, id: item.id);
+        }).toList();
         setState(() { _cloudQuestions = questions; _loading = false; });
       } else {
         final store = await LearningProgressStore.open(userKey: widget.userKey);
