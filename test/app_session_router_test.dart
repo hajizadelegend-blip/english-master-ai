@@ -116,6 +116,7 @@ void main() {
       initialUser: AuthenticatedUser(
         uid: 'restored-user',
         email: 'restore@example.com',
+        emailVerified: true,
       ),
     );
     await tester.pumpWidget(MaterialApp(
