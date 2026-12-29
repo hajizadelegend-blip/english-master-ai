@@ -187,10 +187,17 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
         child: Column(
           children: [
             Expanded(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child: ListView(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final contentWidth = constraints.maxWidth > 760
+                      ? 760.0
+                      : constraints.maxWidth;
+                  return Align(
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      width: contentWidth,
+                      height: constraints.maxHeight,
+                      child: ListView(
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
               children: [
                 Row(
@@ -295,9 +302,11 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                   style: TextStyle(color: Colors.grey, fontSize: 12),
                 ),
                 const SizedBox(height: 16),
-                  ],
-                  ),
-                ),
+                      ],
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           ],
