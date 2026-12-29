@@ -40,7 +40,16 @@ class _DailyTestScreenState extends State<DailyTestScreen> {
     _DailyQuestion('Writing', 'Choose a correct room description.', ['There is a bed in my room.', 'There are a bed in my room.', 'There is bed my room.'], 0, 20, LearningSkill.writing),
   ];
 
-  List<_DailyQuestion> get _questions => widget.day == 2 ? _dayTwoQuestions : widget.day == 3 ? _dayThreeQuestions : _dayOneQuestions;
+  static const _dayFourQuestions = <_DailyQuestion>[
+    _DailyQuestion('Grammar', 'Choose the correct sentence.', ['He study every day.', 'He studies every day.', 'He studying every day.'], 1, 15, LearningSkill.grammar),
+    _DailyQuestion('Vocabulary', 'What does “wake up” mean?', ['خوابیدن', 'بیدار شدن', 'صبحانه خوردن'], 1, 15, LearningSkill.vocabulary),
+    _DailyQuestion('Listening', 'Text-based check: “Mina studies English in the evening.” When does she study?', ['In the morning', 'At noon', 'In the evening'], 2, 15, LearningSkill.listening),
+    _DailyQuestion('Reading', 'Read: “Omid walks to school.” How does he go?', ['By bus', 'By car', 'On foot'], 2, 15, LearningSkill.reading),
+    _DailyQuestion('Speaking', 'Choose the correct routine sentence.', ['She studies at night.', 'She study at night.', 'She studying at night.'], 0, 20, LearningSkill.speaking),
+    _DailyQuestion('Writing', 'Choose a correct sentence.', ['I studies English.', 'I study English every day.', 'I studying English.'], 1, 20, LearningSkill.writing),
+  ];
+
+  List<_DailyQuestion> get _questions => widget.day == 2 ? _dayTwoQuestions : widget.day == 3 ? _dayThreeQuestions : widget.day == 4 ? _dayFourQuestions : _dayOneQuestions;
 
   final Map<int, int> _answers = {};
   bool _loading = true;
