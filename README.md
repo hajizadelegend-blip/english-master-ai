@@ -39,12 +39,12 @@ Implemented foundations include the Persian registration/login interface, the le
 Important limitations:
 
 - Email/password and Google sign-in are not connected to a real identity provider. The auth screen currently validates input locally and displays an explanatory message.
-- The registration/login interface is the current app entry screen. A successful authenticated-user route is not yet implemented.
-- Learning progress currently uses device-local storage; it is not synchronized across devices or accounts through a cloud database.
+- The app routes an injected authenticated user to the learning-start screen; the default auth service is intentionally unconfigured, so real account sign-in is not yet available.
+- Learning progress currently uses device-local storage; it is not synchronized across devices. A repository interface and restrictive Firestore rules baseline are present, but no cloud adapter or trusted write backend is connected.
 - Owner/Admin policies and the 15-failed-attempt lock rule are domain models and documentation only. They are not enforced by a trusted backend.
 - Audio-based listening, speech recognition, and AI-scored writing are not yet implemented.
 
-See [the authentication backend contract](docs/AUTHENTICATION_BACKEND_CONTRACT.md) for the required production integration and security boundaries.
+See [the authentication backend contract](docs/AUTHENTICATION_BACKEND_CONTRACT.md) and [progress backend contract](docs/PROGRESS_BACKEND_CONTRACT.md) for production integration and security boundaries. Firestore client rules are in `firestore.rules` and intentionally deny client writes until trusted backend validation is implemented.
 
 ## Supported platforms
 
