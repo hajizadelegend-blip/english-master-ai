@@ -108,6 +108,17 @@ class _ConversationPracticeScreenState extends State<ConversationPracticeScreen>
               const Text('🦁', textAlign: TextAlign.center, style: TextStyle(fontSize: 58)),
               const Text('You completed the $_scenarioName role-play. Practise again to make your replies more natural.', textAlign: TextAlign.center, style: TextStyle(color: brown, height: 1.5)),
               const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => setState(() {
+                  _step = 0;
+                  _history.clear();
+                  _feedback = null;
+                  _finished = false;
+                  _controller.clear();
+                }),
+                child: const Text('Practise again'),
+              ),
+              const SizedBox(height: 8),
               OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Back to learning')),
             ],
             const SizedBox(height: 12),
