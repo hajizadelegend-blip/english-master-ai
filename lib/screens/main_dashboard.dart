@@ -210,7 +210,15 @@ class _MainDashboardState extends State<MainDashboard> {
               subtitle: Text('Your saved score: ${_finalExamScore ?? 0}/100'),
             ),
           )
-        else
+        else ...[
+          if (_finalExamScore != null)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.refresh_rounded, color: _blue),
+                title: const Text('Previous level exam'),
+                subtitle: Text('Your last score was $_finalExamScore/100. You need 60/100 to pass.'),
+              ),
+            ),
           FilledButton.icon(
             onPressed: () async {
               final key = widget.userKey;
@@ -221,8 +229,9 @@ class _MainDashboardState extends State<MainDashboard> {
               await _loadProgress();
             },
             icon: const Icon(Icons.school_rounded),
-            label: const Text('Take 28-day level exam'),
+            label: Text(_finalExamScore == null ? 'Take 28-day level exam' : 'Retake level exam'),
           ),
+        ],
       ],
     ]);
   }
