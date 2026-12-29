@@ -4,7 +4,12 @@ import '../models/authenticated_user.dart';
 /// Implementations must validate credentials with the provider and must never
 /// infer roles from an email address supplied by the client.
 abstract interface class AuthService {
+  /// Current provider session snapshot, available during app startup.
   AuthenticatedUser? get currentUser;
+
+  /// Emits provider session changes, including sign-in and sign-out events.
+  /// A Firebase adapter should expose authStateChanges() mapped to this type.
+  Stream<AuthenticatedUser?> get authStateChanges;
 
   Future<AuthenticatedUser> registerWithEmail({
     required String email,
@@ -32,6 +37,10 @@ class UnconfiguredAuthService implements AuthService {
 
   @override
   AuthenticatedUser? get currentUser => null;
+
+  @override
+  Stream<AuthenticatedUser?> get authStateChanges =>
+      const Stream<AuthenticatedUser?>.empty();
 
   @override
   Future<AuthenticatedUser> registerWithEmail({
