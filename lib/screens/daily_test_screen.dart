@@ -1,0 +1,123 @@
+import 'package:flutter/material.dart';
+
+import '../models/learning_rules.dart';
+import '../services/learning_progress_store.dart';
+
+class DailyTestScreen extends StatefulWidget {
+  const DailyTestScreen({super.key, required this.userKey, this.day = 1});
+  final String userKey;
+  final int day;
+
+  @override
+  State<DailyTestScreen> createState() => _DailyTestScreenState();
+}
+
+class _DailyTestScreenState extends State<DailyTestScreen> {
+  static const _questions = <_DailyQuestion>[
+    _DailyQuestion('Grammar', 'Choose the correct sentence.', ['She are happy.', 'She is happy.', 'She am happy.'], 1, 15, LearningSkill.grammar),
+    _DailyQuestion('Vocabulary', 'What does “thank you” express?', ['Gratitude', 'Anger', 'Goodbye'], 0, 15, LearningSkill.vocabulary),
+    _DailyQuestion('Listening', 'Text-based listening check: “Sara is from Herat.” Where is Sara from?', ['Kabul', 'Herat', 'London'], 1, 15, LearningSkill.listening),
+    _DailyQuestion('Reading', 'Read: “Omar is a student.” What is Omar?', ['A teacher', 'A student', 'A doctor'], 1, 15, LearningSkill.reading),
+    _DailyQuestion('Speaking', 'Which is the best greeting when meeting someone?', ['Good morning!', 'I am sorry.', 'Thank you.'], 0, 20, LearningSkill.speaking),
+    _DailyQuestion('Writing', 'Choose a correct self-introduction.', ['My name are Ali.', 'I name Ali.', 'My name is Ali.'], 2, 20, LearningSkill.writing),
+  ];
+
+  final Map<int, int> _answers = {};
+  bool _loading = true;
+  bool _submitting = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkEligibility();
+  }
+
+  Future<void> _checkEligibility() async {
+    try {
+      final store = await LearningProgressStore.open(userKey: widget.userKey);
+      if (store.completedActivities(widget.day).length != LearningProgressStore.dailyActivities.length) {
+        setState(() { _error = 'Complete all six daily lessons before taking this test.'; _loading = false; });
+      } else {
+        setState(() => _loading = false);
+      }
+    } catch (_) {
+      setState(() { _error = 'Could not load your learning progress.'; _loading = false; });
+    }
+  }
+
+  Future<void> _submit() async {
+    if (_answers.length != _questions.length || _submitting) return;
+    setState(() => _submitting = true);
+    final store = await LearningProgressStore.open(userKey: widget.userKey);
+    var score = 0;
+    for (var i = 0; i < _questions.length; i++) {
+      if (_answers[i] == _questions[i].correctIndex) {
+        score += _questions[i].points;
+      } else {
+        await store.recordMistake(_questions[i].skill);
+      }
+    }
+    final passed = await store.saveDailyTestScore(widget.day, score);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: Text(passed ? 'Daily test passed!' : 'Keep practising'),
+        content: Text(passed
+            ? 'Your score is $score/100. You passed and the next day is unlocked.'
+            : 'Your score is $score/100. You need at least 70/100. Review the lessons and try this test again. The next day remains locked.'),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Continue'))],
+      ),
+    );
+    if (mounted) Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (_error != null) return Scaffold(appBar: AppBar(title: const Text('Daily test')), body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center))));
+    return Scaffold(
+      appBar: AppBar(title: Text('Day ${widget.day} test')),
+      body: ListView(padding: const EdgeInsets.all(18), children: [
+        const Text('Answer all six questions. You need 70/100 to unlock the next day.', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        const Text('Listening and speaking questions are currently text-based checks; audio and voice scoring are not connected yet.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+        const SizedBox(height: 18),
+        for (var i = 0; i < _questions.length; i++) _questionCard(i),
+        const SizedBox(height: 16),
+        FilledButton(onPressed: _answers.length == _questions.length && !_submitting ? _submit : null, child: Text(_submitting ? 'Saving…' : 'Submit daily test')),
+      ]),
+    );
+  }
+
+  Widget _questionCard(int index) {
+    final question = _questions[index];
+    return Card(
+      margin: const EdgeInsets.only(bottom: 13),
+      child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${question.category} • ${question.points} points', style: const TextStyle(color: Colors.blue, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        Text('${index + 1}. ${question.prompt}', style: const TextStyle(fontWeight: FontWeight.w600)),
+        for (var option = 0; option < question.options.length; option++)
+          RadioListTile<int>(
+            contentPadding: EdgeInsets.zero, dense: true, value: option,
+            groupValue: _answers[index],
+            title: Text(question.options[option]),
+            onChanged: (value) => setState(() => _answers[index] = value!),
+          ),
+      ])),
+    );
+  }
+}
+
+class _DailyQuestion {
+  const _DailyQuestion(this.category, this.prompt, this.options, this.correctIndex, this.points, this.skill);
+  final String category;
+  final String prompt;
+  final List<String> options;
+  final int correctIndex;
+  final int points;
+  final LearningSkill skill;
+}
