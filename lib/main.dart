@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'firebase_options.dart';
 import 'models/authenticated_user.dart';
@@ -44,7 +45,8 @@ class EnglishMasterAI extends StatelessWidget {
   }
 }
 
-/// Routes from the provider's session snapshot and subsequent session events.
+/// Routes verified provider sessions and remembers completed placement tests
+/// separately for each immutable provider UID.
 class AppSessionRouter extends StatefulWidget {
   const AppSessionRouter({super.key, required this.authService});
 
@@ -56,14 +58,20 @@ class AppSessionRouter extends StatefulWidget {
 
 class _AppSessionRouterState extends State<AppSessionRouter> {
   late AuthenticatedUser? _user = _verifiedUser(widget.authService.currentUser);
+  StreamSubscription<AuthenticatedUser?>? _authSubscription;
+  bool _placementLoading = true;
+  bool _placementCompleted = false;
 
   AuthenticatedUser? _verifiedUser(AuthenticatedUser? user) =>
       user?.emailVerified == true ? user : null;
-  StreamSubscription<AuthenticatedUser?>? _authSubscription;
+
+  String _placementKey(AuthenticatedUser user) =>
+      'english_master_placement_completed_${user.storageKey}';
 
   @override
   void initState() {
     super.initState();
+    _loadPlacementStatus(_user);
     _authSubscription = widget.authService.authStateChanges.listen(
       _onAuthStateChanged,
       onError: (_) {
@@ -72,18 +80,87 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
     );
   }
 
+  Future<void> _loadPlacementStatus(AuthenticatedUser? user) async {
+    if (user == null) {
+      if (mounted) {
+        setState(() {
+          _placementCompleted = false;
+          _placementLoading = false;
+        });
+      }
+      return;
+    }
+    if (mounted) setState(() => _placementLoading = true);
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final completed = preferences.getBool(_placementKey(user)) ?? false;
+      if (!mounted || _user?.uid != user.uid) return;
+      setState(() {
+        _placementCompleted = completed;
+        _placementLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _placementCompleted = false;
+        _placementLoading = false;
+      });
+    }
+  }
+
   void _onAuthStateChanged(AuthenticatedUser? user) {
     if (!mounted) return;
     final verifiedUser = _verifiedUser(user);
     if (verifiedUser == null && _user != null) {
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
-    setState(() => _user = verifiedUser);
+    setState(() {
+      _user = verifiedUser;
+      _placementLoading = verifiedUser != null;
+      _placementCompleted = false;
+    });
+    _loadPlacementStatus(verifiedUser);
   }
 
   void _onAuthenticated(AuthenticatedUser user) {
-    if (user.emailVerified) {
-      setState(() => _user = user);
+    if (!user.emailVerified) return;
+    setState(() {
+      _user = user;
+      _placementLoading = true;
+      _placementCompleted = false;
+    });
+    _loadPlacementStatus(user);
+  }
+
+  void _openDashboard(AuthenticatedUser user) {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => MainDashboard(
+          userKey: user.storageKey,
+          onSignOut: _signOut,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onPlacementCompleted(
+    AuthenticatedUser user,
+    PlacementResult result,
+  ) async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = await preferences.setBool(_placementKey(user), true);
+      if (!saved) throw StateError('Placement result could not be saved.');
+      if (!mounted || _user?.uid != user.uid) return;
+      setState(() => _placementCompleted = true);
+      _openDashboard(user);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Your result could not be saved. Please try again.'),
+        ),
+      );
     }
   }
 
@@ -92,7 +169,11 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
       await widget.authService.signOut();
       if (!mounted) return;
       Navigator.of(context).popUntil((route) => route.isFirst);
-      setState(() => _user = null);
+      setState(() {
+        _user = null;
+        _placementCompleted = false;
+        _placementLoading = false;
+      });
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -116,28 +197,21 @@ class _AppSessionRouterState extends State<AppSessionRouter> {
         onAuthenticated: _onAuthenticated,
       );
     }
+    if (_placementLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_placementCompleted) {
+      return MainDashboard(
+        userKey: user.storageKey,
+        onSignOut: _signOut,
+      );
+    }
 
     return LearningStartScreen(
-      onStartFromZero: () {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => MainDashboard(
-              userKey: user.storageKey,
-              onSignOut: _signOut,
-            ),
-          ),
-        );
-      },
-      onPlacementCompleted: (_) {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => MainDashboard(
-              userKey: user.storageKey,
-              onSignOut: _signOut,
-            ),
-          ),
-        );
-      },
+      onStartFromZero: () => _openDashboard(user),
+      onPlacementCompleted: (result) => _onPlacementCompleted(user, result),
     );
   }
 }
