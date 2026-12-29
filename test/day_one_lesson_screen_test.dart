@@ -64,6 +64,8 @@ void main() {
         matching: find.byType(Scrollable),
       ).first,
     );
+    await tester.ensureVisible(find.text('Vocabulary').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Vocabulary').first);
     await tester.pumpAndSettle();
     expect(find.byType(DayOneLessonScreen), findsOneWidget);
