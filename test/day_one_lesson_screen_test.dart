@@ -103,6 +103,16 @@ void main() {
     );
 
     expect(find.text('17%'), findsOneWidget);
+
+    // The activity status is farther down the same scrollable dashboard.
+    await tester.scrollUntilVisible(
+      find.text('Completed'),
+      250,
+      scrollable: find.descendant(
+        of: find.byType(MainDashboard),
+        matching: find.byType(Scrollable),
+      ).first,
+    );
     expect(find.text('Completed'), findsOneWidget);
   });
 }
