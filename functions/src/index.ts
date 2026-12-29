@@ -249,21 +249,20 @@ export const getMyWallet = onCall(async (request) => {
 export const spendMyHeart = onCall(async (request) => {
   const uid = requireUid(request);
   const ref = db.doc(walletPath(uid));
-  let hearts = 0;
+  let result = { hearts: 0, gems: 0 };
   await db.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(ref);
     const wallet = normalizeWallet(snapshot.data());
     if (!canSpendHeart(wallet)) {
       throw new HttpsError("failed-precondition", "No hearts are available.");
     }
-    hearts = wallet.hearts - 1;
+    result = { hearts: wallet.hearts - 1, gems: wallet.gems };
     transaction.set(ref, {
-      hearts,
-      gems: wallet.gems,
+      ...result,
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
   });
-  return { hearts };
+  return result;
 });
 
 /** Exchanges a fixed 20 gems for one heart; all checks and writes are atomic. */
