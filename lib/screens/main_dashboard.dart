@@ -1014,41 +1014,67 @@ class _MainDashboardState extends State<MainDashboard> {
       _showInfo('Shop unavailable', 'Sign in and load your learner profile before using the shop.');
       return;
     }
+    var buying = false;
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, refreshDialog) {
-          final profile = game.profile;
-          final canBuy = profile.hearts < 5 && profile.gems >= 20;
+          final cloudMode = widget.useCloudAssessment;
+          final hearts = cloudMode ? _cloudWallet?.hearts : game.profile.hearts;
+          final gems = cloudMode ? _cloudWallet?.gems : game.profile.gems;
+          final canBuy = hearts != null && gems != null && hearts < 5 && gems >= 20 && !buying;
           return AlertDialog(
             title: const Text('Lion’s Reward Shop'),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Gems: ${profile.gems}  ·  Hearts: ${profile.hearts}/5'),
+                Text(gems == null || hearts == null
+                    ? 'Cloud wallet is unavailable.'
+                    : 'Gems: $gems  ·  Hearts: $hearts/5'),
                 const SizedBox(height: 12),
                 const Text('Restore one heart for 20 gems.'),
+                if (cloudMode) ...[
+                  const SizedBox(height: 8),
+                  const Text('Purchase is securely processed by Firebase.'),
+                ],
               ],
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
+                onPressed: buying ? null : () => Navigator.pop(dialogContext),
                 child: const Text('Close'),
               ),
               FilledButton.icon(
                 onPressed: canBuy
                     ? () async {
-                        final paid = await game.spendGems(20);
-                        if (!paid) return;
-                        await game.restoreHearts();
-                        if (!mounted) return;
-                        setState(() => _gameProfile = game.profile);
-                        refreshDialog(() {});
+                        refreshDialog(() => buying = true);
+                        try {
+                          if (cloudMode) {
+                            final updated = await FirebaseWalletRepository.open().buyHeart();
+                            if (!mounted) return;
+                            setState(() => _cloudWallet = updated);
+                          } else {
+                            final paid = await game.spendGems(20);
+                            if (!paid) {
+                              refreshDialog(() => buying = false);
+                              return;
+                            }
+                            await game.restoreHearts();
+                            if (!mounted) return;
+                            setState(() => _gameProfile = game.profile);
+                          }
+                          if (!mounted) return;
+                          refreshDialog(() => buying = false);
+                        } catch (_) {
+                          if (!mounted) return;
+                          refreshDialog(() => buying = false);
+                          _showInfo('Purchase unavailable', 'The purchase could not be completed. Check your balance and try again.');
+                        }
                       }
                     : null,
                 icon: const Icon(Icons.favorite_rounded),
-                label: const Text('Buy heart · 20 gems'),
+                label: Text(buying ? 'Processing…' : 'Buy heart · 20 gems'),
               ),
             ],
           );
