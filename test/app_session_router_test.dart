@@ -56,7 +56,7 @@ class _RouterAuthService implements AuthService {
   }
 }
 
-Future<void> _register(Tester tester) async {
+Future<void> _register(WidgetTester tester) async {
   await tester.enterText(find.byType(TextFormField).at(0), 'Mina');
   await tester.enterText(find.byType(TextFormField).at(1), 'Karimi');
   await tester.enterText(find.byType(TextFormField).at(2), 'mina@example.com');
