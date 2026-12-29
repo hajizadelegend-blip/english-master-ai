@@ -3,7 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:english_master_ai/screens/conversation_practice_screen.dart';
 
 void main() {
+  setUp(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
+  });
   testWidgets('scripted cafe conversation accepts replies and completes all turns', (tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: ConversationPracticeScreen()));
     expect(find.textContaining('What would you like to drink?'), findsOneWidget);
 
@@ -38,6 +45,10 @@ void main() {
     expect(find.text('You: No thank you'), findsOneWidget);
   });
   testWidgets('airport role-play can be selected and completed', (tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: ConversationPracticeScreen()));
     await tester.tap(find.widgetWithText(ChoiceChip, 'Airport'));
     await tester.pumpAndSettle();
@@ -72,6 +83,10 @@ void main() {
   });
 
   testWidgets('hotel role-play accepts natural replies and completes', (tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: ConversationPracticeScreen()));
     await tester.tap(find.widgetWithText(ChoiceChip, 'Hotel'));
     await tester.pumpAndSettle();
@@ -106,6 +121,10 @@ void main() {
   });
 
   testWidgets('keyword matching does not accept a keyword inside another word', (tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: ConversationPracticeScreen()));
     await tester.enterText(find.byType(TextField), 'A tea please');
     await tester.ensureVisible(find.text('Send reply'));
@@ -130,6 +149,10 @@ void main() {
   });
 
   testWidgets('completed scenario can be replayed without leaving the screen', (tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: ConversationPracticeScreen()));
 
     for (final answer in ['A tea please', 'A sandwich please', 'No thank you']) {
@@ -153,6 +176,10 @@ void main() {
   testWidgets('completed role-play invokes the optional cloud save callback', (tester) async {
     String? savedScenario;
     List<String>? savedReplies;
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(MaterialApp(
       home: ConversationPracticeScreen(
         onCompleted: (scenario, replies) async {
