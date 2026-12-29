@@ -265,6 +265,8 @@ class _MainDashboardState extends State<MainDashboard> {
       _gameCard(surface, foreground, muted),
       const SizedBox(height: 14),
       _dailyQuestCard(surface, foreground, muted),
+      const SizedBox(height: 12),
+      _achievementsCard(surface, foreground, muted),
       const SizedBox(height: 24),
       _sectionTitle('Improve your skills', 'Practice one skill at a time', foreground, muted),
       const SizedBox(height: 13),
@@ -432,6 +434,46 @@ class _MainDashboardState extends State<MainDashboard> {
             label: Text((_gameProfile?.dailyQuestClaimed ?? false) ? 'Reward claimed' : 'Claim 10 gems'),
           ),
         ),
+      ]),
+    );
+  }
+  Widget _achievementsCard(Color surface, Color foreground, Color muted) {
+    final profile = _gameProfile;
+    final xp = profile?.xp ?? 0;
+    final streak = profile?.streakDays ?? 0;
+    final gems = profile?.gems ?? 0;
+    final achievements = <({String title, String detail, IconData icon, bool earned})>[
+      (title: 'First steps', detail: 'Earn 10 XP', icon: Icons.flag_rounded, earned: xp >= 10),
+      (title: 'Committed learner', detail: 'Earn 100 XP', icon: Icons.workspace_premium_rounded, earned: xp >= 100),
+      (title: 'Three-day flame', detail: 'Build a 3-day streak', icon: Icons.local_fire_department_rounded, earned: streak >= 3),
+      (title: 'Gem saver', detail: 'Collect 20 gems', icon: Icons.diamond_rounded, earned: gems >= 20),
+    ];
+    final earned = achievements.where((item) => item.earned).length;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: _blue.withValues(alpha: .14))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.emoji_events_rounded, color: _blue),
+          const SizedBox(width: 8),
+          Expanded(child: Text('Lion achievements', style: TextStyle(color: foreground, fontWeight: FontWeight.w800))),
+          Text('$earned/${achievements.length}', style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700)),
+        ]),
+        const SizedBox(height: 12),
+        Wrap(spacing: 9, runSpacing: 9, children: achievements.map((item) => Container(
+          width: 145,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: item.earned ? _blue.withValues(alpha: .12) : muted.withValues(alpha: .07), borderRadius: BorderRadius.circular(14)),
+          child: Row(children: [
+            Icon(item.icon, color: item.earned ? _blue : muted, size: 21),
+            const SizedBox(width: 7),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: foreground, fontSize: 11, fontWeight: FontWeight.w800)),
+              Text(item.detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: muted, fontSize: 9)),
+            ])),
+            if (item.earned) Icon(Icons.check_circle_rounded, color: _blue, size: 15),
+          ]),
+        )).toList()),
       ]),
     );
   }
