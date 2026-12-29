@@ -220,9 +220,12 @@ class _PlacementAssessmentScreenState extends State<PlacementAssessmentScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Placement test')),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
             Text('Question ${_index + 1} of ${widget.questions.length}',
                 style: const TextStyle(
                     color: Color(0xFF153A6B), fontWeight: FontWeight.w700)),
