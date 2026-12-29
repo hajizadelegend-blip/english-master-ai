@@ -145,6 +145,8 @@ export const submitDailyTest = onCall(async (request) => {
   const walletRef = db.doc(walletPath(uid));
   let rewardGranted = false;
   let gems = 0;
+  let finalPassed = false;
+  let finalScore = grade.score;
 
   await db.runTransaction(async (transaction) => {
     if (previousRef) {
@@ -158,7 +160,12 @@ export const submitDailyTest = onCall(async (request) => {
     if (completed.length !== 6) {
       throw new HttpsError("failed-precondition", "Complete all six daily activities before taking the test.");
     }
-    const firstPass = grade.passed && current.get("passed") !== true;
+    const passedBefore = current.get("passed") === true;
+    finalPassed = passedBefore || grade.passed;
+    const previousScore = current.get("testScore");
+    finalScore = typeof previousScore === "number" && Number.isInteger(previousScore)
+      ? Math.max(previousScore, grade.score) : grade.score;
+    const firstPass = grade.passed && !passedBefore;
     if (firstPass) {
       const gameSnapshot = await transaction.get(gameRef);
       const walletSnapshot = await transaction.get(walletRef);
@@ -174,13 +181,13 @@ export const submitDailyTest = onCall(async (request) => {
       }
     }
     transaction.set(currentRef, {
-      testScore: grade.score,
-      passed: grade.passed,
+      testScore: finalScore,
+      passed: finalPassed,
       testedAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
   });
-  return { day, score: grade.score, passed: grade.passed, rewardGranted, gems: grade.passed ? gems : null };
+  return { day, score: finalScore, passed: finalPassed, rewardGranted, gems: finalPassed ? gems : null };
 });
 
 
