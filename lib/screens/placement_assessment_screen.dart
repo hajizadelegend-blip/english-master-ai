@@ -185,14 +185,11 @@ class _PlacementAssessmentScreenState extends State<PlacementAssessmentScreen> {
     final correct = widget.questions
         .where((q) => q.isCorrect(_answers[q.id]))
         .length;
-    widget.onCompleted?.call(
-      PlacementResult(correct: correct, total: widget.questions.length),
-    );
+    final result =
+        PlacementResult(correct: correct, total: widget.questions.length);
     showDialog<void>(
       context: context,
       builder: (context) {
-        final result =
-            PlacementResult(correct: correct, total: widget.questions.length);
         return AlertDialog(
           title: const Text('Your estimated level'),
           content: Text(
@@ -204,8 +201,11 @@ class _PlacementAssessmentScreenState extends State<PlacementAssessmentScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Close'),
+              onPressed: () {
+                Navigator.pop(context);
+                widget.onCompleted?.call(result);
+              },
+              child: const Text('Continue'),
             ),
           ],
         );
