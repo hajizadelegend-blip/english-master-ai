@@ -125,6 +125,11 @@ void main() {
     expect(find.textContaining('At the airport'), findsOneWidget);
     expect(find.text('What should you say when you hand over your passport?'), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('Here you are.'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Here you are.'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Check answer'));
