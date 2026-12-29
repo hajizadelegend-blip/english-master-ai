@@ -33,6 +33,25 @@ class FirebaseGamificationRepository {
     return CloudGamificationState.fromCallableData(result.data);
   }
 
+  Future<bool> importLegacyProgress({
+    required int xp,
+    required int completedActivityCount,
+    required int hearts,
+    required int gems,
+  }) async {
+    final result = await _functions.httpsCallable('importMyLegacyProgress').call({
+      'xp': xp,
+      'completedActivityCount': completedActivityCount,
+      'hearts': hearts,
+      'gems': gems,
+    });
+    final data = result.data;
+    if (data is! Map || data['imported'] is! bool) {
+      throw const FormatException('Invalid legacy import response.');
+    }
+    return data['imported'] as bool;
+  }
+
   Future<bool> claimDailyQuest() async {
     final result = await _functions.httpsCallable('claimMyDailyQuest').call();
     final data = result.data;
