@@ -8,6 +8,7 @@ import { buyHeart, canSpendHeart, normalizeWallet } from "./wallet";
 import { rewardForNewActivity, rewardForDailyPass, claimDailyQuest } from "./gamification";
 import { parseLegacyProgressImport } from "./legacy_migration";
 import { gradeStorySubmission } from "./story_rewards";
+import { parseMistakeSubmission, mistakeSkills } from "./mistakes";
 
 initializeApp();
 const db = getFirestore();
@@ -52,6 +53,28 @@ export const getMyProgress = onCall(async (request) => {
   }
   const finalExam = await db.doc(`users/${uid}/assessments/final-level-exam`).get();
   const conversationSnapshots = await db.collection("users").doc(uid).collection("conversations").get();
+  const mistakeSnapshots = await db.collection("users").doc(uid).collection("mistakes")
+    .orderBy("recordedAt", "desc").limit(50).get();
+  const mistakeStatsSnapshot = await db.doc(`users/${uid}/mistakeStats/main`).get();
+  const mistakeStatsData = mistakeStatsSnapshot.data() ?? {};
+  const mistakes = mistakeSnapshots.docs.map((document) => {
+    const data = document.data();
+    return {
+      skill: data.skill,
+      day: data.day,
+      activityId: data.activityId,
+      prompt: data.prompt,
+      selectedAnswer: data.selectedAnswer,
+      correctAnswer: data.correctAnswer,
+      recordedAt: data.recordedAt && typeof data.recordedAt.toDate === "function"
+        ? data.recordedAt.toDate().toISOString() : "",
+    };
+  }).filter((mistake) => mistakeSkills.includes(mistake.skill as typeof mistakeSkills[number]));
+  const mistakesBySkill: Record<string, number> = {};
+  for (const skill of mistakeSkills) {
+    const count = mistakeStatsData[skill];
+    mistakesBySkill[skill] = typeof count === "number" && Number.isSafeInteger(count) && count >= 0 ? count : 0;
+  }
   const conversations: Record<string, unknown> = {};
   for (const document of conversationSnapshots.docs) {
     if (!["cafe", "airport", "hotel"].includes(document.id)) continue;
@@ -69,11 +92,43 @@ export const getMyProgress = onCall(async (request) => {
   return {
     days,
     conversations,
+    mistakes,
+    mistakesBySkill,
     finalExam: {
       ...(typeof finalExam.get('score') === 'number' ? { score: finalExam.get('score') } : {}),
       ...(finalExam.get('passed') === true ? { passed: true } : {}),
     },
   };
+});
+
+/** Records a validated incorrect answer in the authenticated user's private review history. */
+export const recordMyMistake = onCall(async (request) => {
+  const uid = requireUid(request);
+  let submission;
+  try {
+    submission = parseMistakeSubmission(request.data);
+  } catch (error) {
+    throw new HttpsError("invalid-argument", error instanceof Error ? error.message : "Invalid mistake submission.");
+  }
+  const userRef = db.collection("users").doc(uid);
+  const mistakeRef = userRef.collection("mistakes").doc();
+  const statsRef = db.doc(`users/${uid}/mistakeStats/main`);
+  await db.runTransaction(async (transaction) => {
+    const statsSnapshot = await transaction.get(statsRef);
+    const stats = statsSnapshot.data() ?? {};
+    const previous = stats[submission.skill];
+    const count = typeof previous === "number" && Number.isSafeInteger(previous) && previous >= 0 ? previous : 0;
+    transaction.set(mistakeRef, {
+      ...submission,
+      recordedAt: FieldValue.serverTimestamp(),
+    });
+    transaction.set(statsRef, {
+      [submission.skill]: count + 1,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    transaction.set(userRef, { updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  });
+  return { ok: true };
 });
 
 /**
