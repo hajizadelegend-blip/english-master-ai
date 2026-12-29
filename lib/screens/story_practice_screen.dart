@@ -291,6 +291,7 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
                         const SizedBox(height: 10),
                         TextField(
                           controller: _replyController,
+                          onChanged: (_) => setState(() {}),
                           textCapitalization: TextCapitalization.sentences,
                           enabled: _replyFeedback == null,
                           decoration: InputDecoration(
