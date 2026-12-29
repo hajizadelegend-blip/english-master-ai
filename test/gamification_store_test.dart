@@ -39,6 +39,26 @@ void main() {
     expect(game.profile.level, 1);
   });
 
+
+  test('hearts are spent safely and gems are earned', () async {
+    final game = await GamificationStore.open(userKey: 'hearts-gems-user');
+
+    expect(game.profile.hearts, 5);
+    expect(game.profile.gems, 0);
+    expect(await game.spendHeart(), isTrue);
+    expect(game.profile.hearts, 4);
+    await game.restoreHearts(amount: 2);
+    expect(game.profile.hearts, 5);
+    await game.awardGems(12);
+    expect(game.profile.gems, 12);
+
+    for (var i = 0; i < 5; i++) {
+      expect(await game.spendHeart(), isTrue);
+    }
+    expect(await game.spendHeart(), isFalse);
+    expect(game.profile.hearts, 0);
+  });
+
   test('levels up for every 100 XP', () async {
     final game = await GamificationStore.open(userKey: 'level-user');
     for (var day = 1; day <= 10; day++) {
