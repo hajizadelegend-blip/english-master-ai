@@ -39,6 +39,7 @@ class DayOneLessonScreen extends StatefulWidget {
 
 class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
   int? _answer;
+  final TextEditingController _writingController = TextEditingController();
   bool _saving = false;
   String? _error;
   final stt.SpeechToText _speech = stt.SpeechToText();
@@ -320,6 +321,29 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                     const SizedBox(height: 6),
                     Text(_spokenWords, style: const TextStyle(fontSize: 16, height: 1.5)),
                   ],
+                ] else if (widget.activityId == 'writing') ...[
+                  const Text(
+                    'Your turn to write',
+                    style: TextStyle(color: Color(0xFF102B4E), fontSize: 21, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(lesson.prompt, style: const TextStyle(color: Color(0xFF26364A), fontWeight: FontWeight.w600, height: 1.5)),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _writingController,
+                    minLines: 3,
+                    maxLines: 5,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      hintText: 'Write your answer in English…',
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    onChanged: (_) => setState(() => _error = null),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text('Write a complete sentence. Check your capital letter, word order and ending punctuation.', style: TextStyle(color: Colors.grey, fontSize: 12)),
                 ] else ...[
                 const Text(
                   'Quick check',
@@ -372,7 +396,7 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
             height: 52,
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: _saving || (widget.activityId == 'speaking' ? _spokenWords.trim().isEmpty : _answer == null) ? null : () => _finish(lesson),
+              onPressed: _saving || (widget.activityId == 'speaking' ? _spokenWords.trim().isEmpty : widget.activityId == 'writing' ? _writingController.text.trim().isEmpty : _answer == null) ? null : () => _finish(lesson),
               icon: Icon(_saving ? Icons.hourglass_top : Icons.check_circle_outline),
               label: Text(_saving ? 'Saving…' : widget.activityId == 'speaking' ? 'Complete speaking practice' : 'Check answer and complete lesson'),
             ),
@@ -451,11 +475,22 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
   void dispose() {
     _speech.stop();
     _tts.stop();
+    _writingController.dispose();
     super.dispose();
   }
 
-  Future<void> _finish(_Lesson lesson) async {
-    if (widget.activityId == 'speaking' ? _spokenWords.trim().isEmpty : _answer != lesson.correct) {
+  bool get _isWritingResponseAcceptable {
+    final value = _writingController.text.trim();
+    final words = value.split(RegExp(r'\\s+')).where((word) => word.isNotEmpty).toList();
+    return words.length >= 4 &&
+        RegExp(r'^[A-Z]').hasMatch(value) &&
+        RegExp(r'[.!?]
+    final isCorrect = widget.activityId == 'speaking'
+        ? _spokenWords.trim().isNotEmpty
+        : widget.activityId == 'writing'
+            ? _isWritingResponseAcceptable
+            : _answer == lesson.correct;
+    if (!isCorrect) {
       if (widget.activityId == 'speaking') {
         setState(() => _error = 'Please speak first, then complete the practice.');
         return;
@@ -465,7 +500,107 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
         await repository.recordWrongAnswer(
           skill: LearningSkill.values.byName(widget.activityId),
           day: widget.day, activityId: widget.activityId, prompt: lesson.prompt,
-          selectedAnswer: lesson.choices[_answer!], correctAnswer: lesson.choices[lesson.correct],
+          selectedAnswer: widget.activityId == 'writing' ? _writingController.text.trim() : lesson.choices[_answer!],
+          correctAnswer: widget.activityId == 'writing' ? 'A complete sentence with a capital letter and ending punctuation' : lesson.choices[lesson.correct],
+        );
+      } catch (_) {
+        // A failed review-history write must not hide the incorrect-answer feedback.
+      }
+      if (widget.useCloudWallet) {
+        try {
+          final updatedWallet = await FirebaseWalletRepository.open().spendHeart();
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('One heart used. ${updatedWallet.hearts}/5 hearts remain.')),
+          );
+        } on FirebaseFunctionsException catch (error) {
+          if (!mounted) return;
+          setState(() => _error = error.code == 'failed-precondition'
+              ? 'No hearts left. Visit the Lion’s Reward Shop to restore one.'
+              : 'Could not update your cloud hearts. Please try again.');
+          return;
+        } catch (_) {
+          if (!mounted) return;
+          setState(() => _error = 'Could not update your cloud hearts. Please try again.');
+          return;
+        }
+      }
+      if (!mounted) return;
+      setState(() => _error = 'Not quite. Your answer was saved to Mistake review. Try again.');
+      return;
+    }
+    setState(() { _saving = true; _error = null; });
+    try {
+      final repository = widget.progressRepository ??
+          await LearningProgressStore.open(userKey: widget.userKey);
+      await repository.markActivityComplete(widget.day, widget.activityId);
+      // Progress completion is authoritative; an optional XP-storage issue
+      // must not make a successfully saved lesson look incomplete.
+      try {
+        final game = await GamificationStore.open(userKey: widget.userKey);
+        await game.awardActivity(day: widget.day, activityId: widget.activityId);
+      } catch (_) {
+        // Keep the completed lesson even if the local gamification store fails.
+      }
+      if (!mounted) return;
+      widget.onCompleted?.call();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.activityId == 'speaking' ? '${lesson.title} completed. Your spoken response was recognized.' : '${lesson.title} completed. ${lesson.note}')));
+      Navigator.of(context).pop(true);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _saving = false; _error = 'Could not save your progress. Please try again.'; });
+    }
+  }
+}
+
+class _Lesson {
+  const _Lesson(this.title, this.goal, this.explanation, this.prompt, this.choices, this.correct, this.note);
+  final String title;
+  final String goal;
+  final String explanation;
+  final String prompt;
+  final List<String> choices;
+  final int correct;
+  final String note;
+}
+
+/// Public read-only question data shared with the daily test screen.
+class DailyLessonQuestion {
+  const DailyLessonQuestion({
+    required this.category,
+    required this.prompt,
+    required this.options,
+    required this.correctIndex,
+    required this.points,
+  });
+  final String category;
+  final String prompt;
+  final List<String> options;
+  final int correctIndex;
+  final int points;
+}
+).hasMatch(value) &&
+        RegExp(r'\\b(am|is|are|have|has|like|likes|study|studies|want|wants|can|could|there|it|my|i)\\b', caseSensitive: false).hasMatch(value);
+  }
+
+  Future<void> _finish(_Lesson lesson) async {
+    final isCorrect = widget.activityId == 'speaking'
+        ? _spokenWords.trim().isNotEmpty
+        : widget.activityId == 'writing'
+            ? _isWritingResponseAcceptable
+            : _answer == lesson.correct;
+    if (!isCorrect) {
+      if (widget.activityId == 'speaking') {
+        setState(() => _error = 'Please speak first, then complete the practice.');
+        return;
+      }
+      try {
+        final repository = widget.progressRepository ?? await LearningProgressStore.open(userKey: widget.userKey);
+        await repository.recordWrongAnswer(
+          skill: LearningSkill.values.byName(widget.activityId),
+          day: widget.day, activityId: widget.activityId, prompt: lesson.prompt,
+          selectedAnswer: widget.activityId == 'writing' ? _writingController.text.trim() : lesson.choices[_answer!],
+          correctAnswer: widget.activityId == 'writing' ? 'A complete sentence with a capital letter and ending punctuation' : lesson.choices[lesson.correct],
         );
       } catch (_) {
         // A failed review-history write must not hide the incorrect-answer feedback.
