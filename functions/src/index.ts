@@ -4,6 +4,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { getAssessmentQuestions, gradeDailyAssessment, getFinalExamQuestions, gradeFinalExam } from "./assessment";
 import { normalizeCompletedActivities, parseActivityId, parseDay } from "./validation";
 import { parseConversationSubmission } from "./conversation";
+import { buyHeart, canSpendHeart, normalizeWallet } from "./wallet";
 
 initializeApp();
 const db = getFirestore();
@@ -230,4 +231,61 @@ export const saveMyConversation = onCall(async (request) => {
     }, { merge: true });
   });
   return { ok: true, scenario: submission.scenario };
+});
+
+
+function walletPath(uid: string): string {
+  return `users/${uid}/wallet/main`;
+}
+
+/** Returns the authenticated user's server-owned heart and gem balances. */
+export const getMyWallet = onCall(async (request) => {
+  const uid = requireUid(request);
+  const snapshot = await db.doc(walletPath(uid)).get();
+  return normalizeWallet(snapshot.data());
+});
+
+/** Consumes exactly one heart in a transaction; the client cannot set a balance. */
+export const spendMyHeart = onCall(async (request) => {
+  const uid = requireUid(request);
+  const ref = db.doc(walletPath(uid));
+  let hearts = 0;
+  await db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    const wallet = normalizeWallet(snapshot.data());
+    if (!canSpendHeart(wallet)) {
+      throw new HttpsError("failed-precondition", "No hearts are available.");
+    }
+    hearts = wallet.hearts - 1;
+    transaction.set(ref, {
+      hearts,
+      gems: wallet.gems,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  });
+  return { hearts };
+});
+
+/** Exchanges a fixed 20 gems for one heart; all checks and writes are atomic. */
+export const buyMyHeart = onCall(async (request) => {
+  const uid = requireUid(request);
+  const ref = db.doc(walletPath(uid));
+  let result = { hearts: 0, gems: 0 };
+  await db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    const wallet = normalizeWallet(snapshot.data());
+    const next = buyHeart(wallet);
+    if (!next) {
+      throw new HttpsError(
+        "failed-precondition",
+        wallet.hearts >= 5 ? "Your hearts are already full." : "You need 20 gems to buy a heart.",
+      );
+    }
+    result = next;
+    transaction.set(ref, {
+      ...next,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  });
+  return result;
 });
