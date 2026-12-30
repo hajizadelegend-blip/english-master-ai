@@ -7,6 +7,10 @@ on:
       - feature/english-master-ai-foundation
   pull_request:
 
+concurrency:
+  group: firebase-rules-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
