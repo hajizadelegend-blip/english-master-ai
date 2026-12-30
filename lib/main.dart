@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -413,6 +414,18 @@ class _SpeakingHomeState extends State<SpeakingHome> {
     setState(() => _dailyGoalMinutes = safeMinutes);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('speaking_daily_goal_minutes', safeMinutes);
+  }
+
+  Future<void> _copySessionReport(String report) async {
+    if (report.trim().isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: report));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Session report copied to clipboard.'),
+        duration: Duration(seconds: 2),
+      ),
+    );
   }
 
   Future<void> _saveSession(Map<String, String> session) async {
@@ -1072,6 +1085,20 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                                   subtitle: Text('${session['words'] ?? '0'} words · ${session['turns'] ?? '0'} turns · ${(session['date'] ?? '').replaceFirst('T', ' ').split('.').first}', style: const TextStyle(color: Color(0xFF91A9C2), fontSize: 10)),
                                   children: [
                                     Align(alignment: Alignment.centerLeft, child: SelectableText(session['report'] ?? '', style: const TextStyle(color: Color(0xFFE1ECF8), fontSize: 12, height: 1.5))),
+                                    const SizedBox(height: 8),
+                                    Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: OutlinedButton.icon(
+                                        onPressed: () => _copySessionReport(session['report'] ?? ''),
+                                        icon: const Icon(Icons.copy_rounded, size: 16),
+                                        label: const Text('Copy session report'),
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: const Color(0xFFB9DCFF),
+                                          side: const BorderSide(color: Color(0xFF31577E)),
+                                          visualDensity: VisualDensity.compact,
+                                        ),
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
