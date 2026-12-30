@@ -475,6 +475,42 @@ class _SpeakingHomeState extends State<SpeakingHome> {
     if (mounted) setState(() => _savedSessions = updated);
   }
 
+  Future<void> _clearSessionHistory() async {
+    if (_savedSessions.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF10243A),
+        title: const Text('Clear all practice history?'),
+        content: const Text('All saved sessions, reports and progress based on this history will be removed from this browser. This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: const Color(0xFFFF8F8F)),
+            child: const Text('Clear all'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('speaking_session_history_v1');
+    if (!mounted) return;
+    setState(() {
+      _savedSessions = [];
+      _showAllSessions = false;
+      _historyQuery = '';
+      _historySearchController.clear();
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Practice history cleared.')),
+    );
+  }
+
   Future<void> _deleteSession(Map<String, String> session) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -1046,6 +1082,13 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                             const Icon(Icons.history_rounded, color: Color(0xFF83BFFF), size: 19),
                             const SizedBox(width: 9),
                             const Expanded(child: Text('YOUR PRACTICE HISTORY', style: TextStyle(color: Color(0xFF83BFFF), fontSize: 11, letterSpacing: 1.4, fontWeight: FontWeight.w800))),
+                            if (_savedSessions.isNotEmpty)
+                              IconButton(
+                                tooltip: 'Clear all practice history',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: _clearSessionHistory,
+                                icon: const Icon(Icons.delete_sweep_outlined, color: Color(0xFFFFA0A0), size: 19),
+                              ),
                             if (_savedSessions.isNotEmpty)
                               IconButton(
                                 tooltip: 'Copy all progress as CSV',
