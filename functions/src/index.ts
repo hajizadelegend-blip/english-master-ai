@@ -681,6 +681,74 @@ export const reviewSpeakingResponse = onCall({ secrets: [geminiApiKey] }, async 
 });
 
 
+/**
+ * Continues a short, text-based speaking practice conversation.
+ */
+export const continueSpeakingConversation = onCall({ secrets: [geminiApiKey] }, async (request) => {
+  const uid = requireUid(request);
+  const payload = request.data as { transcript?: unknown; topic?: unknown; history?: unknown };
+  const transcript = typeof payload?.transcript === "string" ? payload.transcript.trim() : "";
+  const topic = typeof payload?.topic === "string" ? payload.topic.trim() : "General conversation";
+  const history = Array.isArray(payload?.history)
+    ? payload.history.filter((item): item is string => typeof item === "string").slice(-8)
+    : [];
+  if (!transcript || transcript.length > 1800 || topic.length > 300 ||
+      history.length > 8 || history.some((item) => item.length > 1800)) {
+    throw new HttpsError("invalid-argument", "The conversation turn is too long.");
+  }
+  const key = geminiApiKey.value();
+  if (!key) throw new HttpsError("failed-precondition", "Speaking AI is not configured.");
+
+  const usageRef = db.doc(`users/${uid}/aiUsage/speaking-conversation`);
+  const now = Date.now();
+  await db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(usageRef);
+    const lastRequestAt = snapshot.get("lastRequestAt");
+    if (typeof lastRequestAt === "number" && now - lastRequestAt < 8000) {
+      throw new HttpsError("resource-exhausted", "Please wait a few seconds before your next turn.");
+    }
+    transaction.set(usageRef, { lastRequestAt: now, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  });
+
+  const contents = [
+    ...history.map((item, index) => ({
+      role: index % 2 === 0 ? "user" : "model",
+      parts: [{ text: item }],
+    })),
+    { role: "user", parts: [{ text: transcript }] },
+  ];
+  let response: Response;
+  try {
+    response = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{
+              text: "You are a friendly English conversation partner and speaking coach. Topic: " + topic +
+                ". Reply in natural, simple English at the learner's likely level. Keep your reply to 1-3 short sentences and end with exactly one clear follow-up question so the learner can continue speaking. Do not correct every mistake during the conversation; keep it encouraging and conversational. Do not claim to hear or assess pronunciation."
+            }],
+          },
+          contents,
+          generationConfig: { temperature: 0.65, maxOutputTokens: 180 },
+        }),
+      },
+    );
+  } catch (_) {
+    throw new HttpsError("unavailable", "The conversation coach could not reach its language service.");
+  }
+  if (!response.ok) throw new HttpsError("unavailable", "The conversation coach is temporarily unavailable.");
+  const result = await response.json() as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const reply = result.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim();
+  if (!reply) throw new HttpsError("unavailable", "The conversation coach returned no reply.");
+  return { reply };
+});
+
+
 /** AI writing feedback for a learner's own English sentence. */
 export const reviewEnglishWriting = onCall({ secrets: [geminiApiKey] }, async (request) => {
   requireUid(request);
