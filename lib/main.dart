@@ -428,6 +428,34 @@ class _SpeakingHomeState extends State<SpeakingHome> {
     );
   }
 
+  Future<void> _copyProgressExport() async {
+    if (_savedSessions.isEmpty) return;
+    String csvCell(String? value) {
+      final safe = value ?? '';
+      return '"${safe.replaceAll('"', '""')}"';
+    }
+
+    final rows = <String>[
+      'Date,Topic,Turns,Words,Report',
+      for (final session in _savedSessions)
+        [
+          csvCell(session['date']),
+          csvCell(session['topic']),
+          csvCell(session['turns']),
+          csvCell(session['words']),
+          csvCell(session['report']),
+        ].join(','),
+    ];
+    await Clipboard.setData(ClipboardData(text: rows.join('\n')));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${_savedSessions.length} session(s) copied as CSV.'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   Future<void> _saveSession(Map<String, String> session) async {
     final updated = [session, ..._savedSessions].take(30).toList();
     final prefs = await SharedPreferences.getInstance();
@@ -957,6 +985,13 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                             const Icon(Icons.history_rounded, color: Color(0xFF83BFFF), size: 19),
                             const SizedBox(width: 9),
                             const Expanded(child: Text('YOUR PRACTICE HISTORY', style: TextStyle(color: Color(0xFF83BFFF), fontSize: 11, letterSpacing: 1.4, fontWeight: FontWeight.w800))),
+                            if (_savedSessions.isNotEmpty)
+                              IconButton(
+                                tooltip: 'Copy all progress as CSV',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: _copyProgressExport,
+                                icon: const Icon(Icons.file_download_outlined, color: Color(0xFFB9DCFF), size: 19),
+                              ),
                             Text('${_savedSessions.length}/30', style: const TextStyle(color: Color(0xFF91A9C2), fontSize: 11)),
                           ]),
                           const SizedBox(height: 14),
