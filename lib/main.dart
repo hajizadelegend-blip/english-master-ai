@@ -460,10 +460,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
 
   Future<void> _copyProgressExport() async {
     if (_savedSessions.isEmpty) return;
-    String csvCell(String? value) {
-      final safe = value ?? '';
-      return '"${safe.replaceAll('"', '""')}"';
-    }
+    String csvCell(String? value) => SpeakingTextMetrics.csvCell(value);
 
     final rows = <String>[
       'Date,Topic,Turns,Words,Report',
