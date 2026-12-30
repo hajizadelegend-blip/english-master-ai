@@ -109,6 +109,26 @@ class _SpeakingHomeState extends State<SpeakingHome> {
     }).length;
   }
 
+  int get _practiceStreakDays {
+    final practicedDays = _savedSessions
+        .map((session) => DateTime.tryParse(session['date'] ?? ''))
+        .whereType<DateTime>()
+        .map((date) => '${date.year}-${date.month}-${date.day}')
+        .toSet();
+    DateTime cursor = DateTime.now();
+    String key(DateTime date) => '${date.year}-${date.month}-${date.day}';
+    if (!practicedDays.contains(key(cursor))) {
+      cursor = cursor.subtract(const Duration(days: 1));
+      if (!practicedDays.contains(key(cursor))) return 0;
+    }
+    var streak = 0;
+    while (practicedDays.contains(key(cursor))) {
+      streak++;
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+    return streak;
+  }
+
   int get _averageWordsPerSession =>
       _savedSessions.isEmpty ? 0 : (_totalSavedWords / _savedSessions.length).round();
 
@@ -855,6 +875,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                               children: [
                                 _MetricChip(label: 'SESSIONS', value: '${_savedSessions.length}'),
                                 _MetricChip(label: 'LAST 7 DAYS', value: '$_sessionsThisWeek'),
+                                _MetricChip(label: 'DAY STREAK', value: '$_practiceStreakDays'),
                                 _MetricChip(label: 'TOTAL WORDS', value: '$_totalSavedWords'),
                                 _MetricChip(label: 'AVG. WORDS', value: '$_averageWordsPerSession'),
                               ],
