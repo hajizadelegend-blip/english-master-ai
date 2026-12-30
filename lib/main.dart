@@ -156,6 +156,36 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   int get _averageWordsPerSession =>
       _savedSessions.isEmpty ? 0 : (_totalSavedWords / _savedSessions.length).round();
 
+  int get _totalEstimatedPracticeMinutes => (_totalSavedWords / 120).round();
+
+  int get _bestSessionWords => _savedSessions.fold<int>(
+      0, (best, session) {
+        final words = int.tryParse(session['words'] ?? '') ?? 0;
+        return words > best ? words : best;
+      });
+
+  int get _longestPracticeStreak {
+    final dates = _savedSessions
+        .map((session) => DateTime.tryParse(session['date'] ?? ''))
+        .whereType<DateTime>()
+        .map((date) => DateTime(date.year, date.month, date.day))
+        .toSet()
+        .toList()
+      ..sort((a, b) => a.compareTo(b));
+    if (dates.isEmpty) return 0;
+    var best = 1;
+    var current = 1;
+    for (var i = 1; i < dates.length; i++) {
+      if (dates[i].difference(dates[i - 1]).inDays == 1) {
+        current++;
+        if (current > best) best = current;
+      } else {
+        current = 1;
+      }
+    }
+    return best;
+  }
+
   List<int> get _weeklyWordTotals {
     final today = DateTime.now();
     return List<int>.generate(7, (index) {
@@ -910,6 +940,9 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                                 _MetricChip(label: 'DAY STREAK', value: '$_practiceStreakDays'),
                                 _MetricChip(label: 'TOTAL WORDS', value: '$_totalSavedWords'),
                                 _MetricChip(label: 'AVG. WORDS', value: '$_averageWordsPerSession'),
+                                _MetricChip(label: 'BEST STREAK', value: '$_longestPracticeStreak days'),
+                                _MetricChip(label: 'EST. MINUTES', value: '$_totalEstimatedPracticeMinutes'),
+                                _MetricChip(label: 'BEST SESSION', value: '$_bestSessionWords words'),
                               ],
                             ),
                           if (!_historyLoading) ...[
