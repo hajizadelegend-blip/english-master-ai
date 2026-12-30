@@ -126,6 +126,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
         'transcript': transcript,
         'topic': _prompt.title,
         'level': _prompt.level,
+        'turnCount': _conversationHistory.length ~/ 2,
         'history': _conversationHistory,
       });
       final data = Map<String, dynamic>.from(result.data as Map);
