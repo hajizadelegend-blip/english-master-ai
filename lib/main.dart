@@ -112,6 +112,22 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   int get _averageWordsPerSession =>
       _savedSessions.isEmpty ? 0 : (_totalSavedWords / _savedSessions.length).round();
 
+  List<int> get _weeklyWordTotals {
+    final today = DateTime.now();
+    return List<int>.generate(7, (index) {
+      final day = DateTime(today.year, today.month, today.day)
+          .subtract(Duration(days: 6 - index));
+      return _savedSessions.where((session) {
+        final date = DateTime.tryParse(session['date'] ?? '');
+        return date != null &&
+            date.year == day.year &&
+            date.month == day.month &&
+            date.day == day.day;
+      }).fold<int>(
+        0, (sum, session) => sum + (int.tryParse(session['words'] ?? '') ?? 0));
+    });
+  }
+
   int get _fillerWordCount {
     return RegExp(r'\b(um+|uh+|erm+)\b|\byou know\b', caseSensitive: false)
         .allMatches(_transcript).length;
@@ -843,6 +859,13 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                                 _MetricChip(label: 'AVG. WORDS', value: '$_averageWordsPerSession'),
                               ],
                             ),
+                          if (!_historyLoading && _savedSessions.isNotEmpty) ...[
+                            const SizedBox(height: 18),
+                            const Text('WORDS PRACTISED · LAST 7 DAYS',
+                                style: TextStyle(color: Color(0xFF91A9C2), fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 10),
+                            _WeeklyProgressChart(values: _weeklyWordTotals),
+                          ],
                           const SizedBox(height: 10),
                           if (_historyLoading)
                             const LinearProgressIndicator()
@@ -875,6 +898,52 @@ class _SpeakingHomeState extends State<SpeakingHome> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _WeeklyProgressChart extends StatelessWidget {
+  const _WeeklyProgressChart({required this.values});
+
+  final List<int> values;
+
+  @override
+  Widget build(BuildContext context) {
+    const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    final maxValue = values.fold<int>(0, (max, value) => value > max ? value : max);
+    return SizedBox(
+      height: 116,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (int i = 0; i < values.length; i++)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(values[i].toString(),
+                        style: const TextStyle(color: Color(0xFF91A9C2), fontSize: 9)),
+                    const SizedBox(height: 5),
+                    Container(
+                      height: maxValue == 0 ? 4 : 48 * values[i] / maxValue + 4,
+                      decoration: BoxDecoration(
+                        color: values[i] == 0
+                            ? const Color(0xFF1B3550)
+                            : const Color(0xFF4D9BFF),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(days[i],
+                        style: const TextStyle(color: Color(0xFF91A9C2), fontSize: 10)),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
