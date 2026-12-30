@@ -54,6 +54,21 @@ class _SpeakingHomeState extends State<SpeakingHome> {
     _Prompt('Share an opinion', 'Intermediate', 'Do you think learning a language is easier online? Explain your opinion.',
       'I think online language learning is convenient because students can practise anywhere. However, speaking with other people is also important.',
       'Give your opinion, one reason, and an example.'),
+    _Prompt('At a restaurant', 'Beginner', 'You are ordering dinner. Ask about a dish, choose a meal, and request the bill.',
+      'Good evening. Could I see the menu, please? What do you recommend? I would like the grilled chicken, please. Could I have the bill?',
+      'Practise polite requests: Could I…? I would like… and Can I have…?'),
+    _Prompt('At the airport', 'Intermediate', 'You are checking in for a flight. Explain your destination and ask about your gate.',
+      'Hello. I am flying to London. Could you tell me where the check-in desk is? Is my flight on time? Which gate should I go to?',
+      'Ask clear questions and use polite expressions when speaking to staff.'),
+    _Prompt('Job interview', 'Intermediate', 'Answer: Tell me about yourself and why you are interested in this job.',
+      'I am a motivated and reliable person. I enjoy learning new skills and working with a team. I am interested in this position because it matches my experience and goals.',
+      'Structure your answer: your strengths, a relevant example, and why the role interests you.'),
+    _Prompt('Make a phone call', 'Intermediate', 'Call a clinic and ask to make an appointment.',
+      'Hello, I would like to make an appointment, please. Do you have any availability on Thursday afternoon? Thank you for your help.',
+      'Speak slowly, state your request, and confirm the important details.'),
+    _Prompt('Tell a short story', 'Upper-intermediate', 'Describe an unexpected experience and explain what you learned.',
+      'Last week, I missed my bus and had to find another way to get to work. At first, I felt stressed, but a kind stranger helped me. I learned to stay calm and ask for help.',
+      'Use past-tense verbs and connect events with first, then, and finally.'),
   ];
 
   int _index = 0;
@@ -341,6 +356,36 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                             child: SelectableText(_transcript, style: const TextStyle(fontSize: 15, height: 1.6)),
                           ),
                         ],
+                        if (_transcript.trim().isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF102B4B),
+                              borderRadius: BorderRadius.circular(15),
+                              border: Border.all(color: const Color(0xFF31577E)),
+                            ),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              const Text('PRACTICE REVIEW', style: TextStyle(color: Color(0xFF83BFFF), fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.w800)),
+                              const SizedBox(height: 12),
+                              Wrap(spacing: 8, runSpacing: 8, children: [
+                                _MetricChip(label: 'Words', value: '${_transcript.trim().split(RegExp(r'\\s+')).where((w) => w.isNotEmpty).length}'),
+                                _MetricChip(label: 'Sentences', value: '${_transcript.split(RegExp(r'[.!?]+')).where((s) => s.trim().isNotEmpty).length}'),
+                                _MetricChip(label: 'Est. time', value: '${((_transcript.trim().split(RegExp(r'\\s+')).where((w) => w.isNotEmpty).length / 120) * 60).round()} sec'),
+                              ]),
+                              const SizedBox(height: 12),
+                              Text(
+                                _transcript.trim().split(RegExp(r'\\s+')).where((w) => w.isNotEmpty).length < 25
+                                  ? 'Try to add one more reason or example. Aim for 25–60 words to develop your answer.'
+                                  : 'Good practice length. Try again and make your answer clearer, with a specific example and natural pauses.',
+                                style: const TextStyle(color: Color(0xFFE1ECF8), fontSize: 13, height: 1.5),
+                              ),
+                              const SizedBox(height: 7),
+                              const Text('This is a transcript-based practice guide, not an AI grammar or pronunciation score.', style: TextStyle(color: Color(0xFF91A9C2), fontSize: 11, height: 1.4)),
+                            ]),
+                          ),
+                        ],
                         if (_message != null) ...[
                           const SizedBox(height: 14),
                           Text(_message!, textAlign: TextAlign.center, style: TextStyle(color: _error ? const Color(0xFFFFA8A8) : const Color(0xFFB9DCFF), fontSize: 13, height: 1.45)),
@@ -376,6 +421,28 @@ class _SpeakingHomeState extends State<SpeakingHome> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _MetricChip extends StatelessWidget {
+  const _MetricChip({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF081B31),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(color: Color(0xFF91A9C2), fontSize: 10)),
+        const SizedBox(height: 3),
+        Text(value, style: const TextStyle(color: Color(0xFFEAF4FF), fontSize: 14, fontWeight: FontWeight.w800)),
+      ]),
     );
   }
 }
