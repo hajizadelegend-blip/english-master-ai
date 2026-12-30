@@ -146,6 +146,13 @@ class _SpeakingHomeState extends State<SpeakingHome> {
     return streak;
   }
 
+  int get _nextStreakMilestone {
+    for (final milestone in [3, 7, 14, 30]) {
+      if (_practiceStreakDays < milestone) return milestone;
+    }
+    return 30;
+  }
+
   int get _averageWordsPerSession =>
       _savedSessions.isEmpty ? 0 : (_totalSavedWords / _savedSessions.length).round();
 
@@ -898,6 +905,31 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                               ],
                             ),
                           if (!_historyLoading) ...[
+                            const SizedBox(height: 16),
+                            const Text('STREAK MILESTONES',
+                                style: TextStyle(color: Color(0xFF91A9C2), fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 9),
+                            Wrap(
+                              spacing: 7,
+                              runSpacing: 7,
+                              children: [
+                                _StreakMilestone(days: 3, current: _practiceStreakDays),
+                                _StreakMilestone(days: 7, current: _practiceStreakDays),
+                                _StreakMilestone(days: 14, current: _practiceStreakDays),
+                                _StreakMilestone(days: 30, current: _practiceStreakDays),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              _practiceStreakDays >= 30
+                                  ? 'Amazing consistency — you reached the 30-day milestone!'
+                                  : _practiceStreakDays == 0
+                                      ? 'Complete a speaking session today to start your streak.'
+                                      : '${_nextStreakMilestone - _practiceStreakDays} more day(s) to your next milestone.',
+                              style: const TextStyle(color: Color(0xFF91A9C2), fontSize: 10),
+                            ),
+                          ],
+                          if (!_historyLoading) ...[
                             const SizedBox(height: 18),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -965,6 +997,47 @@ class _SpeakingHomeState extends State<SpeakingHome> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _StreakMilestone extends StatelessWidget {
+  const _StreakMilestone({required this.days, required this.current});
+
+  final int days;
+  final int current;
+
+  @override
+  Widget build(BuildContext context) {
+    final achieved = current >= days;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: achieved ? const Color(0xFF153D56) : const Color(0xFF10243A),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(
+          color: achieved ? const Color(0xFF4D9BFF) : const Color(0xFF29415B),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            achieved ? Icons.verified_rounded : Icons.lock_outline_rounded,
+            size: 13,
+            color: achieved ? const Color(0xFF83BFFF) : const Color(0xFF7289A2),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            '$days DAYS',
+            style: TextStyle(
+              color: achieved ? const Color(0xFFB9D9FF) : const Color(0xFF91A9C2),
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }
