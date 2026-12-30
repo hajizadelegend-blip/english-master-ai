@@ -3,7 +3,7 @@ class SpeakingTextMetrics {
   SpeakingTextMetrics._();
 
   static int countWords(String text) {
-    return text.trim().split(RegExp(r'\\s+')).where((word) => word.isNotEmpty).length;
+    return text.trim().split(RegExp(r'\s+')).where((word) => word.isNotEmpty).length;
   }
 
   static int estimatedSeconds(int wordCount, {int wordsPerMinute = 120}) {
@@ -12,7 +12,7 @@ class SpeakingTextMetrics {
   }
 
   static int countFillers(String text) {
-    return RegExp(r'\\b(um+|uh+|erm+)\\b|\\byou know\\b',
+    return RegExp(r'\b(um+|uh+|erm+)\b|\byou know\b',
             caseSensitive: false)
         .allMatches(text)
         .length;
