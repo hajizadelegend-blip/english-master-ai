@@ -370,13 +370,13 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                               const Text('PRACTICE REVIEW', style: TextStyle(color: Color(0xFF83BFFF), fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.w800)),
                               const SizedBox(height: 12),
                               Wrap(spacing: 8, runSpacing: 8, children: [
-                                _MetricChip(label: 'Words', value: '${_transcript.trim().split(RegExp(r'\\s+')).where((w) => w.isNotEmpty).length}'),
+                                _MetricChip(label: 'Words', value: '${_transcript.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length}'),
                                 _MetricChip(label: 'Sentences', value: '${_transcript.split(RegExp(r'[.!?]+')).where((s) => s.trim().isNotEmpty).length}'),
-                                _MetricChip(label: 'Est. time', value: '${((_transcript.trim().split(RegExp(r'\\s+')).where((w) => w.isNotEmpty).length / 120) * 60).round()} sec'),
+                                _MetricChip(label: 'Est. time', value: '${((_transcript.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length / 120) * 60).round()} sec'),
                               ]),
                               const SizedBox(height: 12),
                               Text(
-                                _transcript.trim().split(RegExp(r'\\s+')).where((w) => w.isNotEmpty).length < 25
+                                _transcript.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length < 25
                                   ? 'Try to add one more reason or example. Aim for 25–60 words to develop your answer.'
                                   : 'Good practice length. Try again and make your answer clearer, with a specific example and natural pauses.',
                                 style: const TextStyle(color: Color(0xFFE1ECF8), fontSize: 13, height: 1.5),
