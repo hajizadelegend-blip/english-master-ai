@@ -21,7 +21,7 @@ class SpeakingTextMetrics {
   static String csvCell(String? value) {
     final raw = value ?? '';
     // Prevent spreadsheet formula injection when CSV is opened in Excel/Sheets.
-    final safe = RegExp(r'^\\s*[=+\\-@]').hasMatch(raw) ? "'$raw" : raw;
+    final safe = RegExp(r'^\s*[=+\-@]').hasMatch(raw) ? "'$raw" : raw;
     return '"${safe.replaceAll('"', '""')}"';
   }
 }
