@@ -54,46 +54,46 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
   static const _lessons = <String, _Lesson>{
     'vocabulary': _Lesson('Everyday greetings', 'Learn five useful greetings.', 'Hello = سلام • Goodbye = خداحافظ • Please = لطفاً • Thank you = تشکر • Sorry = ببخشید', 'Which phrase means «تشکر»?', ['Please', 'Thank you', 'Goodbye'], 1, '“Thank you” is used to show gratitude.'),
     'grammar': _Lesson('The verb “to be”', 'Use am, is and are.', 'I am a student. You are kind. He is happy. Use am with I, is with he/she/it, and are with you/we/they.', 'Choose the correct sentence.', ['She are happy.', 'She am happy.', 'She is happy.'], 2, 'Use “is” with she: She is happy.'),
-    'listening': _Lesson('Understand an introduction', 'Practice comprehension from a short transcript.', 'Listen to the introduction, then answer the question.', 'Where is Sara from?', ['Kabul', 'Herat', 'London'], 1, 'Sara says she is from Herat.'),
+    'listening': _Lesson('Understand an introduction', 'Listen to Sara’s short introduction, then answer.', 'Listening script: “Hello, my name is Sara. I am from Herat. I am learning English.”', 'Where is Sara from?', ['Kabul', 'Herat', 'London'], 1, 'Sara says she is from Herat.'),
     'writing': _Lesson('Write a simple introduction', 'Build a clear sentence about yourself.', 'Use this pattern: “My name is ___. I am from ___.” Start with a capital letter and finish with a full stop.', 'Which sentence is written correctly?', ['my name is Ali', 'My name is Ali.', 'My Name is ali'], 1, 'Start with a capital letter and end with a full stop.'),
     'reading': _Lesson('Read a short profile', 'Find facts in a short paragraph.', '“Omar is 18 years old. He lives in Herat. He likes books and football.”', 'What does Omar like?', ['Books and football', 'Cooking and music', 'Cars and films'], 0, 'The paragraph says Omar likes books and football.'),
-    'speaking': _Lesson('Introduce yourself', 'Prepare a short spoken introduction.', 'Say aloud: “Hello. My name is ___. I am from ___. I am learning English.” Recording and pronunciation scoring are not connected yet.', 'Which is a good opening?', ['Hello, my name is ___.', 'Yesterday because blue.', 'At the under table.'], 0, 'Practice saying the sentence aloud three times. Voice feedback will be added with speech services.'),
+    'speaking': _Lesson('Introduce yourself', 'Prepare a short spoken introduction.', 'Say aloud: “Hello. My name is ___. I am from ___. I am learning English.” Use the microphone to practise saying this sentence aloud.', 'Which is a good opening?', ['Hello, my name is ___.', 'Yesterday because blue.', 'At the under table.'], 0, 'Practice saying the sentence aloud three times. Your recognized words will appear below.'),
   };
 
   static const _dayTwoLessons = <String, _Lesson>{
     'vocabulary': _Lesson('People and family', 'Name people close to you.', 'mother = مادر • father = پدر • sister = خواهر • brother = برادر • friend = دوست', 'What does “sister” mean?', ['برادر', 'خواهر', 'دوست'], 1, 'Sister means خواهر.'),
     'grammar': _Lesson('This and that', 'Use this for something near and that for something farther away.', 'This is my book. That is your house. Use this for a nearby singular thing and that for a farther singular thing.', 'Choose the correct sentence for a book in your hand.', ['That are my book.', 'This is my book.', 'These is my book.'], 1, 'Use “This is” for one nearby thing.'),
-    'listening': _Lesson('Listen for personal details', 'Read a short dialogue and find a detail.', 'Text transcript (audio is not connected yet): “My friend Mina has one brother and two sisters.”', 'How many sisters does Mina have?', ['One', 'Two', 'Three'], 1, 'The transcript says Mina has two sisters.'),
+    'listening': _Lesson('Listen for personal details', 'Read a short dialogue and find a detail.', 'Listening script: “My friend Mina has one brother and two sisters.”', 'How many sisters does Mina have?', ['One', 'Two', 'Three'], 1, 'The transcript says Mina has two sisters.'),
     'writing': _Lesson('Describe your family', 'Write a simple sentence about family.', 'Pattern: “I have one brother.” Use “a” before one singular countable noun when needed.', 'Which sentence is correct?', ['I has a sister.', 'I have a sister.', 'I having sister.'], 1, 'Use “I have” to talk about what you have.'),
     'reading': _Lesson('A family profile', 'Find information in a short paragraph.', '“Laila lives with her parents. She has one brother. Her brother is a student.”', 'Who does Laila live with?', ['Her parents', 'Her teacher', 'Her friends'], 0, 'Laila lives with her parents.'),
-    'speaking': _Lesson('Talk about someone', 'Practise a short description aloud.', 'Say aloud: “This is my friend. His name is ___. He is kind.” Recording and pronunciation scoring are not connected yet.', 'Choose a clear introduction.', ['This my friend name.', 'This is my friend.', 'Friend is this my.'], 1, 'Practise the full sentence aloud three times.'),
+    'speaking': _Lesson('Talk about someone', 'Practise a short description aloud.', 'Say aloud: “This is my friend. His name is ___. He is kind.” Use the microphone to practise saying this sentence aloud.', 'Choose a clear introduction.', ['This my friend name.', 'This is my friend.', 'Friend is this my.'], 1, 'Practise the full sentence aloud three times.'),
   };
 
   static const _dayThreeLessons = <String, _Lesson>{
     'vocabulary': _Lesson('Rooms and places', 'Name common rooms and places.', 'kitchen = آشپزخانه • bedroom = اتاق خواب • bathroom = حمام • living room = اتاق نشیمن • garden = باغچه', 'Where do you usually sleep?', ['Kitchen', 'Bedroom', 'Garden'], 1, 'A bedroom is where you usually sleep.'),
     'grammar': _Lesson('There is and there are', 'Describe one thing or more than one thing.', 'Use “There is” with one thing: There is a table. Use “There are” with more than one: There are two chairs.', 'Choose the correct sentence.', ['There are a sofa.', 'There is two rooms.', 'There are two rooms.'], 2, 'Use “There are” with plural nouns.'),
-    'listening': _Lesson('Find a place in a description', 'Read a short description and identify a room.', 'Text transcript (audio is not connected yet): “Our kitchen is next to the living room. There is a small table in the kitchen.”', 'Where is the small table?', ['In the kitchen', 'In the garden', 'In the bedroom'], 0, 'The transcript places the table in the kitchen.'),
+    'listening': _Lesson('Find a place in a description', 'Read a short description and identify a room.', 'Listening script: “Our kitchen is next to the living room. There is a small table in the kitchen.”', 'Where is the small table?', ['In the kitchen', 'In the garden', 'In the bedroom'], 0, 'The transcript places the table in the kitchen.'),
     'writing': _Lesson('Describe a room', 'Write a simple sentence about a room.', 'Pattern: “There is a bed in my bedroom.” Remember: use “a” before one singular countable noun.', 'Which sentence is correct?', ['There is a bed in my room.', 'There are a bed in my room.', 'There is bed my room.'], 0, '“There is a bed” describes one bed.'),
     'reading': _Lesson('Read a home description', 'Find details in a short paragraph.', '“Nadia’s home has three rooms. There is a kitchen and two bedrooms. The garden is small.”', 'How many bedrooms are there?', ['One', 'Two', 'Three'], 1, 'The text says there are two bedrooms.'),
-    'speaking': _Lesson('Describe your home', 'Practise describing a place aloud.', 'Say aloud: “There is a living room in my home. There are two bedrooms.” Recording and pronunciation scoring are not connected yet.', 'Choose the correct phrase for three chairs.', ['There is three chairs.', 'There are three chairs.', 'There are a chair.'], 1, 'Use “There are” with three chairs.'),
+    'speaking': _Lesson('Describe your home', 'Practise describing a place aloud.', 'Say aloud: “There is a living room in my home. There are two bedrooms.” Use the microphone to practise saying this sentence aloud.', 'Choose the correct phrase for three chairs.', ['There is three chairs.', 'There are three chairs.', 'There are a chair.'], 1, 'Use “There are” with three chairs.'),
   };
 
   static const _dayFourLessons = <String, _Lesson>{
     'vocabulary': _Lesson('Daily routines', 'Learn common everyday actions.', 'wake up = بیدار شدن • have breakfast = صبحانه خوردن • go to work = به کار رفتن • study = درس خواندن • go to bed = خوابیدن', 'What does “wake up” mean?', ['خوابیدن', 'بیدار شدن', 'درس خواندن'], 1, 'Wake up means بیدار شدن.'),
     'grammar': _Lesson('Present simple', 'Use the present simple for habits and routines.', 'Use the base verb with I/you/we/they: “I study.” Add -s with he/she/it: “She studies.”', 'Choose the correct sentence.', ['He study every day.', 'He studies every day.', 'He studying every day.'], 1, 'Use studies with he.'),
-    'listening': _Lesson('A daily schedule', 'Find routine details in a short transcript.', 'Text transcript (audio is not connected yet): “Mina wakes up at seven. She has breakfast at half past seven and studies English in the evening.”', 'When does Mina study English?', ['In the morning', 'At noon', 'In the evening'], 2, 'Mina studies English in the evening.'),
+    'listening': _Lesson('A daily schedule', 'Find routine details in a short transcript.', 'Listening script: “Mina wakes up at seven. She has breakfast at half past seven and studies English in the evening.”', 'When does Mina study English?', ['In the morning', 'At noon', 'In the evening'], 2, 'Mina studies English in the evening.'),
     'writing': _Lesson('Write about your routine', 'Build a sentence about a daily habit.', 'Pattern: “I study English every day.” Use the base verb with I.', 'Which sentence is correct?', ['I studies English every day.', 'I study English every day.', 'I studying English every day.'], 1, 'Use “I study”, not “I studies”.'),
     'reading': _Lesson('Read about a routine', 'Understand a short daily schedule.', '“Omid gets up early. He walks to school at eight. After school, he reads a book and helps his family.”', 'How does Omid go to school?', ['By bus', 'By car', 'On foot'], 2, 'He walks to school, so he goes on foot.'),
-    'speaking': _Lesson('Talk about your day', 'Practise describing a daily routine aloud.', 'Say aloud: “I wake up at seven. I study English in the evening.” Recording and pronunciation scoring are not connected yet.', 'Choose the correct sentence.', ['She study at night.', 'She studies at night.', 'She studying at night.'], 1, 'With she, use “studies”.'),
+    'speaking': _Lesson('Talk about your day', 'Practise describing a daily routine aloud.', 'Say aloud: “I wake up at seven. I study English in the evening.” Use the microphone to practise saying this sentence aloud.', 'Choose the correct sentence.', ['She study at night.', 'She studies at night.', 'She studying at night.'], 1, 'With she, use “studies”.'),
   };
 
   static const _dayFiveLessons = <String, _Lesson>{
     'vocabulary': _Lesson('Food and drinks', 'Learn common food and drink words.', 'bread = نان • rice = برنج • water = آب • tea = چای • apple = سیب', 'Which word means «آب»?', ['Tea', 'Water', 'Bread'], 1, 'Water means آب.'),
     'grammar': _Lesson('Countable and uncountable nouns', 'Use some with plural or uncountable nouns.', 'Use “some” in positive sentences: “some apples”, “some rice”. Use “a/an” with one countable item: “an apple”.', 'Choose the correct phrase.', ['an rice', 'some rice', 'a rice'], 1, 'Rice is uncountable, so use “some rice”.'),
-    'listening': _Lesson('Ordering a drink', 'Understand a short café conversation.', 'Text transcript (audio is not connected yet): “Customer: Can I have a cup of tea, please? Server: Of course. Anything else? Customer: A glass of water, please.”', 'What does the customer order first?', ['Coffee', 'Tea', 'Juice'], 1, 'The customer first asks for a cup of tea.'),
+    'listening': _Lesson('Ordering a drink', 'Understand a short café conversation.', 'Listening script: “Customer: Can I have a cup of tea, please? Server: Of course. Anything else? Customer: A glass of water, please.”', 'What does the customer order first?', ['Coffee', 'Tea', 'Juice'], 1, 'The customer first asks for a cup of tea.'),
     'writing': _Lesson('Write a food request', 'Make a polite request.', 'Pattern: “Can I have some water, please?” Use “Can I have…?” to ask politely.', 'Which request is polite and correct?', ['Can I have some water, please?', 'Give water now.', 'I water have.'], 0, '“Can I have… please?” is a polite request.'),
     'reading': _Lesson('Read a simple menu', 'Find food and drink information.', '“Today’s menu: rice and chicken, vegetable soup, tea, water and apple juice.”', 'Which drink is listed on the menu?', ['Tea', 'Milkshake', 'Lemon soda'], 0, 'Tea is listed on the menu.'),
-    'speaking': _Lesson('Talk about food you like', 'Practise saying what you like.', 'Say aloud: “I like apples. I drink water every day.” Recording and pronunciation scoring are not connected yet.', 'Choose the correct sentence.', ['I likes tea.', 'I like tea.', 'I liking tea.'], 1, 'Use “I like”, not “I likes”.'),
+    'speaking': _Lesson('Talk about food you like', 'Practise saying what you like.', 'Say aloud: “I like apples. I drink water every day.” Use the microphone to practise saying this sentence aloud.', 'Choose the correct sentence.', ['I likes tea.', 'I like tea.', 'I liking tea.'], 1, 'Use “I like”, not “I likes”.'),
   };
 
 
@@ -160,10 +160,10 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
   ) => {
     'vocabulary': _vocabularyLesson(vocabularyTitle, vocabulary),
     'grammar': _Lesson(grammarTitle, 'Learn today’s grammar point and apply it.', grammar, 'Which statement best describes $grammarTitle?', [grammar, 'Use any verb form randomly.', 'Grammar has no patterns.'], 0, 'Use the rule in your own sentence.'),
-    'listening': _Lesson(listeningTitle, 'Read the listening script carefully and answer.', 'Listening script (audio playback is not connected yet): $listeningText', listeningPrompt, listeningChoices, listeningCorrect, 'Listen for the key detail. Audio playback will be integrated with speech services.'),
+    'listening': _Lesson(listeningTitle, 'Read the listening script carefully and answer.', 'Listening script: $listeningText', listeningPrompt, listeningChoices, listeningCorrect, 'Listen for the key detail. Play the listening script above, then answer.'),
     'writing': _Lesson(writingTitle, 'Practise writing with today’s language.', writingText, writingPrompt, writingChoices, writingCorrect, 'Write your own sentence using today’s pattern.'),
     'reading': _Lesson(readingTitle, 'Read and find the requested information.', readingText, readingPrompt, readingChoices, readingCorrect, 'Find the answer in the reading passage.'),
-    'speaking': _Lesson(speakingTitle, 'Say the example aloud and practise clearly.', '$speakingText Recording and pronunciation scoring are not connected yet.', 'What should you do to practise speaking?', ['Say the example aloud and repeat it', 'Only look at the screen', 'Skip the practice'], 0, 'Repeat aloud three times; audio recording and pronunciation scoring will be added later.'),
+    'speaking': _Lesson(speakingTitle, 'Say the example aloud and practise clearly.', '$speakingText Use the microphone to practise saying this sentence aloud.', 'What should you do to practise speaking?', ['Say the example aloud and repeat it', 'Only look at the screen', 'Skip the practice'], 0, 'Repeat aloud three times; audio recording and pronunciation scoring will be added later.'),
   };
 
 
@@ -187,6 +187,26 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
         correctIndex: lesson.correct,
         points: points[i],
       );
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _tts.setStartHandler(() {
+      if (mounted) setState(() => _isPlayingAudio = true);
+    });
+    _tts.setCompletionHandler(() {
+      if (mounted) setState(() => _isPlayingAudio = false);
+    });
+    _tts.setCancelHandler(() {
+      if (mounted) setState(() => _isPlayingAudio = false);
+    });
+    _tts.setErrorHandler((message) {
+      if (mounted) setState(() {
+        _isPlayingAudio = false;
+        _error = 'Audio error: $message';
+      });
     });
   }
 
@@ -524,24 +544,44 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
 
   Future<void> _playLessonAudio(_Lesson lesson) async {
     if (_isPlayingAudio) return;
+    final text = _spokenLessonText(lesson).trim();
+    if (text.isEmpty) {
+      setState(() => _error = 'There is no lesson text available to play.');
+      return;
+    }
     setState(() { _error = null; _isPlayingAudio = true; });
     try {
+      await _tts.stop();
       await _tts.setLanguage('en-US');
       final prefs = await SharedPreferences.getInstance();
       final rate = prefs.getDouble('english_master_voice_rate') ?? 0.42;
       await _tts.setSpeechRate(rate.clamp(0.25, 0.65).toDouble());
+      await _tts.setVolume(1.0);
       await _tts.setPitch(1.0);
       await _tts.awaitSpeakCompletion(true);
-      await _tts.speak(_spokenLessonText(lesson));
+      final result = await _tts.speak(text);
+      if (result == 0 && mounted) {
+        setState(() {
+          _isPlayingAudio = false;
+          _error = 'The device could not start audio. Check media volume and browser sound permission.';
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _error = 'Audio playback is unavailable on this device or browser.');
+      if (mounted) setState(() {
+        _isPlayingAudio = false;
+        _error = 'Audio playback failed. Check device/browser sound permission and try again.';
+      });
     } finally {
       if (mounted) setState(() => _isPlayingAudio = false);
     }
   }
 
   Future<void> _stopLessonAudio() async {
-    await _tts.stop();
+    try {
+      await _tts.stop();
+    } catch (_) {
+      // Keep the lesson usable if the platform cannot stop its speech engine.
+    }
     if (mounted) setState(() => _isPlayingAudio = false);
   }
 
