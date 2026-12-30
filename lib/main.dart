@@ -476,7 +476,21 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                             width: double.infinity,
                             padding: const EdgeInsets.all(15),
                             decoration: BoxDecoration(color: const Color(0xFF07182B), borderRadius: BorderRadius.circular(13)),
-                            child: SelectableText(_transcript, style: const TextStyle(fontSize: 15, height: 1.6)),
+                            child: TextField(
+                              controller: TextEditingController(text: _transcript)
+                                ..selection = TextSelection.collapsed(offset: _transcript.length),
+                              onChanged: (value) => setState(() => _transcript = value),
+                              maxLines: 5,
+                              minLines: 2,
+                              keyboardType: TextInputType.multiline,
+                              style: const TextStyle(fontSize: 15, height: 1.6, color: Color(0xFFF0F6FD)),
+                              decoration: const InputDecoration(
+                                border: InputBorder.none,
+                                isDense: true,
+                                hintText: 'Your recognised words will appear here. You can edit them before sending.',
+                                hintStyle: TextStyle(color: Color(0xFF91A9C2), fontSize: 13),
+                              ),
+                            ),
                           ),
                         ],
                         if (_transcript.trim().isNotEmpty) ...[
