@@ -80,6 +80,21 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   bool _error = false;
   _Prompt get _prompt => _prompts[_index];
 
+  int get _fillerWordCount {
+    return RegExp(r'\\b(um+|uh+|erm+)\\b|\\byou know\\b', caseSensitive: false)
+        .allMatches(_transcript).length;
+  }
+
+  void _resetAttempt() {
+    if (_listening) _speech.stop();
+    setState(() {
+      _transcript = '';
+      _listening = false;
+      _message = null;
+      _error = false;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -373,6 +388,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                                 _MetricChip(label: 'Words', value: '${_transcript.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length}'),
                                 _MetricChip(label: 'Sentences', value: '${_transcript.split(RegExp(r'[.!?]+')).where((s) => s.trim().isNotEmpty).length}'),
                                 _MetricChip(label: 'Est. time', value: '${((_transcript.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length / 120) * 60).round()} sec'),
+                                _MetricChip(label: 'Fillers', value: '$_fillerWordCount'),
                               ]),
                               const SizedBox(height: 12),
                               Text(
@@ -381,6 +397,11 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                                   : 'Good practice length. Try again and make your answer clearer, with a specific example and natural pauses.',
                                 style: const TextStyle(color: Color(0xFFE1ECF8), fontSize: 13, height: 1.5),
                               ),
+                              const SizedBox(height: 7),
+                              if (_fillerWordCount > 0) ...[
+                                const SizedBox(height: 7),
+                                Text('You used $_fillerWordCount filler expression(s) such as “um” or “uh”. Pause silently instead when you need time to think.', style: const TextStyle(color: Color(0xFFE1ECF8), fontSize: 12, height: 1.45)),
+                              ],
                               const SizedBox(height: 7),
                               const Text('This is a transcript-based practice guide, not an AI grammar or pronunciation score.', style: TextStyle(color: Color(0xFF91A9C2), fontSize: 11, height: 1.4)),
                             ]),
@@ -397,6 +418,22 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                       ]),
                     ),
                     const SizedBox(height: 22),
+                    if (_transcript.trim().isNotEmpty) ...[
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _resetAttempt,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Try this topic again'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFFB9DCFF),
+                            side: const BorderSide(color: Color(0xFF31577E)),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     Row(children: [
                       Expanded(child: OutlinedButton.icon(
                         onPressed: () => _changePrompt(-1),
