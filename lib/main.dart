@@ -98,6 +98,20 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   final List<String> _conversationHistory = [];
   _Prompt get _prompt => _prompts[_index];
 
+  int get _totalSavedWords => _savedSessions.fold<int>(
+        0, (sum, session) => sum + (int.tryParse(session['words'] ?? '') ?? 0));
+
+  int get _sessionsThisWeek {
+    final cutoff = DateTime.now().subtract(const Duration(days: 7));
+    return _savedSessions.where((session) {
+      final date = DateTime.tryParse(session['date'] ?? '');
+      return date != null && !date.isBefore(cutoff);
+    }).length;
+  }
+
+  int get _averageWordsPerSession =>
+      _savedSessions.isEmpty ? 0 : (_totalSavedWords / _savedSessions.length).round();
+
   int get _fillerWordCount {
     return RegExp(r'\b(um+|uh+|erm+)\b|\byou know\b', caseSensitive: false)
         .allMatches(_transcript).length;
@@ -817,6 +831,18 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                             const Expanded(child: Text('YOUR PRACTICE HISTORY', style: TextStyle(color: Color(0xFF83BFFF), fontSize: 11, letterSpacing: 1.4, fontWeight: FontWeight.w800))),
                             Text('${_savedSessions.length}/30', style: const TextStyle(color: Color(0xFF91A9C2), fontSize: 11)),
                           ]),
+                          const SizedBox(height: 14),
+                          if (!_historyLoading && _savedSessions.isNotEmpty)
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                _MetricChip(label: 'SESSIONS', value: '${_savedSessions.length}'),
+                                _MetricChip(label: 'LAST 7 DAYS', value: '$_sessionsThisWeek'),
+                                _MetricChip(label: 'TOTAL WORDS', value: '$_totalSavedWords'),
+                                _MetricChip(label: 'AVG. WORDS', value: '$_averageWordsPerSession'),
+                              ],
+                            ),
                           const SizedBox(height: 10),
                           if (_historyLoading)
                             const LinearProgressIndicator()
