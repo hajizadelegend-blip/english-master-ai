@@ -186,6 +186,23 @@ class _SpeakingHomeState extends State<SpeakingHome> {
     return best;
   }
 
+  List<int> get _monthlyWordTotals {
+    final today = DateTime.now();
+    final end = DateTime(today.year, today.month, today.day);
+    final start = end.subtract(const Duration(days: 27));
+    return List<int>.generate(4, (week) {
+      final bucketStart = start.add(Duration(days: week * 7));
+      final bucketEnd = bucketStart.add(const Duration(days: 7));
+      return _savedSessions.where((session) {
+        final date = DateTime.tryParse(session['date'] ?? '');
+        if (date == null) return false;
+        final day = DateTime(date.year, date.month, date.day);
+        return !day.isBefore(bucketStart) && day.isBefore(bucketEnd);
+      }).fold<int>(
+        0, (sum, session) => sum + (int.tryParse(session['words'] ?? '') ?? 0));
+    });
+  }
+
   List<int> get _weeklyWordTotals {
     final today = DateTime.now();
     return List<int>.generate(7, (index) {
@@ -1018,6 +1035,13 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                           ],
                           if (!_historyLoading && _savedSessions.isNotEmpty) ...[
                             const SizedBox(height: 18),
+                            const Text('MONTHLY TREND · LAST 28 DAYS',
+                                style: TextStyle(color: Color(0xFF91A9C2), fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 10),
+                            _MonthlyProgressChart(values: _monthlyWordTotals),
+                          ],
+                          if (!_historyLoading && _savedSessions.isNotEmpty) ...[
+                            const SizedBox(height: 18),
                             const Text('WORDS PRACTISED · LAST 7 DAYS',
                                 style: TextStyle(color: Color(0xFF91A9C2), fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 10),
@@ -1095,6 +1119,52 @@ class _StreakMilestone extends StatelessWidget {
               fontWeight: FontWeight.w700,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MonthlyProgressChart extends StatelessWidget {
+  const _MonthlyProgressChart({required this.values});
+
+  final List<int> values;
+
+  @override
+  Widget build(BuildContext context) {
+    const labels = ['4w ago', '3w ago', '2w ago', 'This week'];
+    final maxValue = values.fold<int>(0, (max, value) => value > max ? value : max);
+    return SizedBox(
+      height: 126,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (int i = 0; i < values.length; i++)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(values[i].toString(),
+                        style: const TextStyle(color: Color(0xFF91A9C2), fontSize: 10)),
+                    const SizedBox(height: 6),
+                    Container(
+                      height: maxValue == 0 ? 4 : 62 * values[i] / maxValue + 4,
+                      decoration: BoxDecoration(
+                        color: values[i] == 0
+                            ? const Color(0xFF1B3550)
+                            : const Color(0xFF63B5FF),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(labels[i],
+                        style: const TextStyle(color: Color(0xFF91A9C2), fontSize: 9)),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
