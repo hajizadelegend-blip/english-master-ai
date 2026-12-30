@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'firebase_options.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const EnglishMasterAI());
 }
 
@@ -78,6 +83,9 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   String _transcript = '';
   String? _message;
   bool _error = false;
+  bool _reviewing = false;
+  String? _aiFeedback;
+  String? _aiError;
   _Prompt get _prompt => _prompts[_index];
 
   int get _fillerWordCount {
@@ -90,9 +98,49 @@ class _SpeakingHomeState extends State<SpeakingHome> {
     setState(() {
       _transcript = '';
       _listening = false;
+      _aiFeedback = null;
+      _aiError = null;
       _message = null;
       _error = false;
     });
+  }
+
+  Future<void> _reviewSpeaking() async {
+    final transcript = _transcript.trim();
+    if (transcript.isEmpty || _reviewing) return;
+    setState(() {
+      _reviewing = true;
+      _aiFeedback = null;
+      _aiError = null;
+    });
+    try {
+      // An anonymous Firebase account gives the callable a stable, private UID.
+      if (FirebaseAuth.instance.currentUser == null) {
+        await FirebaseAuth.instance.signInAnonymously();
+      }
+      final callable = FirebaseFunctions.instance.httpsCallable('reviewSpeakingResponse');
+      final result = await callable.call({
+        'transcript': transcript,
+        'prompt': _prompt.instruction,
+      });
+      final data = Map<String, dynamic>.from(result.data as Map);
+      if (!mounted) return;
+      setState(() => _aiFeedback = data['feedback'] as String? ?? 'No feedback was returned.');
+    } on FirebaseFunctionsException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _aiError = error.code == 'unauthenticated'
+            ? 'Sign-in is required. Please try again.'
+            : error.code == 'failed-precondition'
+                ? 'AI feedback is not configured yet. The site administrator must configure the Gemini secret and deploy the function.'
+                : error.message ?? 'AI review failed. Please try again.';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _aiError = 'Could not connect to the AI coach. Check your connection and try again.');
+    } finally {
+      if (mounted) setState(() => _reviewing = false);
+    }
   }
 
   @override
@@ -225,6 +273,8 @@ class _SpeakingHomeState extends State<SpeakingHome> {
     setState(() {
       _index = (_index + delta + _prompts.length) % _prompts.length;
       _transcript = '';
+      _aiFeedback = null;
+      _aiError = null;
       _listening = false;
       _playing = false;
       _message = null;
@@ -406,6 +456,54 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                               const Text('This is a transcript-based practice guide, not an AI grammar or pronunciation score.', style: TextStyle(color: Color(0xFF91A9C2), fontSize: 11, height: 1.4)),
                             ]),
                           ),
+                        ],
+                        if (_transcript.trim().isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: _reviewing ? null : _reviewSpeaking,
+                              icon: _reviewing
+                                  ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                  : const Icon(Icons.auto_awesome_rounded),
+                              label: Text(_reviewing ? 'AI is reviewing your answer…' : 'Get AI speaking feedback'),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xFF2467A8),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(vertical: 14),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Your transcript is sent securely to the AI coach for grammar and naturalness feedback. Audio is not sent.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Color(0xFF91A9C2), fontSize: 11, height: 1.4),
+                          ),
+                          if (_aiError != null) ...[
+                            const SizedBox(height: 10),
+                            Text(_aiError!, style: const TextStyle(color: Color(0xFFFFA8A8), fontSize: 12, height: 1.4)),
+                          ],
+                          if (_aiFeedback != null) ...[
+                            const SizedBox(height: 14),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF081B31),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: const Color(0xFF4677A9)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('AI COACH FEEDBACK', style: TextStyle(color: Color(0xFF83BFFF), fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.w800)),
+                                  const SizedBox(height: 10),
+                                  SelectableText(_aiFeedback!, style: const TextStyle(color: Color(0xFFEAF4FF), fontSize: 13, height: 1.6)),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
                         if (_message != null) ...[
                           const SizedBox(height: 14),
