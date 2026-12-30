@@ -622,6 +622,65 @@ export const askMasterAI = onCall({ secrets: [geminiApiKey] }, async (request) =
 });
 
 
+/**
+ * Reviews a spoken-answer transcript with Gemini. Audio is not uploaded or scored.
+ * A per-user cooldown limits repeated calls from the client.
+ */
+export const reviewSpeakingResponse = onCall({ secrets: [geminiApiKey] }, async (request) => {
+  const uid = requireUid(request);
+  const payload = request.data as { transcript?: unknown; prompt?: unknown };
+  const transcript = typeof payload?.transcript === "string" ? payload.transcript.trim() : "";
+  const prompt = typeof payload?.prompt === "string" ? payload.prompt.trim() : "";
+  if (!transcript || transcript.length > 2500 || prompt.length > 500) {
+    throw new HttpsError("invalid-argument", "Submit a speaking transcript up to 2,500 characters and a short topic.");
+  }
+  const key = geminiApiKey.value();
+  if (!key) {
+    throw new HttpsError("failed-precondition", "Speaking AI is not configured. Add GEMINI_API_KEY in Firebase Secret Manager.");
+  }
+
+  const usageRef = db.doc(`users/${uid}/aiUsage/speaking-review`);
+  const now = Date.now();
+  await db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(usageRef);
+    const lastRequestAt = snapshot.get("lastRequestAt");
+    if (typeof lastRequestAt === "number" && now - lastRequestAt < 15000) {
+      throw new HttpsError("resource-exhausted", "Please wait 15 seconds before requesting another review.");
+    }
+    transaction.set(usageRef, { lastRequestAt: now, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  });
+
+  let response: Response;
+  try {
+    response = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{
+              text: "You are a supportive English speaking coach. Review only the supplied speech-to-text transcript, not audio. Give concise, learner-friendly feedback in this exact structure: 1) Corrected answer: rewrite the learner's answer while preserving meaning. 2) Key improvements: identify up to three real grammar or word-choice issues; if none, say the answer is grammatically sound. 3) More natural phrase: give one useful alternative. 4) Next speaking tip: one practical tip related to the topic. Use simple Persian for explanations, but keep corrected examples in English. Never claim to assess pronunciation, accent, fluency timing, or anything not evidenced by the transcript."
+            }],
+          },
+          contents: [{ role: "user", parts: [{ text: "Speaking topic: " + (prompt || "Free speaking") + "\\nTranscript: " + transcript }] }],
+          generationConfig: { temperature: 0.25, maxOutputTokens: 650 },
+        }),
+      },
+    );
+  } catch (_) {
+    throw new HttpsError("unavailable", "The speaking coach could not reach its language service.");
+  }
+  if (!response.ok) throw new HttpsError("unavailable", "The speaking coach is temporarily unavailable.");
+  const result = await response.json() as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const feedback = result.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim();
+  if (!feedback) throw new HttpsError("unavailable", "The speaking coach returned no feedback.");
+  return { feedback };
+});
+
+
 /** AI writing feedback for a learner's own English sentence. */
 export const reviewEnglishWriting = onCall({ secrets: [geminiApiKey] }, async (request) => {
   requireUid(request);
