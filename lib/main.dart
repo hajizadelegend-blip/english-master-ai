@@ -125,6 +125,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
       final result = await callable.call({
         'transcript': transcript,
         'topic': _prompt.title,
+        'level': _prompt.level,
         'history': _conversationHistory,
       });
       final data = Map<String, dynamic>.from(result.data as Map);
@@ -404,7 +405,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                           const SizedBox(width: 8),
                           const Text('SPEAKING TIP', style: TextStyle(color: Color(0xFF8BC5FF), fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 1.5)),
                           const Spacer(),
-                          Text(_prompt.level.toUpperCase(), style: const TextStyle(color: Color(0xFF91A9C2), fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
+                          Text('${_prompt.level.toUpperCase()} · ADAPTIVE', style: const TextStyle(color: Color(0xFF91A9C2), fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
                         ]),
                         const SizedBox(height: 12),
                         Text(_prompt.tip, style: const TextStyle(fontSize: 15, height: 1.55, color: Color(0xFFE1ECF8))),
