@@ -10,8 +10,7 @@ import '../services/learning_progress_store.dart';
 import '../services/gamification_store.dart';
 import '../services/firebase_wallet_repository.dart';
 
-/// Beginner Day 1 lessons. Listening and Speaking are guided text activities
-/// until real audio playback, recording and speech scoring are integrated.
+/// Beginner lessons with spoken lesson playback and device/browser speech recognition.
 class DayOneLessonScreen extends StatefulWidget {
   const DayOneLessonScreen({
     super.key,
@@ -289,13 +288,13 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                if (widget.activityId == 'listening' || widget.activityId == 'speaking' || widget.activityId == 'vocabulary') ...[
+                if (widget.activityId.isNotEmpty) ...[
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: _isPlayingAudio ? _stopLessonAudio : () => _playLessonAudio(lesson),
                       icon: Icon(_isPlayingAudio ? Icons.stop_circle_outlined : Icons.volume_up_rounded),
-                      label: Text(_isPlayingAudio ? 'Stop audio' : widget.activityId == 'listening' ? 'Play listening audio' : widget.activityId == 'vocabulary' ? 'Hear vocabulary' : 'Hear an example'),
+                      label: Text(_isPlayingAudio ? 'Stop audio' : widget.activityId == 'listening' ? 'Play listening audio' : widget.activityId == 'vocabulary' ? 'Hear vocabulary' : widget.activityId == 'speaking' ? 'Hear an example' : 'Listen to lesson'),
                     ),
                   ),
                   const SizedBox(height: 16),
