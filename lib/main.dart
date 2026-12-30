@@ -346,7 +346,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   Future<void> _loadSessionHistory() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      _dailyGoalMinutes = (prefs.getInt('speaking_daily_goal_minutes') ?? 10).clamp(5, 30);
+      _dailyGoalMinutes = (prefs.getInt('speaking_daily_goal_minutes') ?? 10).clamp(5, 30).toInt();
       final raw = prefs.getString('speaking_session_history_v1');
       if (raw != null) {
         final decoded = jsonDecode(raw) as List<dynamic>;
@@ -362,7 +362,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   }
 
   Future<void> _saveDailyGoal(int minutes) async {
-    final safeMinutes = minutes.clamp(5, 30);
+    final safeMinutes = minutes.clamp(5, 30).toInt();
     setState(() => _dailyGoalMinutes = safeMinutes);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('speaking_daily_goal_minutes', safeMinutes);
@@ -956,10 +956,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                               label: '$_dailyGoalMinutes min',
                               activeColor: const Color(0xFF4D9BFF),
                               onChanged: (value) => setState(() => _dailyGoalMinutes = value.round()),
-                              onChangeEnd: (value) async {
-                                final prefs = await SharedPreferences.getInstance();
-                                await prefs.setInt('speaking_daily_goal_minutes', value.round());
-                              },
+                              onChangeEnd: (value) => _saveDailyGoal(value.round()),
                             ),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
