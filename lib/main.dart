@@ -99,15 +99,16 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   bool _historyLoading = true;
   final TextEditingController _historySearchController = TextEditingController();
   String _historyQuery = '';
+  bool _favoritesOnly = false;
 
   List<Map<String, String>> get _filteredSessions {
     final query = _historyQuery.trim().toLowerCase();
-    final matches = query.isEmpty
-        ? List<Map<String, String>>.from(_savedSessions)
-        : _savedSessions.where((session) {
-            final searchable = '${session['topic'] ?? ''} ${session['report'] ?? ''} ${session['date'] ?? ''}'.toLowerCase();
-            return searchable.contains(query);
-          }).toList();
+    final matches = _savedSessions.where((session) {
+      final searchable = '${session['topic'] ?? ''} ${session['report'] ?? ''} ${session['date'] ?? ''}'.toLowerCase();
+      final matchesQuery = query.isEmpty || searchable.contains(query);
+      final matchesFavorite = !_favoritesOnly || session['favorite'] == 'true';
+      return matchesQuery && matchesFavorite;
+    }).toList();
     matches.sort((a, b) {
       final aPinned = a['favorite'] == 'true';
       final bPinned = b['favorite'] == 'true';
@@ -1254,6 +1255,27 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                                 focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: const BorderSide(color: Color(0xFF4D9BFF))),
                               ),
                               style: const TextStyle(color: Color(0xFFE1ECF8), fontSize: 13),
+                            ),
+                            const SizedBox(height: 8),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: FilterChip(
+                                selected: _favoritesOnly,
+                                onSelected: (selected) => setState(() {
+                                  _favoritesOnly = selected;
+                                  _showAllSessions = false;
+                                }),
+                                avatar: Icon(
+                                  _favoritesOnly ? Icons.star_rounded : Icons.star_border_rounded,
+                                  size: 16,
+                                  color: const Color(0xFFFFD27A),
+                                ),
+                                label: Text(_favoritesOnly ? 'Showing favourites' : 'Favourites only'),
+                                selectedColor: const Color(0xFF24466A),
+                                backgroundColor: const Color(0xFF081B31),
+                                side: const BorderSide(color: Color(0xFF31577E)),
+                                labelStyle: const TextStyle(color: Color(0xFFB9D9FF), fontSize: 11),
+                              ),
                             ),
                             const SizedBox(height: 7),
                             Text('${_filteredSessions.length} matching session(s)', style: const TextStyle(color: Color(0xFF7289A2), fontSize: 10)),
