@@ -102,11 +102,19 @@ class _SpeakingHomeState extends State<SpeakingHome> {
 
   List<Map<String, String>> get _filteredSessions {
     final query = _historyQuery.trim().toLowerCase();
-    if (query.isEmpty) return _savedSessions;
-    return _savedSessions.where((session) {
-      final searchable = '${session['topic'] ?? ''} ${session['report'] ?? ''} ${session['date'] ?? ''}'.toLowerCase();
-      return searchable.contains(query);
-    }).toList();
+    final matches = query.isEmpty
+        ? List<Map<String, String>>.from(_savedSessions)
+        : _savedSessions.where((session) {
+            final searchable = '${session['topic'] ?? ''} ${session['report'] ?? ''} ${session['date'] ?? ''}'.toLowerCase();
+            return searchable.contains(query);
+          }).toList();
+    matches.sort((a, b) {
+      final aPinned = a['favorite'] == 'true';
+      final bPinned = b['favorite'] == 'true';
+      if (aPinned == bPinned) return 0;
+      return aPinned ? -1 : 1;
+    });
+    return matches;
   }
   final List<String> _conversationHistory = [];
   _Prompt get _prompt => _prompts[_index];
@@ -509,6 +517,17 @@ class _SpeakingHomeState extends State<SpeakingHome> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Practice history cleared.')),
     );
+  }
+
+  Future<void> _toggleSessionFavorite(Map<String, String> session) async {
+    final index = _savedSessions.indexOf(session);
+    if (index < 0) return;
+    final updated = _savedSessions.map((item) => Map<String, String>.from(item)).toList();
+    final current = updated[index]['favorite'] == 'true';
+    updated[index]['favorite'] = current ? 'false' : 'true';
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('speaking_session_history_v1', jsonEncode(updated));
+    if (mounted) setState(() => _savedSessions = updated);
   }
 
   Future<void> _deleteSession(Map<String, String> session) async {
@@ -1256,6 +1275,21 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                                   children: [
                                     Align(alignment: Alignment.centerLeft, child: SelectableText(session['report'] ?? '', style: const TextStyle(color: Color(0xFFE1ECF8), fontSize: 12, height: 1.5))),
                                     const SizedBox(height: 8),
+                                    Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: TextButton.icon(
+                                        onPressed: () => _toggleSessionFavorite(session),
+                                        icon: Icon(
+                                          session['favorite'] == 'true' ? Icons.star_rounded : Icons.star_border_rounded,
+                                          size: 17,
+                                        ),
+                                        label: Text(session['favorite'] == 'true' ? 'Remove from favourites' : 'Save as favourite'),
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: const Color(0xFFFFD27A),
+                                          visualDensity: VisualDensity.compact,
+                                        ),
+                                      ),
+                                    ),
                                     Align(
                                       alignment: Alignment.centerLeft,
                                       child: OutlinedButton.icon(
