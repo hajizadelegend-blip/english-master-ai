@@ -109,6 +109,23 @@ class _SpeakingHomeState extends State<SpeakingHome> {
     }).length;
   }
 
+  int get _todayPracticeSeconds {
+    final now = DateTime.now();
+    final words = _savedSessions.where((session) {
+      final date = DateTime.tryParse(session['date'] ?? '');
+      return date != null &&
+          date.year == now.year &&
+          date.month == now.month &&
+          date.day == now.day;
+    }).fold<int>(
+      0, (sum, session) => sum + (int.tryParse(session['words'] ?? '') ?? 0));
+    return (words / 120 * 60).round();
+  }
+
+  static const int _dailyGoalMinutes = 10;
+  double get _dailyGoalProgress =>
+      (_todayPracticeSeconds / (_dailyGoalMinutes * 60)).clamp(0.0, 1.0);
+
   int get _practiceStreakDays {
     final practicedDays = _savedSessions
         .map((session) => DateTime.tryParse(session['date'] ?? ''))
@@ -880,6 +897,35 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                                 _MetricChip(label: 'AVG. WORDS', value: '$_averageWordsPerSession'),
                               ],
                             ),
+                          if (!_historyLoading) ...[
+                            const SizedBox(height: 18),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('DAILY SPEAKING GOAL',
+                                    style: TextStyle(color: Color(0xFF91A9C2), fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+                                Text('${(_todayPracticeSeconds / 60).floor()} / $_dailyGoalMinutes min',
+                                    style: const TextStyle(color: Color(0xFF83BFFF), fontSize: 11, fontWeight: FontWeight.w700)),
+                              ],
+                            ),
+                            const SizedBox(height: 9),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: LinearProgressIndicator(
+                                value: _dailyGoalProgress,
+                                minHeight: 8,
+                                backgroundColor: const Color(0xFF1B3550),
+                                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF4D9BFF)),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              _dailyGoalProgress >= 1
+                                  ? 'Daily goal completed. Great work!'
+                                  : 'Keep practising to reach your 10-minute daily goal.',
+                              style: const TextStyle(color: Color(0xFF91A9C2), fontSize: 10),
+                            ),
+                          ],
                           if (!_historyLoading && _savedSessions.isNotEmpty) ...[
                             const SizedBox(height: 18),
                             const Text('WORDS PRACTISED · LAST 7 DAYS',
