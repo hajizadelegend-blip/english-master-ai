@@ -30,7 +30,7 @@ void main() {
     test('counts filler phrases case-insensitively', () {
       expect(
         SpeakingTextMetrics.countFillers('Um, I think, uh, you know, erm.'),
-        3,
+        4,
       );
     });
 
