@@ -970,6 +970,20 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                                       style: const TextStyle(color: Color(0xFFEAF4FF), fontSize: 13, height: 1.6),
                                     ),
                                   ),
+                                  const SizedBox(height: 8),
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: OutlinedButton.icon(
+                                      onPressed: () => _copySessionReport(_sessionReport!),
+                                      icon: const Icon(Icons.copy_rounded, size: 16),
+                                      label: const Text('Copy session report'),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: const Color(0xFFB9DCFF),
+                                        side: const BorderSide(color: Color(0xFF4677A9)),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                    ),
+                                  ),
                                 ],
                               ],
                             ),
