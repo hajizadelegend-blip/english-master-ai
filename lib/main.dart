@@ -476,7 +476,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                           ),
                           const SizedBox(height: 8),
                           const Text(
-                            'Your transcript is sent securely to the AI coach for grammar and naturalness feedback. Audio is not sent.',
+                            'Only the transcript is sent to the AI coach for grammar and naturalness feedback; this review does not upload an audio file.',
                             textAlign: TextAlign.center,
                             style: TextStyle(color: Color(0xFF91A9C2), fontSize: 11, height: 1.4),
                           ),
