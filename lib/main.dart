@@ -95,6 +95,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   bool _sessionReviewing = false;
   String? _sessionReport;
   List<Map<String, String>> _savedSessions = [];
+  bool _showAllSessions = false;
   bool _historyLoading = true;
   final List<String> _conversationHistory = [];
   _Prompt get _prompt => _prompts[_index];
@@ -1108,7 +1109,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                           else if (_savedSessions.isEmpty)
                             const Text('Your completed session reports will appear here.', style: TextStyle(color: Color(0xFF91A9C2), fontSize: 12))
                           else
-                            for (final session in _savedSessions.take(5))
+                            for (final session in _savedSessions.take(_showAllSessions ? _savedSessions.length : 5))
                               Padding(
                                 padding: const EdgeInsets.only(top: 8),
                                 child: ExpansionTile(
@@ -1137,6 +1138,22 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                                   ],
                                 ),
                               ),
+                          if (_savedSessions.length > 5)
+                            Align(
+                              alignment: Alignment.center,
+                              child: TextButton.icon(
+                                onPressed: () => setState(() => _showAllSessions = !_showAllSessions),
+                                icon: Icon(_showAllSessions
+                                    ? Icons.expand_less_rounded
+                                    : Icons.expand_more_rounded),
+                                label: Text(_showAllSessions
+                                    ? 'Show fewer sessions'
+                                    : 'Show all ${_savedSessions.length} sessions'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: const Color(0xFFB9DCFF),
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),
