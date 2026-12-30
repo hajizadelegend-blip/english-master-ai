@@ -200,9 +200,9 @@ class _SpeakingHomeState extends State<SpeakingHome> {
       final data = Map<String, dynamic>.from(result.data as Map);
       final feedback = data['feedback'] as String? ?? 'No feedback was returned.';
       if (!mounted) return;
-      final report = 'SESSION SUMMARY\\n'
-          'Learner turns: ${learnerTurns.length}  ·  Words: $wordCount  ·  Estimated speaking time: ${(wordCount / 120 * 60).round()} sec\\n\\n'
-          '$feedback\\n\\n'
+      final report = 'SESSION SUMMARY\n'
+          'Learner turns: ${learnerTurns.length}  ·  Words: $wordCount  ·  Estimated speaking time: ${(wordCount / 120 * 60).round()} sec\n\n'
+          '$feedback\n\n'
           'Note: This report is based on speech-to-text transcripts, not an audio or pronunciation assessment.';
       await _saveSession({
         'topic': _prompt.title,
