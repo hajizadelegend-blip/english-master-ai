@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'speaking_text_metrics.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -252,8 +253,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   }
 
   int get _fillerWordCount {
-    return RegExp(r'\b(um+|uh+|erm+)\b|\byou know\b', caseSensitive: false)
-        .allMatches(_transcript).length;
+    return SpeakingTextMetrics.countFillers(_transcript);
   }
 
   void _resetAttempt() {
@@ -334,8 +334,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
     final submitted = combined.length > 2500
         ? combined.substring(combined.length - 2500)
         : combined;
-    final wordCount = learnerTurns.join(' ').trim().split(RegExp(r'\s+'))
-        .where((word) => word.isNotEmpty).length;
+    final wordCount = SpeakingTextMetrics.countWords(learnerTurns.join(' '));
     setState(() {
       _sessionReviewing = true;
       _sessionReport = null;
@@ -354,7 +353,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
       final feedback = data['feedback'] as String? ?? 'No feedback was returned.';
       if (!mounted) return;
       final report = 'SESSION SUMMARY\n'
-          'Learner turns: ${learnerTurns.length}  ·  Words: $wordCount  ·  Estimated speaking time: ${(wordCount / 120 * 60).round()} sec\n\n'
+          'Learner turns: ${learnerTurns.length}  ·  Words: $wordCount  ·  Estimated speaking time: ${SpeakingTextMetrics.estimatedSeconds(wordCount)} sec\n\n'
           '$feedback\n\n'
           'Note: This report is based on speech-to-text transcripts, not an audio or pronunciation assessment.';
       await _saveSession({
