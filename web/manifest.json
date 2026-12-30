@@ -1,15 +1,15 @@
 {
-  "name": "English Master AI",
-  "short_name": "English Master",
-  "description": "Learn English step by step with English Master AI.",
+  "name": "English Master Speaking Studio",
+  "short_name": "Speaking Studio",
+  "description": "Practise spoken English with guided speaking prompts.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#F5F8FF",
-  "theme_color": "#153A6B",
+  "background_color": "#071426",
+  "theme_color": "#071426",
   "lang": "en",
-  "categories": ["education", "learning"],
+  "categories": ["education"],
   "icons": [
     {
       "src": "icons/app-icon.svg",
