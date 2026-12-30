@@ -48,5 +48,11 @@ void main() {
       expect(SpeakingTextMetrics.csvCell(null), '""');
       expect(SpeakingTextMetrics.csvCell('A, B'), '"A, B"');
     });
+
+    test('neutralizes spreadsheet formulas and leading whitespace', () {
+      expect(SpeakingTextMetrics.csvCell('=1+1'), '"\'=1+1"');
+      expect(SpeakingTextMetrics.csvCell('  @SUM(A1:A2)'), '"\'  @SUM(A1:A2)"');
+      expect(SpeakingTextMetrics.csvCell('-1'), '"\'-1"');
+    });
   });
 }
