@@ -1,311 +1,376 @@
-import 'dart:async';
-
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-import 'firebase_options.dart';
-import 'models/authenticated_user.dart';
-import 'screens/auth_screen.dart';
-import 'screens/learning_start_screen.dart';
-import 'screens/main_dashboard.dart';
-import 'screens/placement_assessment_screen.dart';
-import 'services/auth_service.dart';
-import 'services/firebase_auth_service.dart';
-import 'services/firebase_callable_progress_repository.dart';
-
-const bool _enableCloudLearningProgress = bool.fromEnvironment(
-  'ENABLE_CLOUD_LEARNING_PROGRESS',
-  defaultValue: false,
-);
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:speech_to_text/speech_recognition_result.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-    runApp(EnglishMasterAI(
-      authService: FirebaseAuthService(FirebaseAuth.instance),
-    ));
-  } catch (error, stackTrace) {
-    debugPrint('English Master startup failed: $error');
-    debugPrintStack(stackTrace: stackTrace);
-    runApp(EnglishMasterAI(startupError: error.toString()));
-  }
+  runApp(const EnglishMasterAI());
 }
 
 class EnglishMasterAI extends StatelessWidget {
-  const EnglishMasterAI({
-    super.key,
-    this.authService = const UnconfiguredAuthService(),
-    this.startupError,
-  });
-
-  final AuthService authService;
-  final String? startupError;
+  const EnglishMasterAI({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      title: 'English Master Speaking',
       debugShowCheckedModeBanner: false,
-      title: 'English Master AI',
       theme: ThemeData(
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: const Color(0xFF071426),
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFE2A52B),
-          primary: const Color(0xFFC88918),
-          secondary: const Color(0xFF80552B),
-          surface: const Color(0xFFFFFCF4),
+          seedColor: const Color(0xFF4D9BFF),
+          brightness: Brightness.dark,
+          surface: const Color(0xFF12345A),
         ),
         useMaterial3: true,
       ),
-      home: startupError == null
-          ? AppSessionRouter(authService: authService)
-          : StartupErrorScreen(error: startupError!),
+      home: const SpeakingHome(),
     );
   }
 }
 
-/// Routes verified provider sessions and remembers completed placement tests
-/// separately for each immutable provider UID.
-class AppSessionRouter extends StatefulWidget {
-  const AppSessionRouter({super.key, required this.authService});
-
-  final AuthService authService;
+class SpeakingHome extends StatefulWidget {
+  const SpeakingHome({super.key});
 
   @override
-  State<AppSessionRouter> createState() => _AppSessionRouterState();
+  State<SpeakingHome> createState() => _SpeakingHomeState();
 }
 
-class _AppSessionRouterState extends State<AppSessionRouter> {
-  late AuthenticatedUser? _user = _verifiedUser(widget.authService.currentUser);
-  StreamSubscription<AuthenticatedUser?>? _authSubscription;
-  bool _placementLoading = true;
-  bool _placementCompleted = false;
+class _SpeakingHomeState extends State<SpeakingHome> {
+  final FlutterTts _tts = FlutterTts();
+  final SpeechToText _speech = SpeechToText();
+  final List<_Prompt> _prompts = const [
+    _Prompt('Introduce yourself', 'Beginner', 'Introduce yourself in 3–5 sentences.',
+      'Hello! My name is Alex. I live in a small city. I enjoy learning English because it helps me connect with people.',
+      'Say your name, where you live, and one thing you enjoy.'),
+    _Prompt('Talk about your day', 'Beginner', 'Describe what you usually do during the day.',
+      'I usually wake up early. I have breakfast and then start my work. In the evening, I relax and spend time with my family.',
+      'Use present simple verbs such as wake up, work, study, and relax.'),
+    _Prompt('Describe your favourite place', 'Intermediate', 'Describe a place you enjoy visiting and explain why.',
+      'My favourite place is a quiet park near my home. It has tall trees and a beautiful lake. I go there when I need to relax.',
+      'Describe what it looks like and how you feel when you are there.'),
+    _Prompt('Share an opinion', 'Intermediate', 'Do you think learning a language is easier online? Explain your opinion.',
+      'I think online language learning is convenient because students can practise anywhere. However, speaking with other people is also important.',
+      'Give your opinion, one reason, and an example.'),
+  ];
 
-  AuthenticatedUser? _verifiedUser(AuthenticatedUser? user) =>
-      user?.emailVerified == true ? user : null;
-
-  String _placementKey(AuthenticatedUser user) =>
-      'english_master_placement_completed_${user.storageKey}';
+  int _index = 0;
+  bool _speechReady = false;
+  bool _listening = false;
+  bool _playing = false;
+  String _transcript = '';
+  String? _message;
+  bool _error = false;
+  _Prompt get _prompt => _prompts[_index];
 
   @override
   void initState() {
     super.initState();
-    _loadPlacementStatus(_user);
-    _authSubscription = widget.authService.authStateChanges.listen(
-      _onAuthStateChanged,
-      onError: (_) {
-        // Keep the last known UI state; provider errors must not invent a session.
-      },
-    );
+    _prepareSpeech();
   }
 
-  Future<void> _loadPlacementStatus(AuthenticatedUser? user) async {
-    if (user == null) {
+  Future<void> _prepareSpeech() async {
+    try {
+      await _tts.setLanguage('en-US');
+      await _tts.setSpeechRate(0.45);
+      await _tts.setVolume(1);
+      await _tts.setPitch(1);
+    } catch (_) {}
+    try {
+      final available = await _speech.initialize(
+        onStatus: (status) {
+          if (!mounted) return;
+          setState(() => _listening = status == 'listening');
+        },
+        onError: (failure) {
+          if (!mounted) return;
+          setState(() {
+            _listening = false;
+            _error = true;
+            _message = _micError(failure.errorMsg);
+          });
+        },
+      );
+      if (mounted) setState(() => _speechReady = available);
+    } catch (_) {
       if (mounted) {
         setState(() {
-          _placementCompleted = false;
-          _placementLoading = false;
+          _error = true;
+          _message = 'Microphone access is unavailable. Allow microphone permission and use this website over HTTPS.';
         });
       }
+    }
+  }
+
+  String _micError(String value) {
+    final error = value.toLowerCase();
+    if (error.contains('permission') || error.contains('not-allowed')) {
+      return 'Microphone permission was denied. Allow microphone access in your browser settings.';
+    }
+    if (error.contains('network')) {
+      return 'Speech recognition could not connect. Check your internet connection and try again.';
+    }
+    return 'Speech recognition stopped: $value';
+  }
+
+  Future<void> _playSample() async {
+    if (_playing) {
+      try { await _tts.stop(); } catch (_) {}
+      if (mounted) setState(() => _playing = false);
       return;
     }
-    if (mounted) setState(() => _placementLoading = true);
+    setState(() { _playing = true; _message = null; _error = false; });
     try {
-      final preferences = await SharedPreferences.getInstance();
-      final completed = preferences.getBool(_placementKey(user)) ?? false;
-      if (!mounted || _user?.uid != user.uid) return;
-      setState(() {
-        _placementCompleted = completed;
-        _placementLoading = false;
-      });
+      await _tts.stop();
+      await _tts.speak(_prompt.sample);
     } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _placementCompleted = false;
-        _placementLoading = false;
-      });
-    }
-  }
-
-  void _onAuthStateChanged(AuthenticatedUser? user) {
-    if (!mounted) return;
-    final verifiedUser = _verifiedUser(user);
-    if (verifiedUser == null && _user != null) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
-    }
-    setState(() {
-      _user = verifiedUser;
-      _placementLoading = verifiedUser != null;
-      _placementCompleted = false;
-    });
-    _loadPlacementStatus(verifiedUser);
-  }
-
-  void _onAuthenticated(AuthenticatedUser user) {
-    if (!user.emailVerified) return;
-    setState(() {
-      _user = user;
-      _placementLoading = true;
-      _placementCompleted = false;
-    });
-    _loadPlacementStatus(user);
-  }
-
-  Future<void> _startFromZero(AuthenticatedUser user) async {
-    try {
-      final preferences = await SharedPreferences.getInstance();
-      final saved = await preferences.setBool(_placementKey(user), true);
-      if (!saved) throw StateError('Learning start could not be saved.');
-      if (!mounted || _user?.uid != user.uid) return;
-      setState(() {
-        _placementCompleted = true;
-        _placementLoading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Your learning choice could not be saved. Please try again.'),
-        ),
-      );
-    }
-  }
-
-  Future<void> _onPlacementCompleted(
-    AuthenticatedUser user,
-    PlacementResult result,
-  ) async {
-    try {
-      final preferences = await SharedPreferences.getInstance();
-      final correctSaved = await preferences.setInt(
-        'english_master_placement_correct_${user.storageKey}',
-        result.correct,
-      );
-      final totalSaved = await preferences.setInt(
-        'english_master_placement_total_${user.storageKey}',
-        result.total,
-      );
-      final levelSaved = await preferences.setString(
-        'english_master_placement_level_${user.storageKey}',
-        result.estimatedLevel,
-      );
-      if (!correctSaved || !totalSaved || !levelSaved) {
-        throw StateError('Placement result could not be saved.');
+      if (mounted) {
+        setState(() {
+          _error = true;
+          _message = 'Audio could not play. Check your browser sound settings and try again.';
+        });
       }
-      final saved = await preferences.setBool(_placementKey(user), true);
-      if (!saved) throw StateError('Placement result could not be saved.');
-      if (!mounted || _user?.uid != user.uid) return;
-      setState(() {
-        _placementCompleted = true;
-        _placementLoading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Your result could not be saved. Please try again.'),
-        ),
-      );
+    } finally {
+      if (mounted) setState(() => _playing = false);
     }
   }
 
-  Future<void> _signOut() async {
-    try {
-      await widget.authService.signOut();
-      if (!mounted) return;
-      Navigator.of(context).popUntil((route) => route.isFirst);
-      setState(() {
-        _user = null;
-        _placementCompleted = false;
-        _placementLoading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('خروج انجام نشد؛ دوباره تلاش کن.')),
-      );
+  Future<void> _toggleMic() async {
+    if (_listening) {
+      await _speech.stop();
+      if (mounted) setState(() => _listening = false);
+      return;
     }
+    setState(() { _transcript = ''; _message = null; _error = false; });
+    try {
+      if (!_speechReady) {
+        final available = await _speech.initialize(
+          onStatus: (status) {
+            if (mounted) setState(() => _listening = status == 'listening');
+          },
+          onError: (failure) {
+            if (mounted) {
+              setState(() {
+                _listening = false;
+                _error = true;
+                _message = _micError(failure.errorMsg);
+              });
+            }
+          },
+        );
+        if (!available) {
+          setState(() {
+            _error = true;
+            _message = 'Speech recognition is not supported or microphone permission is blocked. Try Google Chrome over HTTPS.';
+          });
+          return;
+        }
+        _speechReady = true;
+      }
+      await _speech.listen(
+        onResult: (SpeechRecognitionResult result) {
+          if (mounted) setState(() => _transcript = result.recognizedWords);
+        },
+        localeId: 'en_US',
+        listenFor: const Duration(seconds: 60),
+        pauseFor: const Duration(seconds: 5),
+      );
+      if (mounted) setState(() => _listening = true);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _listening = false;
+          _error = true;
+          _message = 'Could not start the microphone. Check browser permission and try again.';
+        });
+      }
+    }
+  }
+
+  void _changePrompt(int delta) {
+    if (_listening) _speech.stop();
+    if (_playing) _tts.stop();
+    setState(() {
+      _index = (_index + delta + _prompts.length) % _prompts.length;
+      _transcript = '';
+      _listening = false;
+      _playing = false;
+      _message = null;
+      _error = false;
+    });
   }
 
   @override
   void dispose() {
-    _authSubscription?.cancel();
+    _speech.stop();
+    _tts.stop();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final user = _user;
-    if (user == null) {
-      return AuthScreen(
-        authService: widget.authService,
-        onAuthenticated: _onAuthenticated,
-      );
-    }
-    if (_placementLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
-    if (_placementCompleted) {
-      return MainDashboard(
-        userKey: user.storageKey,
-        onSignOut: _signOut,
-        useCloudAssessment: _enableCloudLearningProgress,
-        progressRepositoryFactory: _enableCloudLearningProgress
-            ? (_) => FirebaseCallableProgressRepository.open()
-            : null,
-      );
-    }
-
-    return LearningStartScreen(
-      onStartFromZero: () => _startFromZero(user),
-      onPlacementCompleted: (result) => _onPlacementCompleted(user, result),
-    );
-  }
-}
-
-class StartupErrorScreen extends StatelessWidget {
-  const StartupErrorScreen({super.key, required this.error});
-
-  final String error;
-
-  @override
-  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 640;
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFCF4),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.warning_amber_rounded,
-                      size: 56, color: Color(0xFFC88918)),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'English Master AI',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'برنامه در راه‌اندازی سرویس موردنیاز با مشکل روبه‌رو شد. '
-                    'این صفحه خطا را نشان می‌دهد تا برنامه سفید نماند.',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  SelectableText(
-                    error,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12, color: Colors.black54),
-                  ),
-                ],
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF0D2A4D), Color(0xFF071426), Color(0xFF050E1B)],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(horizontal: compact ? 18 : 32, vertical: 24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(children: [
+                      Container(
+                        width: 46, height: 46,
+                        decoration: BoxDecoration(color: const Color(0xFF1C4B7D), borderRadius: BorderRadius.circular(15)),
+                        child: const Icon(Icons.record_voice_over_rounded, color: Color(0xFFB9DCFF), size: 25),
+                      ),
+                      const SizedBox(width: 13),
+                      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('ENGLISH MASTER', style: TextStyle(fontSize: 12, letterSpacing: 2.2, fontWeight: FontWeight.w800, color: Color(0xFF83BFFF))),
+                        SizedBox(height: 3),
+                        Text('Speaking Studio', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                      ])),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(color: const Color(0xFF12345A), borderRadius: BorderRadius.circular(30)),
+                        child: Text('\${_index + 1} / \${_prompts.length}', style: const TextStyle(color: Color(0xFFB9DCFF), fontWeight: FontWeight.w700)),
+                      ),
+                    ]),
+                    const SizedBox(height: 34),
+                    const Text('YOUR DAILY SPEAKING PRACTICE', style: TextStyle(color: Color(0xFF83BFFF), fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 12),
+                    Text(_prompt.title, style: TextStyle(fontSize: compact ? 31 : 40, fontWeight: FontWeight.w800, letterSpacing: -1)),
+                    const SizedBox(height: 10),
+                    Text(_prompt.instruction, style: const TextStyle(color: Color(0xFFB8C9DC), fontSize: 16, height: 1.5)),
+                    const SizedBox(height: 24),
+                    Container(
+                      padding: const EdgeInsets.all(22),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF102B4B),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: const Color(0xFF2A527D)),
+                      ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          const Icon(Icons.lightbulb_outline_rounded, color: Color(0xFF8BC5FF), size: 20),
+                          const SizedBox(width: 8),
+                          const Text('SPEAKING TIP', style: TextStyle(color: Color(0xFF8BC5FF), fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 1.5)),
+                          const Spacer(),
+                          Text(_prompt.level.toUpperCase(), style: const TextStyle(color: Color(0xFF91A9C2), fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
+                        ]),
+                        const SizedBox(height: 12),
+                        Text(_prompt.tip, style: const TextStyle(fontSize: 15, height: 1.55, color: Color(0xFFE1ECF8))),
+                        const SizedBox(height: 22),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(color: const Color(0xFF081B31), borderRadius: BorderRadius.circular(17)),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            const Text('SAMPLE ANSWER', style: TextStyle(color: Color(0xFF80B9F2), fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 10),
+                            Text(_prompt.sample, style: const TextStyle(fontSize: 16, height: 1.7, color: Color(0xFFF0F6FD))),
+                            const SizedBox(height: 16),
+                            OutlinedButton.icon(
+                              onPressed: _playSample,
+                              icon: Icon(_playing ? Icons.stop_rounded : Icons.volume_up_rounded),
+                              label: Text(_playing ? 'Stop audio' : 'Listen to sample'),
+                              style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFB9DCFF), side: const BorderSide(color: Color(0xFF4677A9)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13)),
+                            ),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                    const SizedBox(height: 20),
+                    Container(
+                      padding: const EdgeInsets.all(22),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0C213B),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: _listening ? const Color(0xFF4D9BFF) : const Color(0xFF1D3D60), width: _listening ? 1.8 : 1),
+                      ),
+                      child: Column(children: [
+                        Container(
+                          width: 66, height: 66,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: _listening ? const Color(0xFF1B568B) : const Color(0xFF163A60),
+                            boxShadow: _listening ? [const BoxShadow(color: Color(0x554D9BFF), blurRadius: 22, spreadRadius: 3)] : [],
+                          ),
+                          child: Icon(_listening ? Icons.mic_rounded : Icons.mic_none_rounded, size: 30, color: const Color(0xFFD4E9FF)),
+                        ),
+                        const SizedBox(height: 13),
+                        Text(_listening ? 'Listening to you…' : 'Your turn to speak', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 7),
+                        Text(_listening ? 'Speak clearly in English. Tap the button when you finish.' : 'Tap the microphone and answer in your own words.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFA9BCD1), height: 1.45)),
+                        const SizedBox(height: 18),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: _toggleMic,
+                            icon: Icon(_listening ? Icons.stop_circle_outlined : Icons.mic_rounded),
+                            label: Text(_listening ? 'Stop recording' : 'Start speaking'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: _listening ? const Color(0xFFB84A5A) : const Color(0xFF2877C7),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            ),
+                          ),
+                        ),
+                        if (_transcript.isNotEmpty) ...[
+                          const SizedBox(height: 20),
+                          const Align(alignment: Alignment.centerLeft, child: Text('YOUR TRANSCRIPT', style: TextStyle(color: Color(0xFF83BFFF), fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.w800))),
+                          const SizedBox(height: 9),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(15),
+                            decoration: BoxDecoration(color: const Color(0xFF07182B), borderRadius: BorderRadius.circular(13)),
+                            child: SelectableText(_transcript, style: const TextStyle(fontSize: 15, height: 1.6)),
+                          ),
+                        ],
+                        if (_message != null) ...[
+                          const SizedBox(height: 14),
+                          Text(_message!, textAlign: TextAlign.center, style: TextStyle(color: _error ? const Color(0xFFFFA8A8) : const Color(0xFFB9DCFF), fontSize: 13, height: 1.45)),
+                        ],
+                        if (!_speechReady && !_listening) ...[
+                          const SizedBox(height: 10),
+                          const Text('Microphone needs browser permission and a supported browser (Chrome recommended).', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF8199B3), fontSize: 11, height: 1.4)),
+                        ],
+                      ]),
+                    ),
+                    const SizedBox(height: 22),
+                    Row(children: [
+                      Expanded(child: OutlinedButton.icon(
+                        onPressed: () => _changePrompt(-1),
+                        icon: const Icon(Icons.arrow_back_rounded),
+                        label: const Text('Previous'),
+                        style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFB9DCFF), side: const BorderSide(color: Color(0xFF31577E)), padding: const EdgeInsets.symmetric(vertical: 14)),
+                      )),
+                      const SizedBox(width: 12),
+                      Expanded(child: FilledButton.icon(
+                        onPressed: () => _changePrompt(1),
+                        icon: const Icon(Icons.arrow_forward_rounded),
+                        label: const Text('Next topic'),
+                        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF174B7F), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+                      )),
+                    ]),
+                    const SizedBox(height: 24),
+                    const Text('Practise a little every day. Confidence grows with every sentence.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF7289A2), fontSize: 12)),
+                  ],
+                ),
               ),
             ),
           ),
@@ -313,4 +378,13 @@ class StartupErrorScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Prompt {
+  const _Prompt(this.title, this.level, this.instruction, this.sample, this.tip);
+  final String title;
+  final String level;
+  final String instruction;
+  final String sample;
+  final String tip;
 }
