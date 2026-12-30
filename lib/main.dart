@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -82,7 +84,6 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   bool _listening = false;
   bool _playing = false;
   String _transcript = '';
-      _transcriptController.clear();
   String? _message;
   bool _error = false;
   bool _reviewing = false;
@@ -92,6 +93,8 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   String? _chatError;
   bool _sessionReviewing = false;
   String? _sessionReport;
+  List<Map<String, String>> _savedSessions = [];
+  bool _historyLoading = true;
   final List<String> _conversationHistory = [];
   _Prompt get _prompt => _prompts[_index];
 
@@ -197,12 +200,19 @@ class _SpeakingHomeState extends State<SpeakingHome> {
       final data = Map<String, dynamic>.from(result.data as Map);
       final feedback = data['feedback'] as String? ?? 'No feedback was returned.';
       if (!mounted) return;
-      setState(() {
-        _sessionReport = 'SESSION SUMMARY\\n'
-            'Learner turns: ${learnerTurns.length}  ·  Words: $wordCount  ·  Estimated speaking time: ${(wordCount / 120 * 60).round()} sec\\n\\n'
-            '$feedback\\n\\n'
-            'Note: This report is based on speech-to-text transcripts, not an audio or pronunciation assessment.';
+      final report = 'SESSION SUMMARY\\n'
+          'Learner turns: ${learnerTurns.length}  ·  Words: $wordCount  ·  Estimated speaking time: ${(wordCount / 120 * 60).round()} sec\\n\\n'
+          '$feedback\\n\\n'
+          'Note: This report is based on speech-to-text transcripts, not an audio or pronunciation assessment.';
+      await _saveSession({
+        'topic': _prompt.title,
+        'date': DateTime.now().toIso8601String(),
+        'turns': learnerTurns.length.toString(),
+        'words': wordCount.toString(),
+        'report': report,
       });
+      if (!mounted) return;
+      setState(() => _sessionReport = report);
     } on FirebaseFunctionsException catch (error) {
       if (!mounted) return;
       setState(() => _chatError = error.message ?? 'Could not create the session report.');
@@ -256,6 +266,31 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   void initState() {
     super.initState();
     _prepareSpeech();
+    _loadSessionHistory();
+  }
+
+  Future<void> _loadSessionHistory() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('speaking_session_history_v1');
+      if (raw != null) {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        _savedSessions = decoded
+            .whereType<Map>()
+            .map((item) => item.map((key, value) => MapEntry(key.toString(), value.toString())))
+            .toList();
+      }
+    } catch (_) {
+      _savedSessions = [];
+    }
+    if (mounted) setState(() => _historyLoading = false);
+  }
+
+  Future<void> _saveSession(Map<String, String> session) async {
+    final updated = [session, ..._savedSessions].take(30).toList();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('speaking_session_history_v1', jsonEncode(updated));
+    if (mounted) setState(() => _savedSessions = updated);
   }
 
   Future<void> _prepareSpeech() async {
@@ -765,6 +800,47 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                         style: FilledButton.styleFrom(backgroundColor: const Color(0xFF174B7F), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
                       )),
                     ]),
+                    const SizedBox(height: 22),
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0C213B),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFF1D3D60)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            const Icon(Icons.history_rounded, color: Color(0xFF83BFFF), size: 19),
+                            const SizedBox(width: 9),
+                            const Expanded(child: Text('YOUR PRACTICE HISTORY', style: TextStyle(color: Color(0xFF83BFFF), fontSize: 11, letterSpacing: 1.4, fontWeight: FontWeight.w800))),
+                            Text('${_savedSessions.length}/30', style: const TextStyle(color: Color(0xFF91A9C2), fontSize: 11)),
+                          ]),
+                          const SizedBox(height: 10),
+                          if (_historyLoading)
+                            const LinearProgressIndicator()
+                          else if (_savedSessions.isEmpty)
+                            const Text('Your completed session reports will appear here.', style: TextStyle(color: Color(0xFF91A9C2), fontSize: 12))
+                          else
+                            for (final session in _savedSessions.take(5))
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: ExpansionTile(
+                                  tilePadding: EdgeInsets.zero,
+                                  childrenPadding: const EdgeInsets.only(bottom: 10),
+                                  iconColor: const Color(0xFF83BFFF),
+                                  collapsedIconColor: const Color(0xFF91A9C2),
+                                  title: Text(session['topic'] ?? 'Speaking session', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                                  subtitle: Text('${session['words'] ?? '0'} words · ${session['turns'] ?? '0'} turns · ${(session['date'] ?? '').replaceFirst('T', ' ').split('.').first}', style: const TextStyle(color: Color(0xFF91A9C2), fontSize: 10)),
+                                  children: [
+                                    Align(alignment: Alignment.centerLeft, child: SelectableText(session['report'] ?? '', style: const TextStyle(color: Color(0xFFE1ECF8), fontSize: 12, height: 1.5))),
+                                  ],
+                                ),
+                              ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 24),
                     const Text('Practise a little every day. Confidence grows with every sentence.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF7289A2), fontSize: 12)),
                   ],
