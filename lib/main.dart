@@ -46,6 +46,7 @@ class SpeakingHome extends StatefulWidget {
 class _SpeakingHomeState extends State<SpeakingHome> {
   final FlutterTts _tts = FlutterTts();
   final SpeechToText _speech = SpeechToText();
+  final TextEditingController _transcriptController = TextEditingController();
   final List<_Prompt> _prompts = const [
     _Prompt('Introduce yourself', 'Beginner', 'Introduce yourself in 3–5 sentences.',
       'Hello! My name is Alex. I live in a small city. I enjoy learning English because it helps me connect with people.',
@@ -81,6 +82,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   bool _listening = false;
   bool _playing = false;
   String _transcript = '';
+      _transcriptController.clear();
   String? _message;
   bool _error = false;
   bool _reviewing = false;
@@ -305,7 +307,11 @@ class _SpeakingHomeState extends State<SpeakingHome> {
       }
       await _speech.listen(
         onResult: (SpeechRecognitionResult result) {
-          if (mounted) setState(() => _transcript = result.recognizedWords);
+          if (mounted) setState(() {
+            _transcript = result.recognizedWords;
+            _transcriptController.text = _transcript;
+            _transcriptController.selection = TextSelection.collapsed(offset: _transcript.length);
+          });
         },
         localeId: 'en_US',
         listenFor: const Duration(seconds: 60),
@@ -344,6 +350,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   void dispose() {
     _speech.stop();
     _tts.stop();
+    _transcriptController.dispose();
     super.dispose();
   }
 
@@ -477,8 +484,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                             padding: const EdgeInsets.all(15),
                             decoration: BoxDecoration(color: const Color(0xFF07182B), borderRadius: BorderRadius.circular(13)),
                             child: TextField(
-                              controller: TextEditingController(text: _transcript)
-                                ..selection = TextSelection.collapsed(offset: _transcript.length),
+                              controller: _transcriptController,
                               onChanged: (value) => setState(() => _transcript = value),
                               maxLines: 5,
                               minLines: 2,
