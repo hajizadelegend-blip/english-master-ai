@@ -81,7 +81,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   _Prompt get _prompt => _prompts[_index];
 
   int get _fillerWordCount {
-    return RegExp(r'\\b(um+|uh+|erm+)\\b|\\byou know\\b', caseSensitive: false)
+    return RegExp(r'\b(um+|uh+|erm+)\b|\byou know\b', caseSensitive: false)
         .allMatches(_transcript).length;
   }
 
