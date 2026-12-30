@@ -100,6 +100,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   final TextEditingController _historySearchController = TextEditingController();
   String _historyQuery = '';
   bool _favoritesOnly = false;
+  String _historySort = 'Newest';
 
   List<Map<String, String>> get _filteredSessions {
     final query = _historyQuery.trim().toLowerCase();
@@ -112,8 +113,17 @@ class _SpeakingHomeState extends State<SpeakingHome> {
     matches.sort((a, b) {
       final aPinned = a['favorite'] == 'true';
       final bPinned = b['favorite'] == 'true';
-      if (aPinned == bPinned) return 0;
-      return aPinned ? -1 : 1;
+      if (aPinned != bPinned) return aPinned ? -1 : 1;
+      if (_historySort == 'Most words') {
+        return (int.tryParse(b['words'] ?? '') ?? 0)
+            .compareTo(int.tryParse(a['words'] ?? '') ?? 0);
+      }
+      if (_historySort == 'Topic A–Z') {
+        return (a['topic'] ?? '').toLowerCase()
+            .compareTo((b['topic'] ?? '').toLowerCase());
+      }
+      return (DateTime.tryParse(b['date'] ?? '') ?? DateTime(1970))
+          .compareTo(DateTime.tryParse(a['date'] ?? '') ?? DateTime(1970));
     });
     return matches;
   }
@@ -1277,7 +1287,30 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                                 labelStyle: const TextStyle(color: Color(0xFFB9D9FF), fontSize: 11),
                               ),
                             ),
-                            const SizedBox(height: 7),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                const Text('SORT BY', style: TextStyle(color: Color(0xFF7289A2), fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+                                const SizedBox(width: 10),
+                                DropdownButtonHideUnderline(
+                                  child: DropdownButton<String>(
+                                    value: _historySort,
+                                    dropdownColor: const Color(0xFF10243A),
+                                    style: const TextStyle(color: Color(0xFFB9D9FF), fontSize: 11),
+                                    iconEnabledColor: const Color(0xFF83BFFF),
+                                    items: const [
+                                      DropdownMenuItem(value: 'Newest', child: Text('Newest')),
+                                      DropdownMenuItem(value: 'Most words', child: Text('Most words')),
+                                      DropdownMenuItem(value: 'Topic A–Z', child: Text('Topic A–Z')),
+                                    ],
+                                    onChanged: (value) {
+                                      if (value != null) setState(() => _historySort = value);
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
                             Text('${_filteredSessions.length} matching session(s)', style: const TextStyle(color: Color(0xFF7289A2), fontSize: 10)),
                             if (_filteredSessions.isEmpty)
                               const Padding(
