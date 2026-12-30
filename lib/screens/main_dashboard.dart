@@ -51,8 +51,8 @@ class _MainDashboardState extends State<MainDashboard> {
   int get _currentDay => _completedDays < 28 ? _completedDays + 1 : 28;
   bool _darkMode = false;
   double _voiceRate = 0.42;
-  static const _blue = Color(0xFFC88918);
-  static const _navy = Color(0xFF49351F);
+  static const _blue = Color(0xFF173F73);
+  static const _navy = Color(0xFF102B4E);
 
   @override
   void initState() {
@@ -250,8 +250,8 @@ class _MainDashboardState extends State<MainDashboard> {
   }
   @override
   Widget build(BuildContext context) {
-    final background = _darkMode ? const Color(0xFF211A12) : const Color(0xFFFFF8E8);
-    final surface = _darkMode ? const Color(0xFF332719) : const Color(0xFFFFFEFA);
+    final background = _darkMode ? const Color(0xFF081629) : const Color(0xFFF2F6FC);
+    final surface = _darkMode ? const Color(0xFF10243D) : const Color(0xFFFFFFFF);
     final foreground = _darkMode ? Colors.white : _navy;
     final muted = _darkMode ? Colors.white70 : const Color(0xFF8B765B);
     final isWide = MediaQuery.sizeOf(context).width >= 900;
@@ -266,9 +266,9 @@ class _MainDashboardState extends State<MainDashboard> {
       data: ThemeData(
         brightness: _darkMode ? Brightness.dark : Brightness.light,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFE2A52B),
+          seedColor: const Color(0xFF173F73),
           primary: _blue,
-          secondary: const Color(0xFF80552B),
+          secondary: const Color(0xFF5C8FCB),
           surface: surface,
           brightness: _darkMode ? Brightness.dark : Brightness.light,
         ),
