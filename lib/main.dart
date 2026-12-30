@@ -90,6 +90,8 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   String? _aiError;
   bool _chatBusy = false;
   String? _chatError;
+  bool _sessionReviewing = false;
+  String? _sessionReport;
   final List<String> _conversationHistory = [];
   _Prompt get _prompt => _prompts[_index];
 
@@ -106,6 +108,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
       _aiFeedback = null;
       _aiError = null;
       _chatError = null;
+      _sessionReport = null;
       _conversationHistory.clear();
       _message = null;
       _error = false;
@@ -136,6 +139,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
       if (reply.isEmpty) throw StateError('Empty conversation reply');
       if (!mounted) return;
       setState(() {
+        _sessionReport = null;
         _conversationHistory.add(transcript);
         _conversationHistory.add(reply);
         _transcript = '';
@@ -160,6 +164,53 @@ class _SpeakingHomeState extends State<SpeakingHome> {
       setState(() => _chatError = 'Could not connect to the conversation coach. Please try again.');
     } finally {
       if (mounted) setState(() => _chatBusy = false);
+    }
+  }
+
+  Future<void> _finishSession() async {
+    if (_sessionReviewing || _conversationHistory.isEmpty) return;
+    final learnerTurns = <String>[
+      for (int i = 0; i < _conversationHistory.length; i += 2)
+        _conversationHistory[i],
+      if (_transcript.trim().isNotEmpty) _transcript.trim(),
+    ];
+    final combined = learnerTurns.join('\n');
+    final submitted = combined.length > 2500
+        ? combined.substring(combined.length - 2500)
+        : combined;
+    final wordCount = learnerTurns.join(' ').trim().split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty).length;
+    setState(() {
+      _sessionReviewing = true;
+      _sessionReport = null;
+      _chatError = null;
+    });
+    try {
+      if (FirebaseAuth.instance.currentUser == null) {
+        await FirebaseAuth.instance.signInAnonymously();
+      }
+      final callable = FirebaseFunctions.instance.httpsCallable('reviewSpeakingResponse');
+      final result = await callable.call({
+        'transcript': submitted,
+        'prompt': 'End-of-session review for: ${_prompt.title}. Review the learner turns together.',
+      });
+      final data = Map<String, dynamic>.from(result.data as Map);
+      final feedback = data['feedback'] as String? ?? 'No feedback was returned.';
+      if (!mounted) return;
+      setState(() {
+        _sessionReport = 'SESSION SUMMARY\\n'
+            'Learner turns: ${learnerTurns.length}  ·  Words: $wordCount  ·  Estimated speaking time: ${(wordCount / 120 * 60).round()} sec\\n\\n'
+            '$feedback\\n\\n'
+            'Note: This report is based on speech-to-text transcripts, not an audio or pronunciation assessment.';
+      });
+    } on FirebaseFunctionsException catch (error) {
+      if (!mounted) return;
+      setState(() => _chatError = error.message ?? 'Could not create the session report.');
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _chatError = 'Could not create the session report. Please try again.');
+    } finally {
+      if (mounted) setState(() => _sessionReviewing = false);
     }
   }
 
@@ -339,6 +390,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
       _aiError = null;
       _chatError = null;
       _conversationHistory.clear();
+      _sessionReport = null;
       _listening = false;
       _playing = false;
       _message = null;
@@ -635,6 +687,38 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                                     ),
                                   ),
                                 const Text('Tap the microphone to answer the AI’s last question.', style: TextStyle(color: Color(0xFF91A9C2), fontSize: 11)),
+                                const SizedBox(height: 14),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: FilledButton.icon(
+                                    onPressed: _sessionReviewing ? null : _finishSession,
+                                    icon: _sessionReviewing
+                                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                        : const Icon(Icons.summarize_rounded),
+                                    label: Text(_sessionReviewing ? 'Preparing session report…' : 'Finish session & get report'),
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: const Color(0xFF2467A8),
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(vertical: 13),
+                                    ),
+                                  ),
+                                ),
+                                if (_sessionReport != null) ...[
+                                  const SizedBox(height: 14),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF102B4B),
+                                      borderRadius: BorderRadius.circular(13),
+                                      border: Border.all(color: const Color(0xFF4677A9)),
+                                    ),
+                                    child: SelectableText(
+                                      _sessionReport!,
+                                      style: const TextStyle(color: Color(0xFFEAF4FF), fontSize: 13, height: 1.6),
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ),
