@@ -275,7 +275,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
       if (mounted) setState(() => _listening = false);
       return;
     }
-    setState(() { _transcript = ''; _aiFeedback = null; _aiError = null; _message = null; _error = false; });
+    setState(() { _transcript = ''; _aiFeedback = null; _aiError = null; _chatError = null; _message = null; _error = false; });
     try {
       if (!_speechReady) {
         final available = await _speech.initialize(
@@ -329,6 +329,8 @@ class _SpeakingHomeState extends State<SpeakingHome> {
       _transcript = '';
       _aiFeedback = null;
       _aiError = null;
+      _chatError = null;
+      _conversationHistory.clear();
       _listening = false;
       _playing = false;
       _message = null;
