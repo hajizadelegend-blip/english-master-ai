@@ -475,6 +475,40 @@ class _SpeakingHomeState extends State<SpeakingHome> {
     if (mounted) setState(() => _savedSessions = updated);
   }
 
+  Future<void> _deleteSession(Map<String, String> session) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF10243A),
+        title: const Text('Delete this session?'),
+        content: const Text('This session and its saved report will be removed from this browser. This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: const Color(0xFFFF8F8F)),
+            child: const Text('Delete session'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final updated = List<Map<String, String>>.from(_savedSessions)..remove(session);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('speaking_session_history_v1', jsonEncode(updated));
+    if (!mounted) return;
+    setState(() {
+      _savedSessions = updated;
+      if (_savedSessions.length <= 5) _showAllSessions = false;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Session deleted.'), duration: Duration(seconds: 2)),
+    );
+  }
+
   Future<void> _prepareSpeech() async {
     try {
       await _tts.setLanguage('en-US');
@@ -620,6 +654,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
     _speech.stop();
     _tts.stop();
     _transcriptController.dispose();
+    _historySearchController.dispose();
     super.dispose();
   }
 
@@ -1173,6 +1208,18 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                                         style: OutlinedButton.styleFrom(
                                           foregroundColor: const Color(0xFFB9DCFF),
                                           side: const BorderSide(color: Color(0xFF31577E)),
+                                          visualDensity: VisualDensity.compact,
+                                        ),
+                                      ),
+                                    ),
+                                    Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: TextButton.icon(
+                                        onPressed: () => _deleteSession(session),
+                                        icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                                        label: const Text('Delete session'),
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: const Color(0xFFFF8F8F),
                                           visualDensity: VisualDensity.compact,
                                         ),
                                       ),
