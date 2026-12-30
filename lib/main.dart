@@ -911,6 +911,7 @@ class _WeeklyProgressChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    final firstDay = DateTime.now().subtract(const Duration(days: 6));
     final maxValue = values.fold<int>(0, (max, value) => value > max ? value : max);
     return SizedBox(
       height: 116,
@@ -937,7 +938,7 @@ class _WeeklyProgressChart extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 7),
-                    Text(days[i],
+                    Text(days[(firstDay.weekday - 1 + i) % 7],
                         style: const TextStyle(color: Color(0xFF91A9C2), fontSize: 10)),
                   ],
                 ),
