@@ -1042,6 +1042,13 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                           ],
                           if (!_historyLoading && _savedSessions.isNotEmpty) ...[
                             const SizedBox(height: 18),
+                            const Text('TOPIC PRACTICE BREAKDOWN',
+                                style: TextStyle(color: Color(0xFF91A9C2), fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 10),
+                            _TopicProgressList(sessions: _savedSessions),
+                          ],
+                          if (!_historyLoading && _savedSessions.isNotEmpty) ...[
+                            const SizedBox(height: 18),
                             const Text('WORDS PRACTISED · LAST 7 DAYS',
                                 style: TextStyle(color: Color(0xFF91A9C2), fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 10),
@@ -1121,6 +1128,71 @@ class _StreakMilestone extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _TopicProgressList extends StatelessWidget {
+  const _TopicProgressList({required this.sessions});
+
+  final List<Map<String, String>> sessions;
+
+  @override
+  Widget build(BuildContext context) {
+    final totals = <String, int>{};
+    final counts = <String, int>{};
+    for (final session in sessions) {
+      final topic = (session['topic'] ?? 'Other').trim();
+      if (topic.isEmpty) continue;
+      totals[topic] = (totals[topic] ?? 0) +
+          (int.tryParse(session['words'] ?? '') ?? 0);
+      counts[topic] = (counts[topic] ?? 0) + 1;
+    }
+    final topics = totals.keys.toList()
+      ..sort((a, b) => totals[b]!.compareTo(totals[a]!));
+    final topTopics = topics.take(4).toList();
+    final maxWords = topTopics.isEmpty
+        ? 1
+        : topTopics.map((topic) => totals[topic]!).reduce((a, b) => a > b ? a : b);
+    return Column(
+      children: [
+        for (final topic in topTopics)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(topic,
+                          style: const TextStyle(
+                              color: Color(0xFFE1ECF8),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600)),
+                    ),
+                    Text(
+                      '${totals[topic]} words · ${counts[topic]} session(s)',
+                      style: const TextStyle(
+                          color: Color(0xFF91A9C2), fontSize: 10),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: totals[topic]! / maxWords,
+                    minHeight: 7,
+                    backgroundColor: const Color(0xFF1B3550),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                        Color(0xFF63B5FF)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
