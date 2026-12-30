@@ -686,13 +686,16 @@ export const reviewSpeakingResponse = onCall({ secrets: [geminiApiKey] }, async 
  */
 export const continueSpeakingConversation = onCall({ secrets: [geminiApiKey] }, async (request) => {
   const uid = requireUid(request);
-  const payload = request.data as { transcript?: unknown; topic?: unknown; history?: unknown };
+  const payload = request.data as { transcript?: unknown; topic?: unknown; level?: unknown; history?: unknown };
   const transcript = typeof payload?.transcript === "string" ? payload.transcript.trim() : "";
   const topic = typeof payload?.topic === "string" ? payload.topic.trim() : "General conversation";
+  const level = typeof payload?.level === "string" ? payload.level.trim() : "Beginner";
+  const levels = ["Beginner", "Intermediate", "Upper-intermediate"];
+  const baseLevel = levels.indexOf(level);
   const history = Array.isArray(payload?.history)
     ? payload.history.filter((item): item is string => typeof item === "string").slice(-8)
     : [];
-  if (!transcript || transcript.length > 1800 || topic.length > 300 ||
+  if (!transcript || transcript.length > 1800 || topic.length > 300 || baseLevel < 0 ||
       history.length > 8 || history.some((item) => item.length > 1800)) {
     throw new HttpsError("invalid-argument", "The conversation turn is too long.");
   }
@@ -728,7 +731,7 @@ export const continueSpeakingConversation = onCall({ secrets: [geminiApiKey] }, 
           systemInstruction: {
             parts: [{
               text: "You are a friendly English conversation partner and speaking coach. Topic: " + topic +
-                ". Reply in natural, simple English at the learner's likely level. Keep your reply to 1-3 short sentences and end with exactly one clear follow-up question so the learner can continue speaking. Do not correct every mistake during the conversation; keep it encouraging and conversational. Do not claim to hear or assess pronunciation."
+                ". The learner's starting level is " + level + ". Adapt the challenge gradually: increase the effective level by one step after every three completed learner turns, up to Upper-intermediate, but only if the learner is communicating successfully; otherwise maintain the current level. Current completed learner turns: " + Math.floor(history.length / 2) + ". At Beginner, use common words and short, direct questions. At Intermediate, use varied everyday vocabulary and occasional compound sentences. At Upper-intermediate, use more precise vocabulary and natural idioms sparingly. Keep your reply in natural English to 1-3 short sentences and end with exactly one clear follow-up question. Do not correct every mistake during the conversation; keep it encouraging and conversational. Do not claim to hear or assess pronunciation."
             }],
           },
           contents,
