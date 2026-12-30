@@ -122,7 +122,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
     return (words / 120 * 60).round();
   }
 
-  static const int _dailyGoalMinutes = 10;
+  int _dailyGoalMinutes = 10;
   double get _dailyGoalProgress =>
       (_todayPracticeSeconds / (_dailyGoalMinutes * 60)).clamp(0.0, 1.0);
 
@@ -346,6 +346,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   Future<void> _loadSessionHistory() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      _dailyGoalMinutes = (prefs.getInt('speaking_daily_goal_minutes') ?? 10).clamp(5, 30);
       final raw = prefs.getString('speaking_session_history_v1');
       if (raw != null) {
         final decoded = jsonDecode(raw) as List<dynamic>;
@@ -358,6 +359,13 @@ class _SpeakingHomeState extends State<SpeakingHome> {
       _savedSessions = [];
     }
     if (mounted) setState(() => _historyLoading = false);
+  }
+
+  Future<void> _saveDailyGoal(int minutes) async {
+    final safeMinutes = minutes.clamp(5, 30);
+    setState(() => _dailyGoalMinutes = safeMinutes);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('speaking_daily_goal_minutes', safeMinutes);
   }
 
   Future<void> _saveSession(Map<String, String> session) async {
@@ -940,6 +948,26 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                                     style: const TextStyle(color: Color(0xFF83BFFF), fontSize: 11, fontWeight: FontWeight.w700)),
                               ],
                             ),
+                            Slider(
+                              value: _dailyGoalMinutes.toDouble(),
+                              min: 5,
+                              max: 30,
+                              divisions: 25,
+                              label: '$_dailyGoalMinutes min',
+                              activeColor: const Color(0xFF4D9BFF),
+                              onChanged: (value) => setState(() => _dailyGoalMinutes = value.round()),
+                              onChangeEnd: (value) async {
+                                final prefs = await SharedPreferences.getInstance();
+                                await prefs.setInt('speaking_daily_goal_minutes', value.round());
+                              },
+                            ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: const [
+                                Text('5 min', style: TextStyle(color: Color(0xFF7289A2), fontSize: 9)),
+                                Text('30 min', style: TextStyle(color: Color(0xFF7289A2), fontSize: 9)),
+                              ],
+                            ),
                             const SizedBox(height: 9),
                             ClipRRect(
                               borderRadius: BorderRadius.circular(8),
@@ -954,7 +982,7 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                             Text(
                               _dailyGoalProgress >= 1
                                   ? 'Daily goal completed. Great work!'
-                                  : 'Keep practising to reach your 10-minute daily goal.',
+                                  : 'Keep practising to reach your $_dailyGoalMinutes-minute daily goal.',
                               style: const TextStyle(color: Color(0xFF91A9C2), fontSize: 10),
                             ),
                           ],
