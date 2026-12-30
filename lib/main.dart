@@ -86,6 +86,9 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   bool _reviewing = false;
   String? _aiFeedback;
   String? _aiError;
+  bool _chatBusy = false;
+  String? _chatError;
+  final List<String> _conversationHistory = [];
   _Prompt get _prompt => _prompts[_index];
 
   int get _fillerWordCount {
@@ -100,9 +103,60 @@ class _SpeakingHomeState extends State<SpeakingHome> {
       _listening = false;
       _aiFeedback = null;
       _aiError = null;
+      _chatError = null;
+      _conversationHistory.clear();
       _message = null;
       _error = false;
     });
+  }
+
+  Future<void> _continueConversation() async {
+    final transcript = _transcript.trim();
+    if (transcript.isEmpty || _chatBusy) return;
+    setState(() {
+      _chatBusy = true;
+      _chatError = null;
+    });
+    try {
+      if (FirebaseAuth.instance.currentUser == null) {
+        await FirebaseAuth.instance.signInAnonymously();
+      }
+      final callable = FirebaseFunctions.instance.httpsCallable('continueSpeakingConversation');
+      final result = await callable.call({
+        'transcript': transcript,
+        'topic': _prompt.title,
+        'history': _conversationHistory,
+      });
+      final data = Map<String, dynamic>.from(result.data as Map);
+      final reply = data['reply'] as String? ?? '';
+      if (reply.isEmpty) throw StateError('Empty conversation reply');
+      if (!mounted) return;
+      setState(() {
+        _conversationHistory.add(transcript);
+        _conversationHistory.add(reply);
+        _transcript = '';
+        _aiFeedback = null;
+        _aiError = null;
+      });
+      try {
+        await _tts.stop();
+        await _tts.speak(reply);
+      } catch (_) {
+        // Text remains visible even if browser speech synthesis is unavailable.
+      }
+    } on FirebaseFunctionsException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _chatError = error.code == 'failed-precondition'
+            ? 'AI conversation is not configured yet. The administrator must deploy the Firebase function and configure Gemini.'
+            : error.message ?? 'The conversation could not continue. Please try again.';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _chatError = 'Could not connect to the conversation coach. Please try again.');
+    } finally {
+      if (mounted) setState(() => _chatBusy = false);
+    }
   }
 
   Future<void> _reviewSpeaking() async {
@@ -475,6 +529,26 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                             ),
                           ),
                           const SizedBox(height: 8),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: _chatBusy ? null : _continueConversation,
+                              icon: _chatBusy
+                                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                                  : const Icon(Icons.forum_outlined),
+                              label: Text(_chatBusy ? 'Thinking of a reply…' : 'Continue AI conversation'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFFB9DCFF),
+                                side: const BorderSide(color: Color(0xFF4677A9)),
+                                padding: const EdgeInsets.symmetric(vertical: 13),
+                              ),
+                            ),
+                          ),
+                          if (_chatError != null) ...[
+                            const SizedBox(height: 8),
+                            Text(_chatError!, style: const TextStyle(color: Color(0xFFFFA8A8), fontSize: 12)),
+                          ],
+                          const SizedBox(height: 8),
                           const Text(
                             'Only the transcript is sent to the AI coach for grammar and naturalness feedback; this review does not upload an audio file.',
                             textAlign: TextAlign.center,
@@ -504,6 +578,42 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                               ),
                             ),
                           ],
+                        ],
+                        if (_conversationHistory.isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF081B31),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: const Color(0xFF31577E)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('SPEAKING CONVERSATION', style: TextStyle(color: Color(0xFF83BFFF), fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.w800)),
+                                const SizedBox(height: 10),
+                                for (int i = 0; i < _conversationHistory.length; i++)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 9),
+                                    child: Align(
+                                      alignment: i.isEven ? Alignment.centerRight : Alignment.centerLeft,
+                                      child: Container(
+                                        constraints: const BoxConstraints(maxWidth: 520),
+                                        padding: const EdgeInsets.all(11),
+                                        decoration: BoxDecoration(
+                                          color: i.isEven ? const Color(0xFF174B7F) : const Color(0xFF15304D),
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                        child: Text(_conversationHistory[i], style: const TextStyle(fontSize: 13, height: 1.45)),
+                                      ),
+                                    ),
+                                  ),
+                                const Text('Tap the microphone to answer the AI’s last question.', style: TextStyle(color: Color(0xFF91A9C2), fontSize: 11)),
+                              ],
+                            ),
+                          ),
                         ],
                         if (_message != null) ...[
                           const SizedBox(height: 14),
