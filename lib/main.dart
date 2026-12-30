@@ -97,6 +97,17 @@ class _SpeakingHomeState extends State<SpeakingHome> {
   List<Map<String, String>> _savedSessions = [];
   bool _showAllSessions = false;
   bool _historyLoading = true;
+  final TextEditingController _historySearchController = TextEditingController();
+  String _historyQuery = '';
+
+  List<Map<String, String>> get _filteredSessions {
+    final query = _historyQuery.trim().toLowerCase();
+    if (query.isEmpty) return _savedSessions;
+    return _savedSessions.where((session) {
+      final searchable = '${session['topic'] ?? ''} ${session['report'] ?? ''} ${session['date'] ?? ''}'.toLowerCase();
+      return searchable.contains(query);
+    }).toList();
+  }
   final List<String> _conversationHistory = [];
   _Prompt get _prompt => _prompts[_index];
 
@@ -1108,8 +1119,39 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                             const LinearProgressIndicator()
                           else if (_savedSessions.isEmpty)
                             const Text('Your completed session reports will appear here.', style: TextStyle(color: Color(0xFF91A9C2), fontSize: 12))
-                          else
-                            for (final session in _savedSessions.take(_showAllSessions ? _savedSessions.length : 5))
+                          else ...[
+                            TextField(
+                              controller: _historySearchController,
+                              onChanged: (value) => setState(() => _historyQuery = value),
+                              decoration: InputDecoration(
+                                hintText: 'Search topics or session reports...',
+                                hintStyle: const TextStyle(color: Color(0xFF7289A2), fontSize: 12),
+                                prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF83BFFF), size: 19),
+                                suffixIcon: _historyQuery.isEmpty ? null : IconButton(
+                                  tooltip: 'Clear search',
+                                  onPressed: () {
+                                    _historySearchController.clear();
+                                    setState(() => _historyQuery = '');
+                                  },
+                                  icon: const Icon(Icons.close_rounded, size: 18),
+                                ),
+                                filled: true,
+                                fillColor: const Color(0xFF081B31),
+                                contentPadding: const EdgeInsets.symmetric(vertical: 11, horizontal: 12),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: const BorderSide(color: Color(0xFF29415B))),
+                                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: const BorderSide(color: Color(0xFF29415B))),
+                                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: const BorderSide(color: Color(0xFF4D9BFF))),
+                              ),
+                              style: const TextStyle(color: Color(0xFFE1ECF8), fontSize: 13),
+                            ),
+                            const SizedBox(height: 7),
+                            Text('${_filteredSessions.length} matching session(s)', style: const TextStyle(color: Color(0xFF7289A2), fontSize: 10)),
+                            if (_filteredSessions.isEmpty)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 18),
+                                child: Text('No sessions match this search.', style: TextStyle(color: Color(0xFF91A9C2), fontSize: 12)),
+                              ),
+                            for (final session in _filteredSessions.take(_showAllSessions ? _filteredSessions.length : 5))
                               Padding(
                                 padding: const EdgeInsets.only(top: 8),
                                 child: ExpansionTile(
@@ -1138,8 +1180,8 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                                   ],
                                 ),
                               ),
-                          if (_savedSessions.length > 5)
-                            Align(
+                            if (_filteredSessions.length > 5)
+                              Align(
                               alignment: Alignment.center,
                               child: TextButton.icon(
                                 onPressed: () => setState(() => _showAllSessions = !_showAllSessions),
@@ -1148,12 +1190,13 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                                     : Icons.expand_more_rounded),
                                 label: Text(_showAllSessions
                                     ? 'Show fewer sessions'
-                                    : 'Show all ${_savedSessions.length} sessions'),
+                                    : 'Show all ${_filteredSessions.length} sessions'),
                                 style: TextButton.styleFrom(
                                   foregroundColor: const Color(0xFFB9DCFF),
                                 ),
                               ),
                             ),
+                          ],
                         ],
                       ),
                     ),
