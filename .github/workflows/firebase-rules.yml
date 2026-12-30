@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - feature/english-master-ai-foundation
   pull_request:
 
 concurrency:
