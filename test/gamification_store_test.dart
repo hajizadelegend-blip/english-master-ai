@@ -78,13 +78,13 @@ void main() {
     await game.awardActivity(day: 1, activityId: 'grammar', now: today);
     expect(await game.claimDailyQuestReward(now: today), isFalse);
     await game.awardActivity(day: 1, activityId: 'reading', now: today);
-    expect(game.profile.dailyActivities, 3);
-    expect(game.profile.dailyQuestClaimed, isFalse);
+    expect(game.profileAt(today).dailyActivities, 3);
+    expect(game.profileAt(today).dailyQuestClaimed, isFalse);
     expect(await game.claimDailyQuestReward(now: today), isTrue);
     expect(game.profile.gems, 10);
-    expect(game.profile.dailyQuestClaimed, isTrue);
+    expect(game.profileAt(today).dailyQuestClaimed, isTrue);
     expect(await game.claimDailyQuestReward(now: today), isFalse);
     expect(game.profile.gems, 10);
-    expect(game.profile.dailyActivities, 3);
+    expect(game.profileAt(today).dailyActivities, 3);
   });
 }
