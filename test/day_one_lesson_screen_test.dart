@@ -39,7 +39,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Your turn to write'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'I am learning English.');
+    final writingField = find.byKey(const ValueKey('writing-answer'));
+    await tester.ensureVisible(writingField);
+    await tester.pumpAndSettle();
+    await tester.enterText(writingField, 'I am learning English.');
     await tester.ensureVisible(find.text('Check answer and complete lesson'));
     final action = tester.widget<FilledButton>(find.ancestor(of: find.text('Check answer and complete lesson'), matching: find.byType(FilledButton)));
     expect(action.onPressed, isNotNull);
