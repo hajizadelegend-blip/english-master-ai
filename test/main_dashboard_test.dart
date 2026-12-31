@@ -32,6 +32,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('50%'), findsOneWidget);
+    await tester.ensureVisible(find.text('Daily quest'));
+    await tester.pumpAndSettle();
     expect(find.text('Daily quest'), findsOneWidget);
     await tester.ensureVisible(find.text('Lion achievements'));
     await tester.pumpAndSettle();
