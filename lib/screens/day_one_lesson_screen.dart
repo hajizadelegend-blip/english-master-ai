@@ -372,6 +372,7 @@ class _DayOneLessonScreenState extends State<DayOneLessonScreen> {
                   const Text('Write a short introduction about yourself using the pattern in the lesson above.', style: TextStyle(color: Color(0xFF26364A), fontWeight: FontWeight.w600, height: 1.5)),
                   const SizedBox(height: 12),
                   TextField(
+                    key: const ValueKey('writing-answer'),
                     controller: _writingController,
                     minLines: 3,
                     maxLines: 5,
