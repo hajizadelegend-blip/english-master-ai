@@ -952,18 +952,84 @@ class _SpeakingHomeState extends State<SpeakingHome> {
                             const SizedBox(height: 14),
                             Container(
                               width: double.infinity,
-                              padding: const EdgeInsets.all(16),
+                              padding: const EdgeInsets.all(18),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF081B31),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: const Color(0xFF4677A9)),
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [Color(0xFF153B60), Color(0xFF0A2038)],
+                                ),
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: const Color(0xFF4D9BFF), width: 1.2),
+                                boxShadow: const [
+                                  BoxShadow(color: Color(0x222D8FE8), blurRadius: 20, offset: Offset(0, 7)),
+                                ],
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('AI COACH FEEDBACK', style: TextStyle(color: Color(0xFF83BFFF), fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.w800)),
-                                  const SizedBox(height: 10),
-                                  SelectableText(_aiFeedback!, style: const TextStyle(color: Color(0xFFEAF4FF), fontSize: 13, height: 1.6)),
+                                  Row(
+                                    children: [
+                                      Container(
+                                        width: 36,
+                                        height: 36,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF2869A5),
+                                          borderRadius: BorderRadius.circular(11),
+                                        ),
+                                        child: const Icon(Icons.auto_awesome_rounded, color: Color(0xFFE7F4FF), size: 19),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      const Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text('YOUR SPEAKING COACH', style: TextStyle(color: Color(0xFFEAF4FF), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                                            SizedBox(height: 3),
+                                            Text('A little progress, one answer at a time', style: TextStyle(color: Color(0xFF9FC8EE), fontSize: 11)),
+                                          ],
+                                        ),
+                                      ),
+                                      const Icon(Icons.stars_rounded, color: Color(0xFFFFD27A), size: 23),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 15),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF07182B),
+                                      borderRadius: BorderRadius.circular(13),
+                                    ),
+                                    child: SelectableText(
+                                      _aiFeedback!,
+                                      style: const TextStyle(color: Color(0xFFEAF4FF), fontSize: 13, height: 1.75),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 11),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.lightbulb_rounded, color: Color(0xFFFFD27A), size: 16),
+                                      const SizedBox(width: 7),
+                                      const Expanded(
+                                        child: Text(
+                                          'Try the mini-challenge out loud before moving on.',
+                                          style: TextStyle(color: Color(0xFFB9D9FF), fontSize: 11, height: 1.4),
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Listen to feedback',
+                                        onPressed: () async {
+                                          try {
+                                            await _tts.stop();
+                                            await _tts.setLanguage('en-US');
+                                            await _tts.speak(_aiFeedback!);
+                                          } catch (_) {}
+                                        },
+                                        icon: const Icon(Icons.volume_up_rounded, color: Color(0xFFB9DCFF), size: 19),
+                                      ),
+                                    ],
+                                  ),
                                 ],
                               ),
                             ),
