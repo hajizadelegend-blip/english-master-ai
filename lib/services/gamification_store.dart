@@ -65,7 +65,10 @@ class GamificationStore {
     }
   }
 
-  GamificationProfile get profile {
+  GamificationProfile get profile => profileAt(DateTime.now());
+
+  /// Builds a profile for a specific local date (useful for deterministic history/tests).
+  GamificationProfile profileAt(DateTime now) {
     final data = _read();
     final xp = data['xp'] is int && data['xp'] >= 0 ? data['xp'] as int : 0;
     final ids = (data['activities'] as List?)?.whereType<String>().toSet() ?? <String>{};
@@ -78,10 +81,10 @@ class GamificationStore {
       lastStudyDate: data['lastStudyDate'] is String ? data['lastStudyDate'] as String : null,
       hearts: data['hearts'] is int ? (data['hearts'] as int).clamp(0, 5).toInt() : 5,
       gems: data['gems'] is int && data['gems'] >= 0 ? data['gems'] as int : 0,
-      dailyActivities: data['dailyDate'] == _dateKey(DateTime.now()) && data['dailyActivities'] is int
+      dailyActivities: data['dailyDate'] == _dateKey(now) && data['dailyActivities'] is int
           ? (data['dailyActivities'] as int).clamp(0, 100).toInt()
           : 0,
-      dailyQuestClaimed: data['dailyQuestClaimedDate'] == _dateKey(DateTime.now()),
+      dailyQuestClaimed: data['dailyQuestClaimedDate'] == _dateKey(now),
     );
   }
 
