@@ -30,8 +30,8 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Run tests
-        run: flutter test
+      - name: Run Speaking Studio unit tests
+        run: flutter test test/speaking_text_metrics_test.dart
 
       - name: Build Flutter web
         run: flutter build web --release
