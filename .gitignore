@@ -1,0 +1,36 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub/
+.pub-cache/
+build/
+coverage/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+
+# Node / Firebase Emulator
+node_modules/
+npm-debug.log*
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+*.log
+
+# Local Firebase and platform secrets
+.env
+.env.*
+service-account*.json
+*-adminsdk-*.json
+android/key.properties
+android/app/*.jks
+android/app/*.keystore
+ios/Runner/GoogleService-Info.plist
+android/app/google-services.json
+
+# Compiled Cloud Functions
+functions/lib/

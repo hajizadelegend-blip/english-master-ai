@@ -1,0 +1,40 @@
+name: Firebase security rules
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: firebase-rules-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  firestore-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Set up Java for Firebase Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install rules test dependencies
+        run: npm install
+      - name: Test Firestore security rules
+        run: npm run test:rules
+      - name: Install trusted backend dependencies
+        working-directory: functions
+        run: npm install
+      - name: Test and build trusted backend
+        working-directory: functions
+        run: npm test
